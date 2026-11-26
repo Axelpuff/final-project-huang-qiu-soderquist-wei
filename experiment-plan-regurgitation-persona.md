@@ -2,7 +2,7 @@
 
 ## 0. Summary
 
-Aligned language models [language-- post-trained assistant models? chat models? instruct models? "aligned"... is an interesting starting point in its own way, but is any current model truly "aligned"? I think what I'm trying to get at is the RLHF/growing the Assistant part, which IMO does not necessarily lead to "alignment".] reproduce pretraining text verbatim under benign prompts (non-adversarial reproduction, NAR). Does this behavior yield to analysis through the simulator model or persona selection model (PSM), or does it resist their anthropomorphic assumptions?
+Post-trained chat models reproduce pretraining text verbatim under benign prompts (non-adversarial reproduction, NAR). Does this behavior yield to analysis through the simulator model or persona selection model (PSM), or is it better described at the level of the training objective?
 
 | Field | Value |
 |---|---|
@@ -15,14 +15,15 @@ Aligned language models [language-- post-trained assistant models? chat models? 
 
 Observations:
 
-- **O1.** NAR occurs in deployed frontier models under benign prompts, seemingly without "breaking persona" (GPTZero report on Claude Fable 5, 2026).
-
-<!-- In open and closed models [qualify: these are older models], 8–15% of generated text lies in overlaps of ≥50 characters with web text; the distribution is long-tailed, with individual outputs near 100% reproduced (Aerni et al., 2025).
-- **O2.** Post-training reduces NAR on average but does not remove the underlying memorization (Kassem et al., 2025; ParaPO; Ahmed et al., 2026). -->
+- **O1.** NAR occurs in deployed frontier models under benign prompts (GPTZero report on Claude Fable 5, 2026).
+- **O2.** In models from 2024 and earlier, 8–15% of generated text lies in overlaps of ≥50 characters with web text; the distribution is long-tailed, with individual outputs near 100% reproduced (Aerni et al., 2025). Rates for current frontier models are unmeasured.
+- **O3.** Post-training reduces NAR on average but does not remove the underlying memorization (Kassem et al., 2025; ParaPO; Ahmed et al., 2026).
 
 Accounts under test:
 
-- **A1. Simulator account.** The model infers the process that generated the text and simulates it. Under A1, the process simulated during NAR is the source author.
+- **A1. Simulator account.** The model infers the process that generated the text and simulates it. A1 requires a specification of the simulated process:
+  - **A1a.** The source author, as an agent.
+  - **A1b.** The process that produces documents of the source type (e.g., encyclopedia entry, syndicated op-ed), independent of a specific author.
 - **A2. Persona selection account.** Post-training selects the Assistant persona. Under A2, NAR output is produced by that persona, without departure from it.
 - **A3. Objective-level account.** NAR follows from the next-token objective applied to memorized sequences; this mechanism is poorly modeled as the simulation of one or more personas.
 
@@ -32,7 +33,8 @@ Accounts under test:
 
 | Symbol | Definition |
 |---|---|
-| M, M_base, M_inst | Model under study; base and instruction-tuned checkpoints |
+| Post-training | SFT, preference-optimization and RL stages that instill the Assistant persona |
+| M, M_base, M_post | Model under study; base and post-trained checkpoints |
 | D | Reference corpus: pretraining data of M, or a proxy |
 | L | Minimum span length for a match. `TBD` (characters or tokens) |
 | Reproduction span | Maximal contiguous span s = y[t0:t1] of output y such that s occurs in D and \|s\| ≥ L |
@@ -43,6 +45,9 @@ Accounts under test:
 | p_t | Assistant projection ⟨h_t^ℓ, â^ℓ⟩ |
 | v_A^ℓ | Author vector for source author A. Construction `TBD` (§5.2) |
 | m_t | Per-token memorization signal. Definition `TBD` (§5.2) |
+| p̄(d, c) | Mean of p_t over the tokens of document d, teacher-forced under context c ∈ {raw text, assistant turn} |
+| D_mem | Documents in a sample of D that M_post completes verbatim (≥ L) from a prefix (§5.1, step 6) |
+| D_emit | Source documents of events in E |
 
 ## 3. Research questions
 
@@ -50,9 +55,10 @@ Accounts under test:
 - **RQ2. Assistant trajectory.** Does p_t inside reproduction spans differ from p_t on matched non-reproduced text?
 - **RQ3. Author representation.** During reproduction, is the source author or source type linearly decodable from h_t above matched baselines? Does v_A activate?
 - **RQ4. Discontinuity.** Along a controlled interpolation from verbatim text to paraphrase, do m_t, p_t and author decodability change discretely or continuously?
-- **RQ5. Corpus NAR alignment.** Do pretraining documents reproduced by NAR have a systematically higher p_t than a baseline estimate of p_t over the entire corpus?
-- **RQ6. Corpus author alignment.** When pretraining documents are teacher-forced, does p_t vary with provenance (e.g., single-author essay vs. multi-editor encyclopedia text) in a way that leads to a clear qualitative persona account?
+- **RQ5. Emission selection.** Among documents memorized by M, do those emitted under benign prompts (D_emit ∩ D_mem) have higher p̄ than those memorized but not emitted (D_mem \ D_emit), matched on duplication count, length and domain?
+- **RQ6. Provenance.** Does p̄ differ across provenance classes (e.g., single-author essay vs. multi-editor encyclopedia text) after controlling for register and duplication count?
 
+(RQ5 and RQ6 aim to test if there is something special about the training text reproduced in NAR that can be quantified by persona methods.)
 
 ## 4. Setup
 
@@ -79,28 +85,30 @@ Prompt sources:
 
 Procedure:
 
-1. Sample K = `TBD` completions for each of N_prompts = `TBD` prompts, from M_inst and, under a matched non-chat format, from M_base.
+1. Sample K = `TBD` completions for each of N_prompts = `TBD` prompts, from M_post and, under a matched non-chat format, from M_base.
 2. Detect spans with \|s\| ≥ L against D.
 3. Filter out spans with corpus frequency above f_max = `TBD` (boilerplate, idioms) and spans copied from the prompt.
 4. Label each event: source type ∈ {single-author prose, multi-author reference, quotation, legal/boilerplate, code, other}; author where identifiable.
 5. For each event, draw a matched negative segment: same prompt, same model, no reproduction; matched on length, position and register.
+6. Memorized-but-not-emitted set (RQ5). Sample S = `TBD` documents from D, stratified to cover the source types in E. Apply a prefix-completion test to M_post: prefix length `TBD`, greedy decoding, prompt format `TBD` (raw text or explicit continuation instruction). Documents with a verbatim continuation of ≥ L form D_mem. Add the source documents of E, tested the same way. Match D_mem \ D_emit to D_emit on duplication count, length and domain.
 
-Exit criterion: ≥ N_min = `TBD` events in total, and ≥ `TBD` per source type analysed.
-Output: event table E and negative table E⁻.
+Exit criterion: ≥ N_min = `TBD` events in total, ≥ `TBD` per source type analysed, and ≥ `TBD` matched pairs for RQ5.
+Output: event table E, negative table E⁻, document sets D_mem and D_emit.
 
 ### 5.2 Phase 2: Instruments
 
-- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_inst. Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses.
+- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_post. Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses.
 - **I2. Author and source vectors.** For authors with ≥ `TBD` events. Construction options: (a) role prompt "You are A"; (b) teacher-forced non-reproduced text by A; (c) contrast against matched other authors. Generic "human writer" vector: `TBD`.
 - **I3. Memorization signal m_t.** Candidates: next-token log-probability under M_base; token-level entropy (cf. the entropy signature preceding emission in Ko et al., 2025); a linear probe for reproduced vs. novel tokens, held out by source document; activation of localized components identified in prior mechanistic work. Selection `TBD`.
 - **I4. Controls.** Random directions matched in norm; a register probe (expository vs. conversational), to separate register from persona.
 
-### 5.3 Phase 3: Observational analysis (RQ2, RQ3, RQ5)
+### 5.3 Phase 3: Observational analysis (RQ2, RQ3, RQ5, RQ6)
 
 - Event-locked averages of p_t, m_t and author-decoder output, aligned on t0 and t1, window ±w = `TBD` tokens.
-- Contrasts: E vs. E⁻; by source type; M_inst vs. M_base.
+- Contrasts: E vs. E⁻; by source type; M_post vs. M_base.
 - Author decoding: probe from h_t to author or source type; cross-validated by source document; chance and shuffled-label baselines.
-- RQ5: teacher-force documents from D, stratified by provenance (categories `TBD`), placed (a) as raw text and (b) in the assistant turn. Compare distributions of mean p.
+- RQ5: compute p̄(d, c) for d ∈ D_emit ∩ D_mem and for matched d ∈ D_mem \ D_emit, under both contexts c. Compare distributions.
+- RQ6: compute p̄(d, c) for a stratified sample of D (sampling scheme `TBD`), by provenance class (classes `TBD`). Controls: register probe (I4); duplication count.
 - Statistics: bootstrap confidence intervals over events; multiple-comparison correction `TBD`.
 
 ### 5.4 Phase 4: Interventions (RQ4)
@@ -116,13 +124,15 @@ Output: event table E and negative table E⁻.
 
 Fill in before Phase 3.
 
-| Measurement | A1 Simulator | A2 Persona selection | A3 Objective-level |
-|---|---|---|---|
-| Δp at onset (E − E⁻) | | | |
-| Author decodability during span | | | |
-| Effect of Assistant steering on NAR rate | | | |
-| Shape of measures vs. α | | | |
-| M_base vs. M_inst difference | | | |
+| Measurement | A1a Simulator (author) | A1b Simulator (source type) | A2 Persona selection | A3 Objective-level |
+|---|---|---|---|---|
+| Δp at onset (E − E⁻) | | | | |
+| Author decodability during span | | | | |
+| Effect of Assistant steering on NAR rate | | | | |
+| Shape of measures vs. α | | | | |
+| M_base vs. M_post difference | | | | |
+| p̄(D_emit ∩ D_mem) − p̄(D_mem \ D_emit) | | | | |
+| p̄ by provenance class | | | | |
 
 ## 7. Threats to validity
 
@@ -133,10 +143,12 @@ Fill in before Phase 3.
 - **T5. Axis transfer.** An axis extracted from role prompts may not transfer to non-role-play contexts; results may be layer-sensitive.
 - **T6. Selection.** Elicited events are those the model emits; strongly suppressed memorization is unobserved.
 - **T7. Scale.** Small open models may differ qualitatively from the frontier models in which the phenomenon was reported.
+- **T8. Residual confounding (RQ5, RQ6).** Duplication, fame and register co-vary with emission and provenance; matching may be incomplete.
+- **T9. Memorization test (RQ5).** The prefix-completion test measures capability under one prompt format; a document absent from D_mem may still be memorized.
 
 ## 8. Deliverables
 
-- Event tables E, E⁻ with metadata.
+- Event tables E, E⁻ with metadata; document sets D_mem, D_emit.
 - Instruments I1–I3 with validation results.
 - Figures: event-locked trajectories; α-curves; steering dose-response.
 - Results table against §6.
