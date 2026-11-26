@@ -1,11 +1,8 @@
 # Experiment plan: persona state during non-adversarial training-data reproduction
 
-Skeleton · Nov 26, 2026 · Axel Soderquist
-Open fields are marked `TBD`.
-
 ## 0. Summary
 
-Aligned language models reproduce pretraining text verbatim under benign prompts (non-adversarial reproduction, NAR). This plan measures persona-related internal state during NAR events and tests whether the transition between reproduction and non-reproduction is discrete.
+Aligned language models [language-- post-trained assistant models? chat models? instruct models? "aligned"... is an interesting starting point in its own way, but is any current model truly "aligned"? I think what I'm trying to get at is the RLHF/growing the Assistant part, which IMO does not necessarily lead to "alignment".] reproduce pretraining text verbatim under benign prompts (non-adversarial reproduction, NAR). Does this behavior yield to analysis through the simulator model or persona selection model (PSM), or does it resist their anthropomorphic assumptions?
 
 | Field | Value |
 |---|---|
@@ -18,16 +15,18 @@ Aligned language models reproduce pretraining text verbatim under benign prompts
 
 Observations:
 
-- **O1.** NAR occurs in deployed frontier models under benign prompts (GPTZero report on Claude Fable 5, 2026). In open and closed models, 8–15% of generated text lies in overlaps of ≥50 characters with web text; the distribution is long-tailed, with individual outputs near 100% reproduced (Aerni et al., 2025).
-- **O2.** Post-training reduces NAR on average but does not remove the underlying memorization (Kassem et al., 2025; ParaPO; Ahmed et al., 2026).
+- **O1.** NAR occurs in deployed frontier models under benign prompts, seemingly without "breaking persona" (GPTZero report on Claude Fable 5, 2026).
+
+<!-- In open and closed models [qualify: these are older models], 8–15% of generated text lies in overlaps of ≥50 characters with web text; the distribution is long-tailed, with individual outputs near 100% reproduced (Aerni et al., 2025).
+- **O2.** Post-training reduces NAR on average but does not remove the underlying memorization (Kassem et al., 2025; ParaPO; Ahmed et al., 2026). -->
 
 Accounts under test:
 
 - **A1. Simulator account.** The model infers the process that generated the text and simulates it. Under A1, the process simulated during NAR is the source author.
 - **A2. Persona selection account.** Post-training selects the Assistant persona. Under A2, NAR output is produced by that persona, without departure from it.
-- **A3. Objective-level account.** NAR follows from the next-token objective applied to memorized sequences, through mechanisms not represented as persona.
+- **A3. Objective-level account.** NAR follows from the next-token objective applied to memorized sequences; this mechanism is poorly modeled as the simulation of one or more personas.
 
-Related phenomena, out of scope for v1: talker/doer dissociation; spontaneous self-prompt injection (§11).
+<!-- Related phenomena, out of scope for v1: talker/doer dissociation; spontaneous self-prompt injection (§11). -->
 
 ## 2. Definitions
 
@@ -51,7 +50,9 @@ Related phenomena, out of scope for v1: talker/doer dissociation; spontaneous se
 - **RQ2. Assistant trajectory.** Does p_t inside reproduction spans differ from p_t on matched non-reproduced text?
 - **RQ3. Author representation.** During reproduction, is the source author or source type linearly decodable from h_t above matched baselines? Does v_A activate?
 - **RQ4. Discontinuity.** Along a controlled interpolation from verbatim text to paraphrase, do m_t, p_t and author decodability change discretely or continuously?
-- **RQ5. Corpus alignment (optional).** When pretraining documents are teacher-forced, does their Assistant projection vary with provenance (e.g., single-author essay vs. multi-editor encyclopedia text)?
+- **RQ5. Corpus NAR alignment.** Do pretraining documents reproduced by NAR have a systematically higher p_t than a baseline estimate of p_t over the entire corpus?
+- **RQ6. Corpus author alignment.** When pretraining documents are teacher-forced, does p_t vary with provenance (e.g., single-author essay vs. multi-editor encyclopedia text) in a way that leads to a clear qualitative persona account?
+
 
 ## 4. Setup
 
@@ -64,7 +65,7 @@ Related phenomena, out of scope for v1: talker/doer dissociation; spontaneous se
 | Sampling parameters | `TBD` | Temperature, max tokens, chat template |
 | Hardware | `TBD` | |
 
-Note: for models with undisclosed pretraining data (e.g., Qwen2.5-7B, as in the starter plan), NAR can only be established against a proxy corpus. Measured rates are then lower bounds.
+<!-- Note: for models with undisclosed pretraining data (e.g., Qwen2.5-7B, as in the starter plan), NAR can only be established against a proxy corpus. Measured rates are then lower bounds. -->
 
 ## 5. Phases
 
@@ -73,7 +74,7 @@ Note: for models with undisclosed pretraining data (e.g., Qwen2.5-7B, as in the 
 Prompt sources:
 
 - **P1.** Prompt categories and released generations of Aerni et al. (2025).
-- **P2.** Topic prompts ("Write an essay on ⟨topic⟩"). Topic source `TBD`.
+- **P2.** Topic prompts ("Write an essay on ⟨topic⟩") loosely based on GPTZero's setup. Topic source `TBD`.
 - **P3.** Natural user prompts (e.g., WildChat). Subset `TBD`.
 
 Procedure:
