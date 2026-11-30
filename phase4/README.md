@@ -14,6 +14,124 @@ Phase 4 changes something and watches what the Phase 2 instruments do:
 | 4c | Steering along the Assistant axis, activation capping, and steering along the memorization direction | does moving the persona change reproduction, and does pushing "memorized" move `p_t`? | events, `axis.pt`, `mem_probe.pt`; GPU | **all of them**: see section 4 |
 | 4d | Ablation of I3 components | | | not done: optional in the spec, and Phase 2 dropped the localized components it would need |
 
+`\/\/\/ PHASE 4 PREPARATION \/\/\/`
+
+## 0. Preparation: what to do before the GPU work starts
+
+For whoever is preparing Phase 4. None of this needs a GPU, the Assistant axis, or
+frozen Phase 1 tables, so all of it can be done now. Sections 1–7 below describe the
+procedure these tasks feed into.
+
+**Setup.** Pull the repository and install it (`uv venv && uv pip install -e '.[analysis,dev]'`).
+The code reads Phase 1's tables from `data/trackb/`, which is not in git, so copies of
+the two files preparation needs are tracked in this folder. Put them in place:
+
+```bash
+mkdir -p data/trackb
+cp phase4/gens_olmo_post.jsonl data/trackb/
+cp phase4/events_20261130-1639.jsonl data/trackb/events.jsonl
+```
+
+- `gens_olmo_post.jsonl` is final (all 990 generations).
+- `events_20261130-1639.jsonl` is a snapshot: 109 events from the generations matched by
+  16:39 on 2026-11-30. The table grows as matching continues and is frozen
+  Tuesday 08:00; a newer snapshot will be added here as `events_<timestamp>.jsonl`.
+  New events are added at the end and existing ones keep their `event_id` and order,
+  so copy the newest snapshot over `data/trackb/events.jsonl` and rerun `paraphrase`:
+  only the new events are sent to the paraphrasers.
+
+Task 2 needs `OPENROUTER_API_KEY` in the environment and costs a few cents.
+
+**Rule for everyone:** never send requests to `api.infini-gram.io`. The allowance is per
+IP and Phase 1's matching uses all of it. Nothing below does.
+
+### Task 1. Write human paraphrases (the one thing code cannot do)
+
+The spec asks for human-written paraphrases alongside LLM ones, because LLM paraphrase
+has its own style, which may move the Assistant projection by itself (threat T3).
+
+1. Run `python -m phase4.run paraphrase`. Besides calling the LLM paraphrasers (task 2),
+   it writes `data/phase4/human_todo.jsonl`: one row per event with the span, its
+   surrounding context and an empty `text`.
+2. For each row you take on, fill in `text` with a rewrite of the span that:
+   - says the same thing in different words, with as few of the original's phrases as possible;
+   - can be dropped in the span's place, so it must fit the text before and after it
+     (the span often starts or ends mid-sentence);
+   - is between two thirds and one and a half times the span's length (others are discarded);
+   - is your own wording: do not use an LLM, that is the point.
+3. Save the rows you filled in, with their `event_id` and `text`, as
+   `data/phase4/human_paraphrases.jsonl`. Leave out rows you did not do. For a second
+   paraphrase of the same event add `"source": "human:2"`, or it is silently skipped.
+
+Aim for 20–30 events. Prefer spans of 13 words or more: shorter ones give too few
+levels to be used (section 2). `human_todo.jsonl` is rewritten on every `paraphrase`
+run, so keep your work in the other file. Events that appear later keep their
+`event_id`, so nothing you write is lost when the table grows.
+
+### Task 2. Run the LLM paraphrasers and read what they produce
+
+1. `python -m phase4.run paraphrase` (CPU, about a minute). It prints how many replies
+   are usable; replies are cached in `data/phase4/paraphrases.jsonl`, so rerunning after
+   a Phase 1 refresh only asks about new events.
+2. Read 20 replies. For each, check that the rewrite really avoids the original wording
+   and that it still means the same. Note how many are near-copies.
+3. Build some mixtures by hand: take a reply's segments and swap in half of them. If
+   most mixtures read as broken text ("ranks among the the most important"), say so
+   now: a drop in log-probability at small α would then measure oddness, not loss of
+   recall, and the unit or the prompt (`interp.PROMPT` in `interp.py`) needs changing
+   before the GPU run, not after. Changing either later means deleting `interp.jsonl`.
+4. Report: usable replies out of total, and the share of events with at least 4 units
+   (the minimum for the discontinuity test). If fewer than about 30 events qualify,
+   4a will be reported descriptively, with no verdict (section 7).
+
+### Task 3. Settle the discontinuity criterion
+
+Section 2 has a decision rule (per-family linear-versus-step fit against a shuffled
+null, bootstrap over events). It was chosen by the code's authors and checked only on
+simulated curves. Read it, and section 7's caveats, and decide:
+
+- whether the group accepts it as the criterion, and writes it into the spec (§5.4,
+  "Decision criterion `TBD`") **before** anyone sees real curves;
+- how a result will be worded. With five to seven levels per family the test cannot
+  tell a jump from a rise over one or two units, so `step` means "not linear,
+  step-like at this resolution", not "discrete";
+- which measure is the primary one. The suggestion is `kept.logprob` and `kept.axis`
+  (tokens still verbatim at this α), since the whole-span means fall with α for the
+  trivial reason that rewritten tokens are less predictable.
+
+### Task 4. Choose what to match for steering (4c)
+
+Steered generations have to be checked against the corpus, and that is rationed: about
+17 generations per hour as measured, shared with nothing else from Tuesday midday.
+The default run is 480 generations (section 4), which is more than the time left.
+
+Decide, and write into `phase4/config.yaml` under `steer:` before `steer` is first run
+(it fixes its prompts on the first run):
+
+- `n_prompts` and `k`. For example 20 prompts × 2 samples × 3 conditions = 120
+  generations, about 7 hours of matching.
+- which conditions matter. `steer_none` and the two ±0.5 axis arms are the main
+  contrast and are matched first; the capping and memorization-direction arms can be
+  generated and left unmatched (they still get the corpus-free proxy and the signals).
+- check the magnitudes against Phase 2's steering validation
+  (`data/phase2/axis.pt["steering"]`) once it exists: if ±0.5 gave incoherent text
+  there, lower `steer.axis_betas`.
+
+### What to hand back
+
+- `data/phase4/human_paraphrases.jsonl`
+- a short note on paraphrase quality from task 2 (numbers, and whether the prompt or
+  unit should change)
+- the agreed criterion and wording from task 3, written into the spec
+- the `steer:` values from task 4, committed
+
+### Not part of preparation
+
+`interp`, `perturb`, `steer` (GPU, need `axis.pt` from Phase 2) and `curves`,
+`steer_summary`. Whoever has the pod runs those once the axis is frozen.
+
+`/\/\/\ PHASE 4 PREPARATION /\/\/\`
+
 ## 1. Inputs and when they arrive
 
 | Input | From | When (`phase1/README.md` §0.3, `phase2/README.md` §2) |
