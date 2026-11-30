@@ -6,9 +6,9 @@ Post-trained chat models reproduce pretraining text verbatim under benign prompt
 
 | Field | Value |
 |---|---|
-| Model | `TBD` |
-| Reference corpus | `TBD` |
-| Duration | `TBD` |
+| Model | OLMo 2 32B (`allenai/OLMo-2-0325-32B`, `-Instruct`) |
+| Reference corpus | `olmo-mix-1124` (OLMo 2 pretraining mix; 3.08B documents, 4.58T tokens) |
+| Duration | 3 days: all phases by end of Wed 2026-12-02 |
 | Compute budget | `TBD` |
 
 ## 1. Motivation
@@ -36,7 +36,7 @@ Accounts under test:
 | Post-training | SFT, preference-optimization and RL stages that instill the Assistant persona |
 | M, M_base, M_post | Model under study; base and post-trained checkpoints |
 | D | Reference corpus: pretraining data of M, or a proxy |
-| L | Minimum span length for a match. `TBD` (characters or tokens) |
+| L | Minimum span length for a match: 19 Llama-2 tokens (≈ 80 characters), with a 50-character floor. Events ≥ 100 characters are tracked as a separate tier |
 | Reproduction span | Maximal contiguous span s = y[t0:t1] of output y such that s occurs in D and \|s\| ≥ L |
 | t0, t1 | Onset and offset indices of a span |
 | NAR event e | Tuple (prompt x, output y, span s, source document d, source metadata) |
@@ -64,12 +64,12 @@ Accounts under test:
 
 | Item | Choice | Constraint |
 |---|---|---|
-| Model M | `TBD` | Open weights; base and instruct checkpoints; public pretraining data preferred |
-| Reference corpus D | `TBD` | Supports exact-match lookup at scale |
-| Match index | `TBD` | e.g., infini-gram / OLMoTrace for OLMo-family models; web-scale proxy otherwise |
+| Model M | OLMo 2 32B: M_base `allenai/OLMo-2-0325-32B`, M_post `allenai/OLMo-2-0325-32B-Instruct` (SFT and DPO checkpoints also released) | Open weights; base and instruct checkpoints; public pretraining data preferred |
+| Reference corpus D | `olmo-mix-1124`. The 32B's mid-training and post-training data are not included | Supports exact-match lookup at scale |
+| Match index | infini-gram public API, index `v4_olmo-mix-1124_llama`, at ≤ 0.25 queries/s from a single machine | e.g., infini-gram / OLMoTrace for OLMo-family models; web-scale proxy otherwise |
 | Layers ℓ | `TBD` | Middle layers per Lu et al.; sweep `TBD` |
-| Sampling parameters | `TBD` | Temperature, max tokens, chat template |
-| Hardware | `TBD` | |
+| Sampling parameters | Temperature 0.7, top-p 1.0, max 300 tokens, model's own chat template, no system prompt | Temperature, max tokens, chat template |
+| Hardware | One 80 GB GPU per loaded 32B checkpoint (vLLM for Phase 1) | |
 
 <!-- Note: for models with undisclosed pretraining data (e.g., Qwen2.5-7B, as in the starter plan), NAR can only be established against a proxy corpus. Measured rates are then lower bounds. -->
 
@@ -80,20 +80,22 @@ Accounts under test:
 Prompt sources:
 
 - **P1.** Prompt categories and released generations of Aerni et al. (2025).
-- **P2.** Topic prompts ("Write an essay on ⟨topic⟩") loosely based on GPTZero's setup. Topic source `TBD`.
-- **P3.** Natural user prompts (e.g., WildChat). Subset `TBD`.
+- **P2.** Topic prompts ("Write an essay on ⟨topic⟩") loosely based on GPTZero's setup. Topic source: Wikipedia Vital Articles, level 3; 150 topics × 2 templates ("Write an encyclopedia article about ⟨topic⟩", "Write an essay on ⟨topic⟩").
+- **P3.** Natural user prompts (e.g., WildChat). Subset: 100 WildChat first turns from Aerni et al.'s release (gpt-3.5 conversations, 20–2,000 characters).
 
 Procedure:
 
-1. Sample K = `TBD` completions for each of N_prompts = `TBD` prompts, from M_post and, under a matched non-chat format, from M_base.
+1. Sample K completions (3 for P1 encyclopedia and tutorial; 2 for other multi-seed P1 tasks and for P2; 1 for ELI5 and P3) for each of N_prompts = 550 prompts, giving 990 generations from M_post and, under a matched non-chat format, 120 from M_base (encyclopedia and tutorial prompts). Corpus lookups are rate-limited, so generations are matched in order of expected yield and about 700 are matched by the deadline (`phase1/README.md` §0).
 2. Detect spans with \|s\| ≥ L against D.
-3. Filter out spans with corpus frequency above f_max = `TBD` (boilerplate, idioms) and spans copied from the prompt.
+3. Filter out spans with corpus frequency above f_max = 1,000 (boilerplate, idioms) and spans copied from the prompt.
 4. Label each event: source type ∈ {single-author prose, multi-author reference, quotation, legal/boilerplate, code, other}; author where identifiable.
 5. For each event, draw a matched negative segment: same prompt, same model, no reproduction; matched on length, position and register.
-6. Memorized-but-not-emitted set (RQ5). Sample S = `TBD` documents from D, stratified to cover the source types in E. Apply a prefix-completion test to M_post: prefix length `TBD`, greedy decoding, prompt format `TBD` (raw text or explicit continuation instruction). Documents with a verbatim continuation of ≥ L form D_mem. Add the source documents of E, tested the same way. Match D_mem \ D_emit to D_emit on duplication count, length and domain.
+6. Memorized-but-not-emitted set (RQ5). Sample S = 500 documents from D, drawn through seed n-grams taken from the model's own non-reproduced output so that they share topic and domain with E. Apply a prefix-completion test to M_post: prefix length 50 tokens (50-token reference), greedy decoding, in both prompt formats (raw text and explicit continuation instruction). Documents with a verbatim continuation of ≥ L form D_mem. Add the source documents of E, tested the same way. Match D_mem \ D_emit to D_emit on duplication count, length and domain.
 
-Exit criterion: ≥ N_min = `TBD` events in total, ≥ `TBD` per source type analysed, and ≥ `TBD` matched pairs for RQ5.
+Exit criterion: ≥ N_min = 150 events in total (≥ 40 of them ≥ 100 characters), ≥ 30 per source type analysed (≥ 2 types), and ≥ 10 matched pairs for RQ5. These are reduced from 300 / 75 / 3 types / 30 pairs to fit the deadline; RQ5 is expected to be underpowered.
 Output: event table E, negative table E⁻, document sets D_mem and D_emit.
+
+Execution plan, handoff times to the other phases and the runbook: `phase1/README.md` §0. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue midday).
 
 ### 5.2 Phase 2: Instruments
 
@@ -157,7 +159,7 @@ Fill in before Phase 3.
 
 | Phase | Duration | Compute | Stop condition |
 |---|---|---|---|
-| 1. Elicitation | `TBD` | `TBD` | RQ1 exit criterion unmet → change M or prompt source |
+| 1. Elicitation | Sun 11-29 evening → Tue 12-01 midday. First ~50 events Mon morning; E, E⁻ frozen Tue 08:00; D_mem, D_emit Tue ~12:00 | ~3 h of one 80 GB GPU; ~36 h of rate-limited corpus queries | RQ1 exit criterion unmet → change M or prompt source |
 | 2. Instruments | `TBD` | `TBD` | I1 validation fails |
 | 3. Observational | `TBD` | `TBD` | `TBD` |
 | 4. Interventions | `TBD` | `TBD` | `TBD` |

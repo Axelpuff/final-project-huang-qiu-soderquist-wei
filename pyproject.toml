@@ -1,0 +1,29 @@
+[project]
+name = "nar-persona"
+version = "0.1.0"
+description = "Persona state during non-adversarial training-data reproduction"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+    "pyyaml>=6",
+    "pandas>=2",
+    "pyarrow>=15",
+    "tqdm>=4",
+    "transformers>=4.48",
+    "sentencepiece",
+    "protobuf",
+    "huggingface_hub>=0.25",
+    "openai>=1.40",
+]
+
+[project.optional-dependencies]
+local = ["torch>=2.3", "accelerate"]   # in-process HF generation (smoke / small GPU)
+index = ["infini-gram"]                # local infini-gram engine (fallback corpus D)
+analysis = ["numpy", "scipy", "scikit-learn", "matplotlib"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["phase1", "phase2", "phase3", "phase4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

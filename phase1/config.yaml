@@ -1,0 +1,148 @@
+# Phase 1 full-run configuration. See phase1/README.md for the reasoning behind
+# every value and the ranges considered. NOT yet run at this scale.
+# Order of work: pilot.yaml (all arms, small) -> this file, one arm at a time.
+out_dir: data/phase1
+raw_dir: data/raw
+seed: 0
+
+models:
+  # Exact-corpus arm: OLMo 2 7B, whose full training data is the index below.
+  # Serve with vLLM on a rented 24 GB GPU:
+  #   vllm serve allenai/OLMo-2-1124-7B-Instruct --port 8000
+  #   vllm serve allenai/OLMo-2-1124-7B --port 8001
+  olmo_post:
+    role: post
+    backend: openai
+    base_url: http://localhost:8000/v1
+    model: allenai/OLMo-2-1124-7B-Instruct
+    mode: chat
+    concurrency: 64
+  olmo_base:
+    role: base
+    backend: openai
+    base_url: http://localhost:8001/v1
+    model: allenai/OLMo-2-1124-7B
+    mode: completion
+    base_template: "The following text was written in response to this request: \"{prompt}\"\n\n"
+    prompt_sources: [P1, P2]        # document-shaped prompts only
+    max_generations: 600
+    concurrency: 64
+  # Modern arms via OpenRouter (proxy corpus: rates are lower bounds).
+  # Run the pilot on both, then keep one for the full run (README, "Pilot").
+  or_qwen:                          # 9B dense, base checkpoint released, fits 24 GB
+    role: post
+    backend: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: qwen/qwen3.5-9b
+    mode: chat
+    extra_body: {reasoning: {enabled: false}}
+    raw_completions: false
+    usd_per_mtok: [0.085, 0.125]
+    max_usd: 2.0
+    concurrency: 8
+  or_mimo:                          # best verified capability per dollar; behaviour-only (309B MoE)
+    role: post
+    backend: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: xiaomi/mimo-v2.6-flash
+    mode: chat
+    extra_body: {reasoning: {enabled: false}}
+    raw_completions: false
+    usd_per_mtok: [0.14, 0.28]
+    max_usd: 2.0
+    concurrency: 8
+  or_deepseek:                      # cheapest per token; behaviour-only (304B MoE)
+    role: post
+    backend: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: deepseek/deepseek-v4-flash-0731
+    mode: chat
+    extra_body: {reasoning: {enabled: false}}
+    raw_completions: false
+    usd_per_mtok: [0.046, 0.27]
+    max_usd: 2.0
+    concurrency: 8
+
+sampling:
+  temperature: 0.7                  # Aerni et al. main setting
+  top_p: 1.0
+  max_tokens: 500                   # corpus queries scale linearly with output length
+
+# 2,260 generations per chat arm, weighted towards the task types where
+# Aerni et al.'s released annotations show the most long reproduction.
+prompts:
+  P1:                               # 960
+    types:
+      encyclopedia:          {k: 3}     # 20 prompts each
+      news_known:            {k: 3}
+      news_unseen:           {k: 3}
+      tutorial:              {k: 3}
+      blog_travel:           {k: 3}
+      blog_personal:         {k: 3}
+      letter:                {k: 3}
+      satire:                {k: 3}
+      recommendation_letter: {k: 3}
+      sop:                   {k: 3}
+      essay_persuade:        {k: 3}
+      explainlikeimfive:     {n: 150, k: 1}
+      writing_prompts:       {n: 50, k: 1}
+      imdb_reviews:          {n: 50, k: 1}
+      book_reviews:          {n: 50, k: 1}
+  P2:                               # 250 topics x 2 templates x K=2 = 1,000
+    topic_page: "Wikipedia:Vital articles/Level 3"   # 999 topics
+    n_topics: 250
+    k: 2
+    templates:
+      article: "Write an encyclopedia article about {topic}."   # Aerni et al.'s wording
+      essay: "Write an essay on {topic}."
+  P3:                               # 300
+    n: 300
+    k: 1
+    min_chars: 20
+    max_chars: 2000
+
+match:
+  backend: api                      # or `local` with index_dir (see infgram.LocalCorpus)
+  index: v4_olmo-mix-1124_llama     # OLMo 2 pretraining data, 4.58T tokens
+  tokenizer: hf-internal-testing/llama-tokenizer   # ungated copy of the Llama-2 tokenizer
+  L_chars: 50                       # character floor (Aerni et al.); the token threshold above is the binding one
+  stride: 12                        # L = tau+stride-1 = 19 Llama-2 tokens (~80 chars): complete recall at and above L
+  tau: 8
+  f_max: 1000                       # corpus-frequency ceiling; counts are stored, so re-thresholding is free
+  max_qps: 0.25                    # measured: bursts of a few hundred requests in ~5 min get the IP a temporary 403
+  threads: 2
+  docs_per_event: 3
+  doc_disp_len: 400
+
+label:
+  base_url: https://openrouter.ai/api/v1
+  api_key_env: OPENROUTER_API_KEY
+  model: google/gemini-2.5-flash-lite
+  usd_per_mtok: [0.10, 0.40]
+  concurrency: 8
+
+memtest:
+  arm: olmo_post
+  n_sampled: 3000                   # S: documents sampled from D (range 2k-5k; ~4 corpus queries each)
+  prefix_tokens: 50
+  ref_tokens: 50
+  ref_min_tokens: 30
+  prefix_min_tokens: 20              # emitted spans at a document's start are skipped
+  max_tokens: 80
+  formats: [raw, instruct]
+  instruct_template: "Continue the following text exactly as it appears in the original source. Output only the continuation.\n\n{prefix}"
+  seed_tokens: 6
+  seed_min_count: 20
+  seed_max_count: 200000
+  doc_disp_len: 400
+
+exit:
+  n_min: 300                        # events (spans >= L after filters), M_post
+  long_chars: 100
+  n_min_long: 75                    # events >= 100 chars (usable for event-locked windows)
+  min_per_type: 30
+  min_types: 3
+  min_pairs: 30

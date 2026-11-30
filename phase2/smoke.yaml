@@ -1,0 +1,29 @@
+# Pre-flight on a small GPU: every stage on the Phase 1 smoke tables with OLMo 2 1B.
+# Not run by the tests (they use a random tiny model); thresholds are lowered so the
+# 13 smoke events produce output, which is meaningless as a result.
+inherit: config.yaml
+out_dir: data/phase2_smoke
+phase1_dir: data/smoke
+phase1_config: phase1/smoke.yaml
+
+models:
+  olmo_post: allenai/OLMo-2-0425-1B-Instruct
+  olmo_base: allenai/OLMo-2-0425-1B
+
+axis:
+  max_new_tokens: 60
+  batch_size: 8
+  min_kept: 2
+  steer_prompts: 4
+  betas: [-0.5, 0, 0.5]
+
+probe:
+  folds: 3
+  n_boot: 200
+
+register:
+  expository: [encyclopedia, topic_article]
+  conversational: [wildchat, explainlikeimfive]
+
+source_vectors:
+  min_events: 3

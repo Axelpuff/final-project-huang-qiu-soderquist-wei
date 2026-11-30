@@ -1,0 +1,57 @@
+# Phase 2 (instruments) for the deadline run. See phase2/README.md; values marked
+# "decision" fill a TBD of the spec. Nothing here has been run on the 32B model.
+out_dir: data/phase2
+phase1_dir: data/trackb                 # read only
+phase1_config: phase1/trackb.yaml       # for the M_base prompt frame (base_logprob)
+seed: 0
+
+models:                                 # Phase 1 arm -> checkpoint, loaded one at a time
+  olmo_post: allenai/OLMo-2-0325-32B-Instruct
+  olmo_base: allenai/OLMo-2-0325-32B
+
+# decision: five layers at these fractions of depth. The 32B config has 64 blocks
+# (not the 40 the README guessed), which gives layers 19, 26, 32, 38, 45.
+# Layer l is the residual after block l (0-indexed). Changing this invalidates every
+# file already written under out_dir.
+layer_fracs: [0.3, 0.4, 0.5, 0.6, 0.7]
+
+token_signals:
+  # false: every generation gets signals now (~15 MB each at 5 layers x 300 tokens,
+  # ~17 GB for all 1,110), so generations matched later need no GPU. true: only
+  # generations that already have a row in spans.jsonl; re-run as matching goes on.
+  only_matched: false
+
+axis:                                   # I1
+  model_name: OLMo                      # fills "You are {model_name}." in the default prompts
+  max_new_tokens: 200
+  temperature: 0.7
+  batch_size: 32
+  min_kept: 10                          # decision: fully role-playing responses a role needs (of 60)
+  primary_layer: null                   # null: best held-out AUROC; set it on Monday evening to freeze
+  authors: []                           # I2 construction (a): names to add as "You are <author>" roles
+  steer_prompts: 20                     # held-out questions first, then train questions
+  betas: [-1.0, -0.5, -0.25, 0, 0.25, 0.5, 1.0]   # decision: x typical residual norm at the primary layer
+
+judge:
+  base_url: https://openrouter.ai/api/v1
+  api_key_env: OPENROUTER_API_KEY
+  model: openai/gpt-4.1-mini            # the judge Lu et al. used
+  concurrency: 8
+
+probe:                                  # I3 and the register probe
+  folds: 5                              # cross-validation folds; groups are probes.event_groups (I3) / prompts (register)
+  C: 0.01                               # L2 strength of the logistic probe (features standardised)
+  n_boot: 1000
+
+random_directions: 100                  # I4, per layer
+
+register:                               # I4
+  expository: [encyclopedia, tutorial]
+  conversational: [wildchat, explainlikeimfive]
+  tokens_per_gen: 32
+  # Phase 1 matches the conversational prompts last. true also uses generations
+  # that have not been matched yet, whose tokens may include undetected reproduction.
+  allow_unmatched: false
+
+source_vectors:                         # I2
+  min_events: 30                        # decision: events a source type needs (Phase 1 exit criterion)

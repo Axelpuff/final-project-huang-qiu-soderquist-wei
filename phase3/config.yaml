@@ -1,0 +1,19 @@
+# Phase 3 (observational analysis). See phase3/README.md; values marked "decision"
+# fill a TBD of the spec. Nothing here has been run on real data.
+out_dir: data/phase3
+phase2_config: phase2/config.yaml       # model id, layers, Phase 1 and Phase 2 directories, probe C and folds
+seed: 0
+
+window: 30                              # decision: w, tokens either side of span onset / offset (spans are ~20 tokens)
+min_count: 10                           # a window position is reported only if this many events have a token there
+mask_spans: [event, boilerplate, prompt_copy]   # other detected spans with these statuses are cut out of a window
+n_boot: 2000                            # bootstrap resamples (of event groups, pairs or documents)
+min_type_events: 15                     # decision: events a source type needs for its own contrast and for decoding
+
+decode:
+  n_perm: 100                           # label shuffles for the RQ3 baseline (primary layer only)
+
+docs:                                   # RQ5, RQ6
+  assistant_prompt: "Write a short passage."     # decision: user turn of the "assistant turn" context
+  skip_tokens: 4                        # leading tokens left out of p-bar (the first positions have atypical residuals)
+  min_class_docs: 10                    # decision: passages a provenance class needs in RQ6

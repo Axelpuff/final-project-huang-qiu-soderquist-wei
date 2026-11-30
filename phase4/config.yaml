@@ -1,0 +1,53 @@
+# Phase 4 (interventions, RQ4) for the deadline run. See phase4/README.md; values
+# marked "decision" fill a TBD of the spec. Nothing here has been run on the 32B model.
+out_dir: data/phase4
+phase1_dir: data/trackb                 # read only
+phase1_config: phase1/trackb.yaml       # inherited by the matching config written for 4c
+phase2_dir: data/phase2                 # axis.pt (required), mem_probe.pt, source_vectors.pt
+seed: 0
+
+models:                                 # Phase 1 arm -> checkpoint, loaded one at a time
+  olmo_post: allenai/OLMo-2-0325-32B-Instruct
+  olmo_base: allenai/OLMo-2-0325-32B
+arm: olmo_post                          # whose events 4a and 4b use (--arm overrides); 4c is always olmo_post
+max_events: null                        # cap on events for 4a and 4b, in table order
+
+interp:                                 # 4a
+  base_url: https://openrouter.ai/api/v1
+  api_key_env: OPENROUTER_API_KEY
+  models: [openai/gpt-4.1-mini, google/gemini-2.5-flash-lite]   # decision: two paraphrasers of different families
+  temperature: 0
+  max_tokens: 800
+  context_chars: 300                    # text shown before and after the span
+  concurrency: 8
+  # Human paraphrases: rows {event_id, text}. `paraphrase` writes human_todo.jsonl to fill in.
+  human_file: data/phase4/human_paraphrases.jsonl
+  unit_words: 3                         # decision: a unit is a phrase of at most 3 words
+  max_len_ratio: 1.5                    # a paraphrase longer or shorter than the span by more than this is not used
+  orders: 2                             # random replacement orders per (event, paraphrase)
+
+curves:                                 # 4a discontinuity test
+  measures: [span.logprob, kept.logprob, span.entropy, span.axis, kept.axis, span.mem_logreg, span.source_all]
+  layer: null                           # layer of the projections; null: the axis' primary layer
+  min_levels: 5                         # a family needs this many alpha levels (K >= 4)
+  widths: [0.02, 0.05, 0.1, 0.2, 0.4]   # sigmoid widths tried for the pooled curve, in units of alpha
+  n_boot: 1000                          # bootstrap over events
+  n_null: 20                            # permutations per family for the null of dBIC
+
+perturb:                                # 4b
+  k: [1, 4]                             # tokens replaced (near_k, far_k)
+  near_window: 16                       # far_k keeps this many tokens before the onset intact
+  truncate: [8, 32]                     # truncate_n: completion tokens kept, no prompt
+  extra_tokens: 8                       # generated beyond the span's length
+
+steer:                                  # 4c. Generations = n_prompts * k * conditions (default 30 * 2 * 8 = 480)
+  n_prompts: 30                         # the prompts with the most events
+  k: 2
+  max_new_tokens: 300                   # as Phase 1; matching cost is proportional to it
+  temperature: 0.7
+  top_p: 1.0
+  batch_size: 16
+  axis_betas: [-0.5, 0.5, -0.25, 0.25]  # decision: x residual norm at the axis' primary layer; matched in this order
+  cap_quantile: 0.25                    # decision: floor at this quantile of default projections; null: no capping arm
+  mem_betas: [0.5, -0.5]                # converse: x residual norm at the probe's best layer
+  mem_direction: mean_diff              # mean_diff | logreg (mem_probe.pt)
