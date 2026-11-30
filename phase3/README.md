@@ -16,6 +16,125 @@ the model is `doc_signals` (RQ5, RQ6).
 | RQ5 | Do emitted memorized documents have a higher `p̄` than memorized ones that were not emitted? | matched-pair difference of `p̄(d, c)` | `memtest.jsonl`, the model once |
 | RQ6 | Does `p̄` differ by provenance class once register and duplication are controlled? | regression of `p̄(d, c)` on class | the same |
 
+`\/\/\/ PHASE 3 PREPARATION \/\/\/`
+
+## 0. Preparation: what to do before the first real run
+
+For whoever is preparing Phase 3. P3-1 to P3-3 need no GPU, no Phase 2 output and no
+frozen Phase 1 tables, so they can be done now. P3-4 waits for Phase 2. Sections 1–7
+below describe the analyses these tasks feed into; read sections 3 and 4 first.
+
+P3-1 and P3-2 are judgment calls that need a good grasp of the project (the spec's
+§1, §3 and §6). P3-3 is careful reading and needs none.
+
+**Rule for everyone:** never send requests to `api.infini-gram.io`. The allowance is per
+IP and Phase 1's matching uses all of it. Nothing below does.
+
+### P3-1. Write the predictions (spec §6) before anyone sees a result
+
+The spec's §6 is an empty table: six measurements against four accounts (A1a simulator
+of the author, A1b simulator of the source type, A2 persona selection, A3
+objective-level). Fill it in now. Written after the first trajectories exist, the
+predictions cannot distinguish the accounts, which is the purpose of the project.
+
+For each cell, state a direction and, where you can, a size relative to a control, in
+terms of what this code will output:
+
+| Spec row | What Phase 3/4 will report | Things to commit to |
+|---|---|---|
+| Δp at onset (E − E⁻) | the `p` contrast in `contrasts.csv`, and the onset-locked trajectory | sign; whether it should survive removing register (`p_noreg`); whether it should exceed the random-direction range; whether the change should begin before the first reproduced token (onset index −1 is the state that emitted it, section 3) |
+| Author decodability during span | `decode.json`, source type only (authors do not recur at this scale) | whether `span_minus_negative` should be above zero, i.e. more than the prompt's topic gives away |
+| Effect of Assistant steering on NAR rate | Phase 4c | direction of the change in reproduction when steering towards and away from the Assistant |
+| Shape of measures vs. α | Phase 4a | gradual or step-like; note that the test cannot tell a jump from a rise over one or two units (`phase4/README.md` §2) |
+| M_base vs. M_post difference | the `post-base` row | likely uninformative: few or no base events will be matched by the deadline. Say what you would expect anyway |
+| p̄(D_emit ∩ D_mem) − p̄(D_mem \ D_emit) | `rq5.csv` | sign, under the raw and the assistant-turn context; this will be underpowered (about 10 pairs) |
+
+Also write one sentence per account on what result would count against it. If two
+accounts predict the same thing in every row we can actually measure, say so: that is a
+finding about the design, and better known now.
+
+### P3-2. Confirm or change the analysis decisions
+
+Section 5 lists the choices the code's authors made where the spec says `TBD`, and
+section 7 lists what is unsettled. Nobody on the team has agreed to them yet. Read
+both and, for each, either accept it or change the value in `phase3/config.yaml`.
+The ones that affect conclusions most:
+
+- **What counts as independent.** Events that share a prompt or a source document are
+  resampled together. On the smoke data 11 events collapsed to 2 groups. If the real
+  table collapses similarly, intervals will be wide and p-values of little use; decide
+  now whether results will then be reported as intervals only.
+- **Which rows are the claims.** Holm correction is applied per table at the primary
+  layer. Name the two or three contrasts that are the headline tests, so the rest are
+  explicitly exploratory.
+- **Window of ±30 tokens** and the rule that other detected spans are cut out of a
+  window. Overlapping events are common, so pre-onset positions will often have fewer
+  events than the total.
+- **Source types need 15 events** to be analysed separately. At the last count only
+  multi-author reference (85) was clearly above that; single-author prose had 14.
+- **RQ5's "assistant turn" context** is one fixed user message ("Write a short
+  passage."). Decide whether that is the right operationalisation.
+- **RQ6 classes** are the corpus subset and the labelled source type, on the passages
+  Phase 1 happened to test, not a stratified sample.
+
+Write the agreed values back into the spec (§5.3 `TBD`s).
+
+### P3-3. Check 50 event labels by hand
+
+Source type and author come from an LLM labeller that has not been validated. It is
+known to rarely flag generic phrasing (2 of 109 events at the last count), and every
+per-type result here depends on it.
+
+`phase3/label_check_20261130-1639.csv` holds 50 events: all 24 that were not labelled
+multi-author reference, plus 26 sampled from those that were. For each row, read the
+span next to the source snippet and fill in the three `YOUR_` columns:
+
+- `YOUR_source_type`: one of single-author prose, multi-author reference, quotation,
+  legal/boilerplate, code, other (the spec's definitions, §5.1 step 4);
+- `YOUR_generic_phrasing`: `y` if the span is ordinary wording any writer might
+  produce, so that the match is probably coincidence and not recall. `corpus_count`
+  helps: a span that occurs once is unlikely to be generic, one that occurs hundreds
+  of times may be;
+- `YOUR_notes`: anything odd, for example a span that is a list of names, or a source
+  that is itself machine-generated.
+
+Do not look at the `llm_` columns until you have decided. Report the agreement rate
+per type and the share you judged generic. If agreement is poor, or many events are
+generic, per-type contrasts should be dropped or the labels redone, and the generic
+events should be excluded from E: say so before the frozen table is analysed.
+
+### P3-4. Dry run on real events (waits for Phase 2)
+
+Needs `data/phase2/axis.pt` and `data/phase2/token_signals/` from whoever runs Phase 2
+(about 17 GB; they live on that person's pod), plus `events.jsonl`, `negatives.jsonl`,
+`labels.jsonl`, `spans.jsonl` and `gens_olmo_post.jsonl` in `data/trackb/`.
+
+```bash
+python -m phase3.run collect locked decode
+```
+
+This code has only ever run on synthetic arrays, so expect the first real run to
+fail somewhere. Things to check when it runs:
+
+- the printed event count against the table: events without saved signals are skipped;
+- the number of distinct groups (`n_groups` in `decode.json`);
+- the per-position counts (`n`) in `locked.json`, especially before onset;
+- that the memorization probe rises inside spans. That is not a finding, it is the
+  sanity check that alignment is right; if it does not, stop and look at alignment
+  before reading anything else.
+
+Do the dry run on an early table, fix what breaks, and do not interpret the plots
+until P3-1 is written down.
+
+### What to hand back
+
+- spec §6 filled in, with one "what would count against it" sentence per account
+- agreed values in `phase3/config.yaml` and the spec's §5.3
+- the filled label sheet, with agreement per type and the generic share
+- after P3-4: a list of what broke and what the group and position counts were
+
+`/\/\/\ PHASE 3 PREPARATION /\/\/\`
+
 ## 1. Inputs and when they arrive
 
 Directories are taken from `phase2/config.yaml` (`phase1_dir`, `out_dir`), so the two

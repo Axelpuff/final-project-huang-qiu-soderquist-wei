@@ -40,17 +40,17 @@ cp phase4/events_20261130-1639.jsonl data/trackb/events.jsonl
   so copy the newest snapshot over `data/trackb/events.jsonl` and rerun `paraphrase`:
   only the new events are sent to the paraphrasers.
 
-Task 2 needs `OPENROUTER_API_KEY` in the environment and costs a few cents.
+P4-2 needs `OPENROUTER_API_KEY` in the environment and costs a few cents.
 
 **Rule for everyone:** never send requests to `api.infini-gram.io`. The allowance is per
 IP and Phase 1's matching uses all of it. Nothing below does.
 
-### Task 1. Write human paraphrases (the one thing code cannot do)
+### P4-1. Write human paraphrases (the one thing code cannot do)
 
 The spec asks for human-written paraphrases alongside LLM ones, because LLM paraphrase
 has its own style, which may move the Assistant projection by itself (threat T3).
 
-1. Run `python -m phase4.run paraphrase`. Besides calling the LLM paraphrasers (task 2),
+1. Run `python -m phase4.run paraphrase`. Besides calling the LLM paraphrasers (P4-2),
    it writes `data/phase4/human_todo.jsonl`: one row per event with the span, its
    surrounding context and an empty `text`.
 2. For each row you take on, fill in `text` with a rewrite of the span that:
@@ -68,7 +68,7 @@ levels to be used (section 2). `human_todo.jsonl` is rewritten on every `paraphr
 run, so keep your work in the other file. Events that appear later keep their
 `event_id`, so nothing you write is lost when the table grows.
 
-### Task 2. Run the LLM paraphrasers and read what they produce
+### P4-2. Run the LLM paraphrasers and read what they produce
 
 1. `python -m phase4.run paraphrase` (CPU, about a minute). It prints how many replies
    are usable; replies are cached in `data/phase4/paraphrases.jsonl`, so rerunning after
@@ -84,7 +84,7 @@ run, so keep your work in the other file. Events that appear later keep their
    (the minimum for the discontinuity test). If fewer than about 30 events qualify,
    4a will be reported descriptively, with no verdict (section 7).
 
-### Task 3. Settle the discontinuity criterion
+### P4-3. Settle the discontinuity criterion
 
 Section 2 has a decision rule (per-family linear-versus-step fit against a shuffled
 null, bootstrap over events). It was chosen by the code's authors and checked only on
@@ -99,7 +99,7 @@ simulated curves. Read it, and section 7's caveats, and decide:
   (tokens still verbatim at this α), since the whole-span means fall with α for the
   trivial reason that rewritten tokens are less predictable.
 
-### Task 4. Choose what to match for steering (4c)
+### P4-4. Choose what to match for steering (4c)
 
 Steered generations have to be checked against the corpus, and that is rationed: about
 17 generations per hour as measured, shared with nothing else from Tuesday midday.
@@ -120,10 +120,10 @@ Decide, and write into `phase4/config.yaml` under `steer:` before `steer` is fir
 ### What to hand back
 
 - `data/phase4/human_paraphrases.jsonl`
-- a short note on paraphrase quality from task 2 (numbers, and whether the prompt or
+- a short note on paraphrase quality from P4-2 (numbers, and whether the prompt or
   unit should change)
-- the agreed criterion and wording from task 3, written into the spec
-- the `steer:` values from task 4, committed
+- the agreed criterion and wording from P4-3, written into the spec
+- the `steer:` values from P4-4, committed
 
 ### Not part of preparation
 

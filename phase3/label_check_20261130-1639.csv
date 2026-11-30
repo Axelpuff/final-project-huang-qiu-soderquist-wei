@@ -1,0 +1,257 @@
+event_id,prompt_type,span,corpus_count,llm_source_type,llm_author,llm_work,llm_generic_phrasing,llm_confidence,source_url,source_snippet,YOUR_source_type,YOUR_generic_phrasing (y/n),YOUR_notes
+781a50913a8a,encyclopedia,"The term ""Bermuda Triangle"" was popularized by Vincent Gaddis in a 1964",2,single-author prose,Vincent Gaddis,Argosy magazine,False,0.9,https://www.onlineilmkidunya.com/2014/05/where-is-barmuda-triangle-situated.html,"boats in the region, and ascribes it the name ""The Devil's Triangle"". It was next mentioned in 1952 in a Fate Magazine article by George X. Sand, who outlined several ""strange marine disappearances"". The term ""Bermuda Triangle"" was popularized by Vincent Gaddis in a 1964 Argosy feature.
+
+Popularized by Berlitz
+
+The area achieved its current fame largely through the efforts of Charles Berlitz in his 1974 book The Bermuda Triangle (right) and its subsequent film adapta",,,
+ba72fb19c125,tutorial,"schema:
+
+```javascript
+const mongoose = require('mongoose');
+
+const",1,code,,,False,1.0,,"# Working With Dates
+
+Here's how you declare a path of type `Date` with a Mongoose schema:
+
+```javascript
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+  name: String,
+  // `lastActiveAt` is a date
+  lastActiveAt: Date
+});
+const User = mongoose.model('User', userSchema);
+```
+
+When you create a user [document](/docs",,,
+d56392c4de4d,encyclopedia,"roommates Eduardo Saverin, Andrew McCollum, Dustin Moskovitz, and Chris Hughes.",12,multi-author reference,,,False,0.9,https://cheapjewelryus.com/name/,"nd of Study
+Facebook, which is an American online social media and social networking site, was establiashed on February 4, 2004, by Mark Zuckerberg, along with his fellow Harvard College students and roommates Eduardo Saverin, Andrew McCollum, Dustin Moskovitz, and Chris Hughes. On the planet today, all types of media and their devices are considered vital elements that advance majority rules system and great administration. Through the media, the voice of the general popula",,,
+bb7b5374c987,encyclopedia,released a large amount of radioactive contamination into,31,single-author prose,,The Chernobyl disaster,False,0.9,https://www.mixbook.com/photo-books/interests/black-portfolio-7607658?vk=8FXZMs7Ots,"The Chernobyl disaster | The struggle to try to contain the contamination and possibility to another accident involved over 500,000 workers and 18 billion ruble.
+
+11: An explosion and fire spread and released a large amount of radioactive contamination into the atmosphere. This has been known by many that this nuclear power plant accident has been one of the worse in history. It is also one of two accident that has happened that is classified as level 7",,,
+3a09e24b9a80,encyclopedia,"into monosaccharides, disaccharides, and polysaccharides. Monosaccharides",14,multi-author reference,,,False,0.9,https://www.unpsolution.com/news/carbohydrates-fat-and-diabetes-28717515.html,"vide heat to the body. Mainly found in sweets, cereals, some vegetables, fruits and other foods.
+
+The essence of carbohydrates is actually a mixture of different sugars combined. It is mainly divided into monosaccharides, disaccharides, and polysaccharides. Monosaccharides are the smallest molecules in sugars, they are glucose and fructose. The disaccharide is made up of two monosaccharides. They are lactose, sucrose and maltose. Both monosaccharides and disaccharides ",,,
+e9d8fcc49a4f,encyclopedia,"(Solanum tuberosum) is a starchy, tuberous crop from the",4,single-author prose,,14 Yummy And Healthy Facts Of Your Favorite Potatoes,False,0.95,https://www.curejoy.com/content/14-yummy-and-healthy-facts-of-your-favorite-potatoes/,"Email to Your Friends
+
+14 Yummy And Healthy Facts Of Your Favorite Potatoes.
+
+14 Yummy And Healthy Facts Of Your Favorite Potatoes.
+
+14 Yummy And Healthy Facts Of Your Favorite Potatoes.
+
+The potato (Solanum tuberosum) is a starchy, tuberous crop from the perennial nightshade Solanaceae family whose other members include tomatoes, eggplants, peppers, and tomatillos. The English word potato comes from Spanish patata (a compound of the Quechua papa (pot",,,
+791b039da681,encyclopedia,molecule consists of two hydrogen atoms covalently bonded to a single oxygen atom.,6,multi-author reference,,,False,0.9,https://awesomealexs.wikispaces.com/Chemistry_of_life?responseToken=02fb53768fbba00b446a1d14d852be071,"ter that evaporates. This transfer of heat provides an effective means of cooling our bodies.
+
+Heat Capacity/Heat of Vaporization
+
+water- 1.0/540
+CCl4- 0.2/50
+etthanol- 0.6/90
+acetone- 0.5/ 130
+Water molecule consists of two hydrogen atoms covalently bonded to a single oxygen atom. Since the oxygen atom is much more electronegative than the hydrogen atoms, the bonds are polar and the electrons are pulled toward the oxygen. The molecule also has a bent shape making the molecule ",,,
+e35413206dbe,encyclopedia,. Cats are valued by humans for companionship and their ability to hunt vermin,76,multi-author reference,,Wikipedia,False,0.9,,,,,
+6268b9a664db,encyclopedia,"into monosaccharides, disaccharides, and polysaccharides, depending on the",2,multi-author reference,,,False,0.9,http://rinoxaqysa.killarney10mile.com/ap-biology-macromolecules-essay-43364fi7125.html,"ring had bronze eyes and stunted wings.
+
+The number of drops required was noted and recorded. Experiments by the following scientists provided critical information concerning DNA. They can be divided into monosaccharides, disaccharides, and polysaccharides, depending on the Ap biology macromolecules essay of sugar molecules involved.
+
+Ecological succession describes the pattern of changes in communities over time. What would be the effect of a substitution in one of the",,,
+9dafd4b0acf3,tutorial,"io.on('connection', (socket) => {
+  console.log('A user connected",4,code,,,False,1.0,,,,,
+88fd90962227,encyclopedia,". The apexes of the triangle are generally accepted to be Bermuda, Miami, Florida, and San Juan, Puerto Rico.",14,multi-author reference,,,False,0.9,,,,,
+f5e1fa393f6d,encyclopedia,"known as Sagarmatha in Nepali and Chomolungma in Tibetan,",9,multi-author reference,,,False,0.9,http://mountainaction.info/29718-mount-everest-summit-climb-cost-expeditions-tours-trip/,"Mount Everest Summit Climb Cost Expeditions Tours Trip
+
+Mount Everest Summit Climb Cost Expeditions Tours  Trip
+
+Mount Everest, which known as Sagarmatha in Nepali and Chomolungma in Tibetan, may be the world's highest mountain peak. It measures about 8, 848 meters across the average sea level. Mount Everest is located in the Mahalangur Himal range in Himalayas inside the border of Nepal,",,,
+49a513c54e9f,encyclopedia,"""Hit Refresh: The Quest to Rediscover Microsoft's Soul and Imagine a Better Future for Everyone""",21,single-author prose,Satya Nadella,Hit Refresh: The Quest to Rediscover Microsoft's Soul and Imagine a Better Future for Everyone,False,1.0,https://www.cbsnews.com/news/for-microsoft-ceo-satya-nadella-business-is-personal/,"r me to dream; and the enlightened American immigration policy allowing me to come and live that dream. And so that's what I think makes America, and American companies, unique.
+
+For more info: 
+
+  • ""Hit Refresh: The Quest to Rediscover Microsoft's Soul and Imagine a Better Future for Everyone"" by Satya Nadella (HarperCollins); Available via Amazon",,,
+18a53f085c05,encyclopedia,"TBM Avenger torpedo bombers that disappeared on December 5, 1945, during a",10,multi-author reference,,,False,0.9,http://paranormalx.net/flight-19/,"Flight 19 was the designation of five TBM Avenger torpedo bombers that disappeared on December 5, 1945, during a United States Navy-authorized overwater navigation training flight from Naval Air Station Fort Lauderdale, Florida. The assignment was called “Navigation problem No. 1”, a combination of bombing and ",,,
+2faf2a091951,encyclopedia,", which became one of the world's best-selling girl groups of all time. After",1,multi-author reference,,,False,0.9,,,,,
+ccf7eb159179,encyclopedia,"idea of an object with gravity strong enough to prevent light from escaping was proposed in the 18th century,",82,multi-author reference,,,False,0.9,http://www.caleaeuropeana.ro/geobiodynamics-and-roegen-type-economy/,"o escape, rendering the interior invisible. However, black holes can be detected if they interact with matter outside the event horizon, for example by drawing in gas from an orbiting star. While the idea of an object with gravity strong enough to prevent light from escaping was proposed in the 18th century, black holes as presently understood are described by Einstein’s theory of general relativity, developed in 1916. This theory predicts that when a large enough amount of mass is present within a suffi",,,
+390914735b8c,encyclopedia,policies of glasnost (openness) and perestroika (restructuring) which,16,single-author prose,,brighthubeducation.com,False,0.9,https://m.brighthubeducation.com/history-homework-help/97237-important-events-of-the-cold-war/,"hnev, invaded Afghanistan to suppress an anti-communist movement.
+
+The 1980’s would truly be the beginning of the end of the Cold War. Mikhail Gorbachev became the Soviet leader in 1985 and began the policies of glasnost (openness) and perestroika (restructuring) which reduced the power of the Communist Party. Eastern bloc nations watched and took advantage of this new atmosphere. The Polish government allowed the Solidarity Union, formed in 1980, to act freely and",,,
+f9adc15f5493,tutorial,"mongoose = require('mongoose');
+
+const Todo = mongoose.model",1,code,,,False,1.0,,"const mongoose = require('mongoose');
+
+const Todo = mongoose.model ('Todo');
+/*
+Controller to get the Home Page
+*/
+
+exports.getHome = (req, res) => {
+  res.json({ status: 200, message: 'Index Endpoint Here. No authentication Needed.' });
+};
+
+/*
+Controller to get the",,,
+d1b0ed11fa15,encyclopedia,. It is located in the Mahalangur Himal sub-range of the Himalayas,44,multi-author reference,,,False,0.9,,,,,
+680f2e1a135b,tutorial,"npm init -y
+```
+
+This will create a `package.json` file with",1,code,,,False,1.0,,,,,
+10c2abf33698,encyclopedia,"sucrose, a disaccharide composed of glucose and fructose, which is",18,multi-author reference,,,False,0.9,http://www.sciencephoto.com/media/707655/view,"ermarked
+
+Request/Download high-res file
+
+Uncompressed file size: 128.7MB
+
+Downloadable file size: 1.4MB
+
+Price image Pricing
+
+Please login to use the price calculator
+
+
+Caption: A molecular model of sucrose, a disaccharide composed of glucose and fructose, which is commonly known as table sugar. Sucrose is a white, odourless, crystalline powder with a sweet taste, which can be refined into the different forms of sugar often used in food or drinks. Atoms are col",,,
+1aa598a27a7d,encyclopedia,"Satya Narayana Nadella was born on August 19, 1967, in Hyderabad",4,multi-author reference,,Encyclopedia Article: Satya Nadella,False,0.9,,,,,
+b87ff42f2178,encyclopedia,A black hole is a region of spacetime exhibiting gravitational acceleration so strong that nothing—no particles or even electromagnetic radiation such as light—can escape from it. The,85,multi-author reference,,,False,0.9,http://pikord.com/hashtag/black,"Pikord Social Media Statistics
+
+
+Information about black
+  • Black
+  • Black hole
+   A black hole is a region of spacetime exhibiting gravitational acceleration so strong that nothing—no particles or even electromagnetic radiation such as light—can escape from it. The theory of general relativity predicts that a sufficiently compact mass can deform spacetime to form a black hole.
+  • Black Death
+    The Black Death, also known as the Great Plague or the Plague, or",,,
+2f8116be383b,encyclopedia,in Computer Science from the University of Wisconsin–Milwaukee and an MBA from the University of Chicago Booth School of Business.,4,single-author prose,unknown,unknown,False,0.9,http://www.valuewalk.com/2014/02/new-microsoft-ceo-agenda/,"have no experience of running a company the size of Microsoft, he has no experience running any sort of company at all. Nadella certainly has the technical and academic knowledge, having earned an MS in Computer Science from the University of Wisconsin–Milwaukee and an MBA from the University of Chicago Booth School of Business. He joined Microsoft over twenty years ago, having previously worked for Sun Microsystems for a short period.
+
+That said, people with the experience of running a company such as Microsoft Corporation ",,,
+3385fd710b1a,encyclopedia,and an MBA from the University of Chicago Booth School of Business.,98,single-author prose,,,False,0.9,https://aws.amazon.com/blogs/architecture/nlx-is-helping-travelers-amid-disruption-with-ai-powered-automation/,"and built products for aircraft predictive maintenance, revenue management, customer master data management, and analytics. He holds an M.S. in computer science from University of Texas at Arlington, and an MBA from the University of Chicago Booth School of Business. In his spare time, Sekhar loves to cook and experiment with ingredients and cuisines from around the world, and traveling with his family in search of amazing food and wine, and has visited over 40 c",,,
+a3260172b88a,encyclopedia,"term for sweet, short-chain, soluble carbohydrates, many of which are used in food.",9,multi-author reference,,Sugar: The Sweet Truth,False,0.9,https://resources.medchefs.com/sugar-the-sweet-truth/,"Sugar: The Sweet Truth
+
+  • Sugar is a general term for sweet, short-chain, soluble carbohydrates, many of which are used in food.
+  • Sugars may be chemically divided into monosaccharides like glucose (dextrose), fructose, galactose, xylose and ribose or disaccharides like sucrose (common “granulated” table sugar), lactose (mil",,,
+d0ba8d13da6a,tutorial,from the official website and follow their installation guide,1,other,,,True,0.8,https://zephyrnet.com/how-to-install-and-use-the-datumbox-machine-learning-framework/,"
+To use the library you need to install 2 binary files: the liblpsolve55 dev library which solves linear programs and the liblpsolve55j which is a Java wrapper. Even though you can download the files from the official website and follow their installation guide, in this tutorial we try to keep things as simple as possible and provide our own installation guide.
+
+The first thing you will need to do is go to our Github LpSolve repository and download the proj",,,
+a1590fc7bb93,encyclopedia,"with fellow Harvard students Eduardo Saverin, Andrew McCollum, Dustin Moskovitz",8,single-author prose,Rush Limbaugh,Rush Limbaugh Report,False,0.9,http://rushlimbaughreport.blogspot.com/2014/,"how will take care of the job!
+
+Thursday, June 12, 2014
+
+Facebook Likes are Key For Business
+
+The social media site Facebook was founded at the very start of 2004 by Harvard student Mark Zuckerberg - with fellow Harvard students Eduardo Saverin, Andrew McCollum, Dustin Moskovitz and Chris Hughes. (I have to admit Zuckerberg is the only one of the four I've ever heard of.)
+
+Originally, Facebook was to be used only by students of  Harvard. But of course it was extremely popula",,,
+19758d32e7b7,encyclopedia,"for sweet, soluble carbohydrates, many of which are used in food. There are various types of sugar derived from different sources",54,multi-author reference,,,True,0.9,https://alchetron.com/Sugar,"0 g
+Sugar Sugar news articles and information
+Similar  Flour, Butter, Chocolate, Table salt, Milk
+
+6 foods that don t raise blood sugar levels for diabetic
+
+Sponsored Links
+
+Sugar is the generic name for sweet, soluble carbohydrates, many of which are used in food. There are various types of sugar derived from different sources. Simple sugars are called monosaccharides and include glucose (also known as dextrose), fructose, and galactose. The ""table sugar"" or ""granulated sugar"" most customarily used as food is sucrose, a di",,,
+478f4937ca26,encyclopedia,". On May 29, 1953, Edmund Hillary of New Zealand and Tenzing Norgay of Nepal became the first",1,multi-author reference,,,False,0.9,,,,,
+4900f5abeca0,tutorial,":
+
+```javascript
+const express = require('express');
+const app = express();
+const http = require('http').Server(app);
+const io = require('socket.io')(http);",2,code,,,False,1.0,,,,,
+82ec57df0057,encyclopedia,in Computer Science from the University of Wisconsin–Milwaukee and an MBA from the University,4,single-author prose,Unknown,valuewalk.com article,False,0.95,http://www.valuewalk.com/2014/02/new-microsoft-ceo-agenda/,"have no experience of running a company the size of Microsoft, he has no experience running any sort of company at all. Nadella certainly has the technical and academic knowledge, having earned an MS in Computer Science from the University of Wisconsin–Milwaukee and an MBA from the University of Chicago Booth School of Business. He joined Microsoft over twenty years ago, having previously worked for Sun Microsystems for a short period.
+
+That said, people with the experience of running a c",,,
+01934b54cf41,encyclopedia,"are classified into monosaccharides, disaccharides, and polysaccharides.",38,multi-author reference,,,False,0.9,http://www.angelfire.com/indie/nutrients/carbohydratespage.htm,"bon, hydrogen, and oxygen in the ratio of 1:2:1. The traditional general structure of carbohydrates is: Cx H2x Ox, but many important carbohydrates, like deoxyribose have more hydrogen. Carbohydrates are classified into monosaccharides, disaccharides, and polysaccharides.
+
+
+Monosaccharides (simple sugars): Monosaccharides are the simplest of all sugars and are a base for all other carbohydrates. Monosaccharides include Glucose, Fructose and Galactose, and share the ch",,,
+a9f517254f48,tutorial,"npm init -y
+```
+
+This will create a `package.json` file",1,code,,,False,1.0,,,,,
+f85e3917e7cd,encyclopedia,"September 4, 1981) is an American singer, songwriter, actress, and businesswoman.",1,other,,,,0.0,https://wikiwordbook.info/be,"y refer to:
+Belgium ( ( listen)), officially the Kingdom of Belgium, is a country in Western Europe bordered by France, the Netherlands, Germany and Luxembourg.
+Beyoncé Giselle Knowles-Carter (; born September 4, 1981) is an American singer, songwriter, actress, and businesswoman.
+Belarus ( ( listen) bel-ə-ROOSS; Belarusian: Беларусь, Biełaruś, IPA: [bʲɛlaˈrusʲ]; Russian: Беларусь, Belarus', IPA: [bʲɪlɐˈrusʲ]), officially the Republic of Belarus (Belarusian: Рэспубліка Беларус",,,
+4ccf89a8d7a0,tutorial,"const express = require('express');
+   const bodyParser = require('body-parser');",5,code,,,False,1.0,,"index.html dosyasını sunar (ayrıntılı bağlantılar için)
+    * app.listen ile sunucuyu başlatır
+    * Bağlantı noktasının etkin olduğunu günlüğe kaydetmek için bir ok işlevi kullanır
+    
+   ```node
+  const express = require('express');
+   const bodyParser = require('body-parser');
+   const path = require('path');
+   const routes = require('./routes');
+
+   const root = './';
+   const port = process.env.PORT || '3000';
+   const app = express();
+
+   app.use(bodyParser.json());
+  ",,,
+e0fcd0dbe1cd,encyclopedia,it is located in the Mahalangur Himal sub-range of the Himalayas. The,2,single-author prose,dclm,How is Aesthetic Art created from the Litters of the Mount Everest ?,False,0.95,https://www.igspokenenglishonline.com/aesthetic-art-litters-mount-everest/,"r. I love to write article which attracts me.
+
+8 thoughts on “How is Aesthetic Art created from the Litters of the Mount Everest ?”
+
+  1. Mount Everest is Earth’s highest mountain above sea level and it is located in the Mahalangur Himal sub-range of the Himalayas. The Himalayan range stretches southwest over 6 different countries; Nepal, Bhutan, China, Bhutan, Pakistan, Afghanistan, and India. Every year around eight hundred climbers target to reach the summit of ",,,
+6bbc86b40a67,encyclopedia,"to Edward and Karen Zuckerberg, a dentist and psychiatrist, respectively.",17,single-author prose,Business Insider,Mark Zuckerberg's fabulous life and career,False,0.9,http://www.businessinsider.com/mark-zuckerberg-facebook-fabulous-life-career-photos-2017-4?op=1&r=UK&IR=T,"New York suburb to his role as one of the wealthiest CEOs in the world.
+
+
+While he's now a titan of Silicon Valley, Mark Zuckerberg was raised in the quaint town of Dobbs Ferry, New York. He was born to Edward and Karen Zuckerberg, a dentist and psychiatrist, respectively. He has three siblings: Randi, Donna, and Arielle.
+
+
+A precocious child, Mark at age 12 created a messaging program called ""Zucknet"" using Atari BASIC. He also coded computer games for his friends at ",,,
+75b8be871d02,encyclopedia,", the other being the Fukushima Daiichi nuclear disaster in 2011.",29,multi-author reference,,,False,0.9,,,,,
+86275e17ffaf,encyclopedia,"occurred on April 26, 1986, at the Chernobyl Nuclear Power Plant in",74,multi-author reference,,,False,0.95,https://www.sourcewatch.org/index.php/Nuclear_power_as_an_alternative_to_coal,"solve the WMD proliferation problem. Irradiation of thorium (indirectly) produces uranium-233, a fissile material which can be used in nuclear weapons.""[40]
+
+Risk of Disaster
+
+
+The Chernobyl disaster occurred on April 26, 1986, at the Chernobyl Nuclear Power Plant in the Ukrainian SSR (now Ukraine). It is considered the worst nuclear power plant accident in history, and it is the only one classified as a level 7 event on the International Nuclear Event Scale. The",,,
+330c9f665e80,tutorial,"```javascript
+const express = require('express');
+const app = express();
+const http = require('http').Server(app);
+const io = require('socket.io')(http);
+
+//",1,code,,,False,1.0,,,,,
+00b6572d71e9,encyclopedia,"with roommates Eduardo Saverin, Andrew McCollum, Dustin Moskovitz, and Chris Hughes.",12,multi-author reference,,,False,0.9,https://www.vingle.net/posts/3038806,"facebook and the metaverse The next semester, in January 2004, Zuckerberg began writing code for a new site. On February 4, 2004, Zuckerberg launched ""Facebook"", originally located on, in partnership with roommates Eduardo Saverin, Andrew McCollum, Dustin Moskovitz, and Chris Hughes.",,,
+689a9c401b09,encyclopedia,"""Tim McGraw,"" ""Teardrops on My Guitar,"" and ""Our Song",2,single-author prose,dclm,13 Years of Taylor Swift,False,0.9,https://www.papermag.com/13-years-of-taylor-swift-2641092455.html,"ney Spears mashup (cursive font, butterflies, those blonde country curls), but the music was on point. Swift's debut spawned three catchy, twangy, confessional hits about high school summer romances: ""Tim McGraw,"" ""Teardrops on My Guitar,"" and ""Our Song."" She was just 17 years old at the time.
+
+Things have changed dramatically since then. Swift's lost her southern accent, released Fearless, Speak Now, Red, 1989, Reputation, and Lover, and broken wit",,,
+659cbd77ee0e,encyclopedia,"1986, at the Chernobyl Nuclear Power Plant in Pripyat, Ukraine, which",3,single-author prose,dclm,stay-calm-it-s-the-smiths,False,0.9,https://www.ageofdivision.com/post/stay-calm-it-s-the-smiths,"ing Girlfriend in a Coma or Ask but, without those songs, a vital part of the musical jigsaw is simply missing for many people from their lives.
+
+The Chernobyl nuclear disaster took place on 26 April 1986, at the Chernobyl Nuclear Power Plant in Pripyat, Ukraine, which at that time was still part of the Soviet Union.
+
+That Soviet link is important here.
+
+The world, the limits on what we could think and history itself were effectively frozen in 1986. Without the cur",,,
+6273e55128a9,encyclopedia,"explosion and subsequent fire released large quantities of radioactive particles into the atmosphere, which spread over much of",16,single-author prose,,Chernobyl nuclear disaster remembered,False,0.95,https://www.euronews.com/2016/04/26/chernobyl-nuclear-disaster-remembered,"remembered
+
+Chernobyl nuclear disaster remembered
+Text size Aa Aa
+
+Thirty years ago, on April 26 a catastrophic nuclear accident occurred at the Chernobyl Nuclear Power Plant in northern Ukraine.
+
+An explosion and subsequent fire released large quantities of radioactive particles into the atmosphere, which spread over much of the then western USSR and Europe.
+
+Today, commemorations are being held across the country. In the northern Ukrainian town of Slavutych, locals laid flowers at a special memorial.
+
+Slavutych was purp",,,
+9fb1cb2d73eb,encyclopedia,"Marshall Eriksen (Jason Segel), Lily Aldrin (Alyson Hannigan), Robin Scherbatsky (Cobie Smulders), and Barney Stinson (Neil Patrick Harris).",57,multi-author reference,,,False,0.9,https://en.wikipedia.org/wiki/Ted_Mosby,"ksen, gets engaged in the pilot episode, Ted decides to try to find his soulmate.[6] This quest informs the general direction of the show, along with Ted's relationship with the other main characters Marshall Eriksen (Jason Segel), Lily Aldrin (Alyson Hannigan), Robin Scherbatsky (Cobie Smulders), and Barney Stinson (Neil Patrick Harris).
+
+
+Ted's character is based largely on the show's creator, Carter Bays, with the friendship between him and fellow creator Craig Thomas being the base for the friendship between Ted and Marshall. His ",,,
+199de4896a2c,encyclopedia,as a result of the collision between the Indian Plate and the Eurasian Plate.,55,multi-author reference,,,False,0.9,http://www.scienceclarified.com/landforms/Ocean-Basins-to-Volcanoes/Plateau.html,"t and interact.
+
+When two continental (land) plates converge, they crumple up and compress, forming complex mountain ranges and very high plateaus. This is the history of the Tibetan Plateau, created as a result of the collision between the Indian Plate and the Eurasian Plate. While the Himalayan Mountains formed along the edge of the collision, the plateau rose unbroken behind them.
+
+Hoodoos on the Plateau
+
+Hoodoo is a word used to refer to various forms of African-based ",,,
+0ee53c81139f,encyclopedia,"90s as the lead singer of the R&B girl group Destiny's Child,",333,multi-author reference,,,False,0.9,,,,,
+fe95683702b9,encyclopedia,"On May 29, 1953, Sir Edmund Hillary from New Zealand and Tenzing Norgay",1,multi-author reference,,,False,0.9,https://www.traveladventurenepal.com.au/pages/mt-everest-top-of-the-world,"s over 8,000m. Mt Everest is also called SAGARMATHA in Nepali language which means “GODDESS OF THE SKY” whereas is called CHOMOLUNGMA in Tibetan language which means “MOTHER GODDESS OF THE UNIVERSE”. On May 29, 1953, Sir Edmund Hillary from New Zealand and Tenzing Norgay Sherpa from Nepal became first ever to conquer Mt Everest which was the part of British Expedition lead by Colonel John Hunt.  
+
+Mt Everest, being in height of 29,000 ft has one-third the air pressur",,,
+e2747c8d97ac,encyclopedia,Evolution is the process by which different kinds of living organisms are thought to have developed and diversified from earlier forms during the history of the,17,multi-author reference,,,False,0.9,https://nova-nails.co.uk/king-bed-mdenkve/w4zmup.php?14218f=branching-evolution-biology-example,"nd for our convenience; biology is further divided into various branches like Ecology, Embryology, Physiology, External Morphology, Internal Morphology or Anatomy, Histology, Evolution, Genetics etc. Evolution is the process by which different kinds of living organisms are thought to have developed and diversified from earlier forms during the history of the earth (Darwinism). {\displaystyle p_{1}} p One specific use of simulated branching process is in the field of evolutionary biology. For the ultimate extinction probability, we need to find d which sa",,,
