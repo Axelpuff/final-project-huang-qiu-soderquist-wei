@@ -275,6 +275,97 @@ until P3-1 is written down.
 
 `/\/\/\ PHASE 3 PREPARATION /\/\/\`
 
+`\/\/\/ TRACK C: RQ5, RQ6 AND THE CHECKS (Tue 1 Dec) \/\/\/`
+
+## 0b. Track C: what is left of Phase 3
+
+For one person, in parallel with the steering run (track A) and Phase 4a/4b (track B).
+Two parts that do not depend on each other: C1 needs a GPU pod of your own, C2 needs
+only the files the pod person pushes. Sections 2 to 4 describe the stages; this is the
+order to run them in.
+
+Phase 1 is frozen (`phase1/snapshot/`: 484 events, 895 tested passages), so every run
+below is a real one. `collect`, `locked` and `decode` have been run by the pod person;
+`doc_prompts`, `doc_signals` and `docs` have never been run on real data, so expect
+the first run to fail somewhere, fix it, and list what you changed.
+
+### C1. RQ5 and RQ6 (your own pod, about an hour)
+
+This part does **not** need the 17 GB of token signals, so it does not depend on the pod
+person's volume. It needs the repository (which has `data/phase2/axis.pt` and
+`controls.pt`), `memtest.jsonl` and `labels.jsonl` from the snapshot, and the instruct
+model.
+
+1. Start a pod with one GPU of at least 80 GB (the 32B model in bf16 is about 65 GB)
+   and 100 GB of disk. The model (`allenai/OLMo-2-0325-32B-Instruct`, 61 GB) is
+   downloaded from Hugging Face on first use; point `HF_HOME` at the large disk.
+2. Set up:
+
+   ```bash
+   git clone git@github.com:Axelpuff/final-project-huang-qiu-soderquist-wei.git && cd final-project-huang-qiu-soderquist-wei
+   uv venv && uv pip install -e '.[local,analysis,dev]'
+   mkdir -p data/trackb && cp phase1/snapshot/*.json* data/trackb/
+   export OPENROUTER_API_KEY=...        # in this shell only: do not write it to a file on the pod
+   ```
+
+3. Run, in this order:
+
+   ```bash
+   P=".venv/bin/python -m phase3.run"
+   $P doc_prompts      # 16 requests to OpenRouter, under a cent. Writes data/phase3/doc_prompts.jsonl
+   $P doc_signals      # GPU. 895 passages, each as raw text and after every pool prompt (~15,000 short passes)
+   $P docs             # CPU. Writes rq5.csv, rq6.csv, fig_docs.png
+   ```
+
+   Read `doc_prompts.jsonl` before `doc_signals`: the prompts should read like ordinary
+   user requests. `doc_signals` is resumable, but it redoes every passage if the pool
+   changes, so do not edit the file after starting it.
+4. What to expect, and what to check:
+   - `doc_prompts` prints "16 passages in matched pairs". Phase 1 found 7 matched pairs
+     under the raw format and 3 under the instruction format (the target was 10).
+   - `docs` prints the number of passages with activations: it should be 895.
+   - `rq5.csv`: the `matched` rows have n = 7 (raw) and n = 3 (instruct); the `all` rows
+     compare 98 emitted with 12 (raw) or 3 (instruct) not emitted. Report the intervals as
+     they are: this is underpowered and descriptive, not a test. For the chat context look
+     at `prompt_min` and `prompt_max`: if they have opposite signs, say that the direction
+     depends on the wording of the user prompt.
+   - `rq6.csv`: use the `subset` scheme. The `source_type` scheme still uses the LLM
+     labels that the hand check found unreliable (P3-2): do not report it.
+   - `controls.pt` must have a register probe, or `docs` prints a WARNING and the adjusted
+     RQ6 rows mean nothing. The file in the repository is the rerun of Tue 1 Dec.
+5. Commit `data/phase3/doc_prompts.jsonl`, `rq5.csv`, `rq6.csv` and `fig_docs.png`
+   (`git add -f`: `data/` is ignored). Leave `data/phase3/docs/` on the pod, it is large.
+
+### C2. Check the main analysis (no GPU)
+
+Needs the pod person to push `data/phase3/contrasts.csv`, `locked.json`, `decode.json`
+and the `fig_*.png` files (`git add -f`), and the printed output of the three stages.
+Section 3 says how to read them. Before anyone interprets a number, check:
+
+- the event count `collect` printed against the table: 436 M_post events and 48 M_base.
+  Events without token signals are skipped; if many are, the signals are from an older
+  table and Phase 2's `token_signals` has to be rerun;
+- any WARNING about `token_signals_base/` being tokenized differently (then
+  `logprob_base` is not usable), or about a missing register probe;
+- the size of each split `locked` printed, and `n_groups` in `decode.json`. The intervals
+  depend on the number of groups, not of events;
+- the counts `n` per position in `locked.json`, especially before onset;
+- that `mem_probe` rises inside spans in `fig_locked_post.png`. That is not a finding, it
+  is the check that alignment is right. If it does not rise, stop and say so.
+
+Then write down, for the results table in spec §6: the headline `p` contrast (E − E⁻ at
+onset, primary layer 38) with its interval, again as `p_noreg`, against the
+random-direction range, and again without the hand-labelled generic events. 167 of the
+484 events have a hand label; say how many events each of those rows rests on.
+
+### Rules
+
+- Never send requests to `api.infini-gram.io` from the pod (the rule at the top of §0).
+- Do not change `phase3/config.yaml` after looking at an output. If something has to
+  change, say what and why in the commit message.
+
+`/\/\/\ TRACK C /\/\/\`
+
 ## 1. Inputs and when they arrive
 
 Directories are taken from `phase2/config.yaml` (`phase1_dir`, `out_dir`), so the two
