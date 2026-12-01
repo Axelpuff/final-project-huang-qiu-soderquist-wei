@@ -70,6 +70,10 @@ run, so keep your work in the other file. Events that appear later keep their
 
 ### P4-2. Run the LLM paraphrasers and read what they produce
 
+**Done Mon 30 Nov** on the 20:23 snapshot (114 events): the report is `P4-2_RESULTS.md`, and it
+asks for a change to `interp.segments` before `interp` is first run. Rerun steps 1 and 4 after the
+freeze (`python scripts/p42_paraphrase_quality.py numbers` prints the counts).
+
 1. `python -m phase4.run paraphrase` (CPU, about a minute). It prints how many replies
    are usable; replies are cached in `data/phase4/paraphrases.jsonl`, so rerunning after
    a Phase 1 refresh only asks about new events.
