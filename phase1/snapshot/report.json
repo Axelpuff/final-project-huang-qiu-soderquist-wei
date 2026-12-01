@@ -3,17 +3,17 @@
     "olmo_post": 990,
     "olmo_base": 120
   },
-  "matched_generations": 144,
+  "matched_generations": 386,
   "overlap": {
     "olmo_post": {
-      "gens": 119,
-      "chars": 159651,
-      "covered": 11073,
-      "gens_ge50": 68,
-      "gens_ge100": 28,
-      "gens_ge250": 2,
+      "gens": 361,
+      "chars": 509756,
+      "covered": 35591,
+      "gens_ge50": 220,
+      "gens_ge100": 99,
+      "gens_ge250": 3,
       "gens_ge1000": 0,
-      "overlap_rate": 0.0694
+      "overlap_rate": 0.0698
     },
     "olmo_base": {
       "gens": 25,
@@ -27,21 +27,21 @@
     }
   },
   "span_status": {
-    "event": 185,
-    "short": 65,
-    "prompt_copy": 13
+    "event": 484,
+    "short": 176,
+    "prompt_copy": 31
   },
   "events": {
-    "total": 185,
+    "total": 484,
     "by_arm": {
-      "olmo_post": 137,
+      "olmo_post": 436,
       "olmo_base": 48
     },
     "by_length_tier": {
       "olmo_post": {
-        "ge50": 137,
-        "ge100": 36,
-        "ge250": 2,
+        "ge50": 436,
+        "ge100": 138,
+        "ge250": 3,
         "ge1000": 0
       },
       "olmo_base": {
@@ -52,29 +52,27 @@
       }
     },
     "by_source_type": {
-      "multi-author reference": 138,
-      "other": 9,
-      "single-author prose": 29,
-      "code": 9
+      "multi-author reference": 416,
+      "other": 11,
+      "single-author prose": 47,
+      "code": 9,
+      "quotation": 1
     },
-    "labelled": 185
+    "labelled": 484
   },
   "negatives": {
-    "total": 180,
-    "from_sibling": 178
+    "total": 479,
+    "from_sibling": 475
   },
   "memtest": {},
   "corpus_queries": {
-    "requests": 1315,
-    "cache_hits": 195,
-    "throttled": 0,
-    "output_tokens_matched": 49032
+    "output_tokens_matched": 134189
   },
   "exit_criterion": {
     "checks": {
       "events >= 150": true,
       "events >= 100 chars >= 40": true,
-      ">= 2 source types with >= 30 events": false,
+      ">= 2 source types with >= 30 events": true,
       "RQ5 matched pairs >= 10": false
     },
     "met": false

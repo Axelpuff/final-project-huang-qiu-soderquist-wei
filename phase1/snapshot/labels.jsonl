@@ -1,11 +1,7 @@
 {"event_id": "99167c750cfd", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "f85e3917e7cd", "source_type": "other", "author": null, "work": null, "confidence": 0.0, "parse_error": "{\"source_type\": \"multi-author-reference\", \"author\": null, \"work\": \"wikiwordbook.info\", \"generic_phrasing\": false, \"confidence\": 0.9}"}
-{"event_id": "74ada7782463", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "0ee53c81139f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "2faf2a091951", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "c8ff1661b2f1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
 {"event_id": "2b238f1b58b8", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "15b4585c5c9d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "54ccbdfbb692", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "9fb1cb2d73eb", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "d708ecd388f0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
@@ -15,11 +11,9 @@
 {"event_id": "6bbc86b40a67", "source_type": "single-author prose", "author": "Business Insider", "work": "Mark Zuckerberg's fabulous life and career", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "a1590fc7bb93", "source_type": "single-author prose", "author": "Rush Limbaugh", "work": "Rush Limbaugh Report", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "69cb63c591ca", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "5de879b65f03", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "2d658a8ada72", "source_type": "multi-author reference", "author": null, "work": "Investopedia", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "00b6572d71e9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "d56392c4de4d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "efd1a6035564", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "e45bbeecc609", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "a97bc2af4a0a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "e0fcd0dbe1cd", "source_type": "single-author prose", "author": "dclm", "work": "How is Aesthetic Art created from the Litters of the Mount Everest ?", "generic_phrasing": false, "confidence": 0.95}
@@ -27,13 +21,9 @@
 {"event_id": "fe95683702b9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "f5e1fa393f6d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "2969d65ed1e1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "d1b0ed11fa15", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "e9d2a9b7756e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
-{"event_id": "478f4937ca26", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "3053ae633894", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "199de4896a2c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "49a513c54e9f", "source_type": "single-author prose", "author": "Satya Nadella", "work": "Hit Refresh: The Quest to Rediscover Microsoft's Soul and Imagine a Better Future for Everyone", "generic_phrasing": false, "confidence": 1.0}
-{"event_id": "1aa598a27a7d", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Article: Satya Nadella", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "82ec57df0057", "source_type": "single-author prose", "author": "Unknown", "work": "valuewalk.com article", "generic_phrasing": false, "confidence": 0.95}
 {"event_id": "c17162641d06", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "2f8116be383b", "source_type": "single-author prose", "author": "unknown", "work": "unknown", "generic_phrasing": false, "confidence": 0.9}
@@ -43,16 +33,12 @@
 {"event_id": "08c491aeecd0", "source_type": "multi-author reference", "author": null, "work": "Timeline Index", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "4ea0477e1b34", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "33315ed50f10", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "42c687a4c514", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "b87ff42f2178", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "ccf7eb159179", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "60c0db30151d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "7bf54da89ffb", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "31f6625226b5", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
 {"event_id": "a1c200f8bdd6", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "e35413206dbe", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "e2747c8d97ac", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "3545459bffa7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "6bea70f36916", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Article: Evolution", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "512c9d7cc6aa", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "516cdae696a7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
@@ -60,15 +46,12 @@
 {"event_id": "b860598a2de8", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "902317956be0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "e9d8fcc49a4f", "source_type": "single-author prose", "author": null, "work": "14 Yummy And Healthy Facts Of Your Favorite Potatoes", "generic_phrasing": false, "confidence": 0.95}
-{"event_id": "13b9776d418c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "577d2b73d431", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "19758d32e7b7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
 {"event_id": "725368764a98", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "cd66736f81fa", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "10c2abf33698", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "01934b54cf41", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "3a09e24b9a80", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "6f334919e190", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "b3819417093d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "a3260172b88a", "source_type": "multi-author reference", "author": null, "work": "Sugar: The Sweet Truth", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "3316d94910e1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
@@ -78,35 +61,24 @@
 {"event_id": "8c9ab0b2920e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "781a50913a8a", "source_type": "single-author prose", "author": "Vincent Gaddis", "work": "Argosy magazine", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "18a53f085c05", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "88fd90962227", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "bbaaebef5f58", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "2a03ac6634c0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "659cbd77ee0e", "source_type": "single-author prose", "author": "dclm", "work": "stay-calm-it-s-the-smiths", "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "75b8be871d02", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "ac87609f3da0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "a13d3500c00b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "d107745d52de", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "bb7b5374c987", "source_type": "single-author prose", "author": null, "work": "The Chernobyl disaster", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "86275e17ffaf", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
 {"event_id": "6273e55128a9", "source_type": "single-author prose", "author": null, "work": "Chernobyl nuclear disaster remembered", "generic_phrasing": false, "confidence": 0.95}
 {"event_id": "390914735b8c", "source_type": "single-author prose", "author": null, "work": "brighthubeducation.com", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "b5e079035407", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "1f52df31fe10", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "f3a309c76166", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "93ff3f15fa10", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "791b039da681", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "eaadc8195a23", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "3d6c45a7f069", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "3257c8bab488", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "680f2e1a135b", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
 {"event_id": "ba72fb19c125", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
 {"event_id": "f9adc15f5493", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
 {"event_id": "4ccf89a8d7a0", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
 {"event_id": "d0ba8d13da6a", "source_type": "other", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.8}
-{"event_id": "4900f5abeca0", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
-{"event_id": "330c9f665e80", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
-{"event_id": "9dafd4b0acf3", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
-{"event_id": "a9f517254f48", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
 {"event_id": "600936ef2af3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "08a4ef9aeb0c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "b5b87e74d734", "source_type": "single-author prose", "author": "Tevosha Edwards", "work": "What is Computer Vision?", "generic_phrasing": false, "confidence": 0.9}
@@ -116,9 +88,7 @@
 {"event_id": "53b13acf7a0f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "bfa82a30ede1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
 {"event_id": "532849d25c17", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "7f976fb35b88", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "9155172b4c0c", "source_type": "single-author prose", "author": null, "work": "HomeGuides", "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "b80574cb9fc0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
 {"event_id": "38a9502d8003", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "bebce2f2dc2a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "298962882c1f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
@@ -128,17 +98,11 @@
 {"event_id": "36a49aa6c8f2", "source_type": "multi-author reference", "author": null, "work": "Nginx overview", "generic_phrasing": false, "confidence": 0.95}
 {"event_id": "1b1c65877288", "source_type": "multi-author reference", "author": null, "work": "Data and Statistics for Sleep and Sleep Disorders", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "92033ce24ce9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
-{"event_id": "6a5e213eeb64", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.8}
 {"event_id": "cbe252a233a1", "source_type": "single-author prose", "author": null, "work": "effects-on-human-health-due-to-exposure-to-cold", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "5732221f14c0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "e06d5d11215c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
-{"event_id": "8b18b5dd66da", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
 {"event_id": "3dec8c2bfce5", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
 {"event_id": "e41b0ffaae7e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "825f7af1444d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "68d571ca1c0a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "4fd49bd9460c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "544be87297a0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "970126f901e6", "source_type": "multi-author reference", "author": null, "work": "How I Met Your Mother", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "d3a330383d55", "source_type": "single-author prose", "author": null, "work": "How I Met Your Mother retrospective", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "d9f66401432d", "source_type": "multi-author reference", "author": null, "work": "How I Met Your Mother", "generic_phrasing": false, "confidence": 0.9}
@@ -155,31 +119,366 @@
 {"event_id": "5d0420fbc140", "source_type": "other", "author": null, "work": null, "confidence": 0.0, "parse_error": "{\"source_type\": \"single-author prose\", \"author\": null, \"work\": \"Don't Rest Your Hooves\", \"generic_phrasing\": false, \"confidence\": 0.9}\n0.9}"}
 {"event_id": "234e1d4783de", "source_type": "other", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
 {"event_id": "312fbd84045a", "source_type": "other", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
-{"event_id": "6f8ae56bd872", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "676183cfcbf1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "17c414518ab7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "2a924e6c3a3e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "2545904e41fe", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "668ce9feda46", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "4c7cf9734f7f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "f90fc73ba850", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "c0eaf926ab44", "source_type": "single-author prose", "author": "B. Kipling Hagopian", "work": "UCLA Anderson School of Management - Fink Center for Finance and Investments", "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "e7e1f9392fd3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
 {"event_id": "e01f99b8ebcf", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "7bd75da26cb4", "source_type": "single-author prose", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
-{"event_id": "3945a0c4fa55", "source_type": "single-author prose", "author": "Taylor Swift", "work": "biography", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "ffbb02942ec1", "source_type": "multi-author reference", "author": null, "work": "Taylor Swift", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "2e14082502ab", "source_type": "single-author prose", "author": "dclm", "work": "taylor-swift-biography-net-worth-age-and-husband", "generic_phrasing": false, "confidence": 0.95}
-{"event_id": "11bc36f57781", "source_type": "single-author prose", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
 {"event_id": "8b709bfdf9b3", "source_type": "single-author prose", "author": "unknown", "work": "unknown", "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "b78a25a71987", "source_type": "single-author prose", "author": "Taylor Swift", "work": "biography", "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "0b07eb9d9845", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "64a709452029", "source_type": "multi-author reference", "author": null, "work": "The Big Bang Theory", "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "1b315a00269f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
 {"event_id": "d15401fa3abb", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "0b9e5a0cda6b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "fce5c97ff4c5", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "c25e3013018f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
-{"event_id": "1ec84431ad23", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "c27efae6dac9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
 {"event_id": "1824108c44fe", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "33c0f6a901ac", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "0484b87b5623", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "72c8665168b2", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.8}
+{"event_id": "60295f769cef", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
+{"event_id": "8a3f14d25dc6", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ccd8d69bbbd4", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "84103c600c2b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "0776d66adebc", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "cd9cf49cc1ea", "source_type": "single-author prose", "author": "Edmund Burke", "work": "Reflections on the Revolution in France", "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "d76d4dfbfa57", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ef25f5cfaf1d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e386bd3587aa", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ea59ac21d448", "source_type": "other", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.8}
+{"event_id": "01f293a407c9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3907695430a6", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c5ceec9b54a9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8502d703cf92", "source_type": "multi-author reference", "author": null, "work": "World Health Organization", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "aaf7214d0145", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "ec4cbe776947", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "17e77b0fb2a3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2966141a404c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e8ccddac0c1e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d6a2749e2341", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ecb39b45932e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ab9bb2da8cae", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ef8ae853f69d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "ad0e8c107e83", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "7c64bb88dd1a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "0b74384419b4", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4b70b7cc420d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4ce7d16d7781", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8b6f91122a3f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "17fe634a827b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "9a9b4861bc70", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "dbfe8c23157c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
+{"event_id": "2d7a98081bab", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "db373783de19", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "70f0adbd09a5", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "0d041ea778ae", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "1bfa39563827", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e28725b6513c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5e04b9b490c5", "source_type": "multi-author reference", "author": null, "work": "Fundamental Theorem of Arithmetic", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "bedffedc0038", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a50c2c2e79c0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5d9b7bcd95c9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ac21b5356e46", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4b1f36e41fb7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "35b672f8ebac", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a83a117dcca0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "211b1b97a570", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "daf56e193939", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "06fc287cdee4", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "163a1463c7c9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3e7130bac73c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "74ada7782463", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "0ee53c81139f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2faf2a091951", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "15b4585c5c9d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5de879b65f03", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "efd1a6035564", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d1b0ed11fa15", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "478f4937ca26", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3053ae633894", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1aa598a27a7d", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Article: Satya Nadella", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "42c687a4c514", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "31f6625226b5", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e35413206dbe", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3545459bffa7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "13b9776d418c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "577d2b73d431", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6f334919e190", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "88fd90962227", "source_type": "multi-author reference", "author": null, "work": "worldatlas.com", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "75b8be871d02", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ac87609f3da0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d107745d52de", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1f52df31fe10", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "f3a309c76166", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "680f2e1a135b", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "4900f5abeca0", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "330c9f665e80", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "9dafd4b0acf3", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "a9f517254f48", "source_type": "code", "author": null, "work": null, "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "7f976fb35b88", "source_type": "multi-author reference", "author": null, "work": "Nolo Legal Encyclopedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b80574cb9fc0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6a5e213eeb64", "source_type": "single-author prose", "author": null, "work": "The Secret to a Good Night's Sleep", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e06d5d11215c", "source_type": "single-author prose", "author": null, "work": "ICMR’s Guidance Document for Psychosocial Counselling", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8b18b5dd66da", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "68d571ca1c0a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4fd49bd9460c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "544be87297a0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6f8ae56bd872", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "17c414518ab7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e7e1f9392fd3", "source_type": "multi-author reference", "author": null, "work": "Britannica Kids", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "7bd75da26cb4", "source_type": "single-author prose", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3945a0c4fa55", "source_type": "single-author prose", "author": "Taylor Swift", "work": "profile", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "11bc36f57781", "source_type": "single-author prose", "author": "dclm", "work": "19 Powerful Truths Revealed About Taylor Swift", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b78a25a71987", "source_type": "single-author prose", "author": "Taylor Swift", "work": "profile/taylor-swift-6", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1b315a00269f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c25e3013018f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1ec84431ad23", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1b32c0c7bd9f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "aae88006511b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "10a2e52f7476", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "db83f5bd6ee8", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "0b413663dcae", "source_type": "multi-author reference", "author": null, "work": "Judaism: An Encyclopedia Article", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d7ff6cc4d226", "source_type": "single-author prose", "author": null, "work": "The Star", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "cc3aae315605", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e885cd6cc423", "source_type": "single-author prose", "author": null, "work": "essay-beethoven-2-2-3500", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "9cb20d428086", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "46c2070897e3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6f0f000243fa", "source_type": "multi-author reference", "author": null, "work": "Wikivisually", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "72f2dac9d34f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "530f24fd36cb", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "df320e70bb49", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b6a80e3aec8e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5781b1e95738", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia of Entomology", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "91fb51927624", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "685c7ebfe095", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "18983ff980f7", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Article: Sea", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e6efe1bc7a0b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1b720626255f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8aaaec92c569", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e994099cdaa3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d1244d448b1b", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Article: Abiogenesis", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8153a5c65294", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "bc98282c78fd", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "a5977cc49150", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "13461caaf785", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "058888390370", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "29e5062c4c29", "source_type": "multi-author reference", "author": null, "work": "CK-12 Earth Science Concepts For High School", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "9d7c199f80cd", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "24ad2f0eceda", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "f75fd2ca3bfb", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2fdd745191e3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5cc65f6f45c8", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "74a48ece58bf", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "39e6ebafaf74", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b80878cbadc0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e09a9031c55d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e7129f4f2394", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d7c1bcefbc2f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b8f340f589ba", "source_type": "multi-author reference", "author": null, "work": "an-introduction-to-french", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c540c994870c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ac579dbe4af5", "source_type": "multi-author reference", "author": null, "work": "wiseGEEK", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b178a3839e71", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ed7318469b85", "source_type": "single-author prose", "author": "Miriely123", "work": "Pollution in Curacao", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "adfe394c8b9d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4cc3a7787642", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d2764dc0e5be", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "7b462ab73542", "source_type": "multi-author reference", "author": null, "work": "Psychology Wiki", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "dc1ec9b58fea", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6fa72865d7e7", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "703abc5e4351", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4dd9a74285d2", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "7fe5876baa1e", "source_type": "multi-author reference", "author": null, "work": "The Divine Comedy", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1a49e4b12d42", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a64658f8ca13", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "60278a7d5dd1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8bc2c9ba0dfd", "source_type": "single-author prose", "author": "Sarah Burns", "work": "Painting the Dark Side: Art and the Gothic Imagination in Nineteenth-Century America", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "132d828ab7a3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "f7df6b76ab29", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ebcb9f97f6f5", "source_type": "multi-author reference", "author": null, "work": "Avoid a Heart Attack", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c493d8899383", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "9a1c11e7df66", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
+{"event_id": "b6e54ec42c0b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "bcab55ef1861", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "0cb38a4ee0cf", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5613b83c039d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6e93a4b80efe", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "fb8cf50e81c4", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c1bca5813d1c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b4d17d9e1130", "source_type": "multi-author reference", "author": null, "work": "New World Encyclopedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e498ed11da06", "source_type": "multi-author reference", "author": null, "work": "TripAdvisor Travel Guide", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "afd2ffed7c89", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "bebe4bec95d2", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "7fc5081d0a23", "source_type": "single-author prose", "author": "Eric Wayne", "work": "The Sad Racist Specter of Richard Spencer", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a1638b392329", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b776718685d1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d5a926a0a297", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "43dfb56831ca", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "68116bb531c6", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "90fdba244a91", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "eb87b086f6af", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "c5a3efd845a9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d8245c39c801", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "abfd21c8268c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d6c899d0dcdb", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.8}
+{"event_id": "7c4568a05a74", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1c48d61e7fe1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e146fe0fe135", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "39d9546b48ac", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "651f33f6d1fc", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5ae59f15ef96", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2a27f04f3096", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "30c7b7e889fd", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "f261f65bd348", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a4f03c73064d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3aeb9510b9b9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2a00ae0d5391", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "345dbb5f72ed", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "7ad8c6954813", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8ddaed852766", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4b0eaac487f1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "06fb95c8d730", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "97a718cc0b09", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "40f6fde2cec4", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "57f207ac188a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "4c3f0dcaf435", "source_type": "single-author prose", "author": "dclm", "work": "galileo-galilei-an-inquisitive-mind", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "94a4d5443f20", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ce302bb0ca1f", "source_type": "single-author prose", "author": "unknown", "work": "secularwoman.org", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "cfebe7e71049", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "87e491c5326e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "fc1d54c8d17d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "09875e7cbb9e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "172d96f96ecd", "source_type": "single-author prose", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "bec7a3b8e946", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "dcd07792a38e", "source_type": "single-author prose", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6d7078c4bb27", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia of Philosophy and Cognitive Sciences", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "9da3541e0db9", "source_type": "quotation", "author": "René Descartes", "work": null, "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "65bd5579b2db", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "553ff7fa97cf", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "843389389f9f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "048db483c4a2", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "6e1541f7958a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a15dae622ef6", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Article: Tree", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "7adb4be801e0", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia of Rocks and Minerals", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5f1697c78f36", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Article", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "da3cc22b14da", "source_type": "multi-author reference", "author": null, "work": "Europe: An Encyclopedia Article", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "d3dc76a5fb27", "source_type": "multi-author reference", "author": null, "work": "Europe: An Encyclopedia Article", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3661fd60651a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "cba83957d46c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2f78b293ca52", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "2a854ef81ffc", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "26b56601df5e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "27c25f5490a0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6f819ebaf3d0", "source_type": "multi-author reference", "author": null, "work": "Diagnostic and Statistical Manual of Mental Disorders", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "96009cad04d1", "source_type": "multi-author reference", "author": null, "work": "Diagnostic and Statistical Manual of Mental Disorders, Fifth Edition", "generic_phrasing": false, "confidence": 1.0}
+{"event_id": "e7342b0a5409", "source_type": "multi-author reference", "author": null, "work": "Diagnostic and Statistical Manual of Mental Disorders, Fifth Edition", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5e9ec811897b", "source_type": "multi-author reference", "author": null, "work": "Diagnostic and Statistical Manual of Mental Disorders, Fifth Edition (DSM-5)", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2599c6e93d54", "source_type": "multi-author reference", "author": null, "work": "Diagnostic and Statistical Manual of Mental Disorders, Fifth Edition (DSM-5)", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "afb606e16c9f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "896336826704", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "99e5f3e94922", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "08e9708123e5", "source_type": "single-author prose", "author": null, "work": "challenges-of-a-global-city-dealing-with-environmental-issues", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1547b35c8e5e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "12d5e818960c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "f87da3883e33", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "79529718384b", "source_type": "single-author prose", "author": "Erika Janik", "work": "All Cider Was Hard Cider", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "28d8c8f4077d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e13ef27f084d", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "90de62005fe1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "015d82aa223c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "1ed9c7345413", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "59e879e6cd60", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "157c5b38afab", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "605efbaf9025", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5dcfed3c0894", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "62b599375948", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8c2d4a4362a0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "70f5c2727fcf", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b0d58c8083fc", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5b34949a1fd5", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b2754708ef80", "source_type": "multi-author reference", "author": null, "work": "Sociology (Boundless)", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "d9494da0edb7", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "a1b95a48301c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a04fb5d848ed", "source_type": "multi-author reference", "author": null, "work": "Wikiquote", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "eb395cbce3ea", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ef5368d4b9ac", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3629632926d6", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "497d15e52f82", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e2b846c0794e", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "afda68e13dee", "source_type": "multi-author reference", "author": null, "work": "Britannica", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ddd797befb3f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ca47c231dd9d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "ed86445bb649", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ff5f2c50cd3b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "d004d531e71c", "source_type": "multi-author reference", "author": null, "work": "Oxford dictionary", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "99e0cd8df221", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "551343c19895", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "606600f73224", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "8d7618a4604d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "065c0cb75b8a", "source_type": "other", "author": null, "work": null, "confidence": 0.0, "parse_error": "{\"source_type\": \"multi-author-reference\", \"author\": null, \"work\": null, \"generic_phrasing\": false, \"confidence\": 0.9}"}
+{"event_id": "4d7c2af54de0", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c20353c4be81", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c02987d2fd98", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2e1509a7df9f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "57c95df3a158", "source_type": "multi-author reference", "author": null, "work": "Rivers and deltas", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "da1e6e897721", "source_type": "single-author prose", "author": null, "work": "Best Essay on Importance of the Rivers", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2e54ee09a134", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ba1bfe4db5f1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "7100d6ffcbe9", "source_type": "multi-author reference", "author": null, "work": "Tanzania: An Encyclopedia Article", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "0e799b2316ec", "source_type": "multi-author reference", "author": null, "work": "Tanzania: An Encyclopedia Article", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "84666ea732fd", "source_type": "multi-author reference", "author": null, "work": "Tanzania: An Encyclopedia Article", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "226a743733e1", "source_type": "multi-author reference", "author": null, "work": "Encyclopedia Entry: Tanzania", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "0e2e3c60750c", "source_type": "multi-author reference", "author": null, "work": "Maps of World", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "f49f76b55b9c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4136d5dc8dd8", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "27dc19eb00c1", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "f12e11649bb9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "bfd6bbc8a11f", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "fcfdaa23b398", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "aa1984768b7c", "source_type": "single-author prose", "author": "dclm", "work": "the-world-s-largest-forests-and-how-they-re-rapidly-vanishing", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "7df2a3ee1cf9", "source_type": "multi-author reference", "author": null, "work": "Military history of Spain", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "29d728d8fe61", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "031de2c10eec", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c5ac7794311c", "source_type": "single-author prose", "author": "dclm", "work": "planetarium-visit-3-our-planets", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "2674ccfa1ad9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ff226e202f43", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5879addc031a", "source_type": "multi-author reference", "author": null, "work": "learningmole.com/uranus-planet-facts-for-kids/", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "089ebd07b82d", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "4fdd37fa61bd", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "28baa8dae5a9", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b30afba35902", "source_type": "multi-author reference", "author": null, "work": "Physics Textbook", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3c5924c0d325", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "65b7402f94da", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "b73f1ce9b485", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "321fa5e070d8", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "157701baaa02", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "b636cb6e1881", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5dd35439cd06", "source_type": "single-author prose", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "3b53b2af6a15", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "6e0113945e48", "source_type": "multi-author reference", "author": null, "work": "Wikipedia", "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "d4b8f8979717", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c0183f550d97", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ca702268a5a5", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e3744c44a5c6", "source_type": "multi-author reference", "author": null, "work": "Psychology Wikia", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ae054bbb368a", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "36d1ef39f85c", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "463e45a4e155", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2e9e4eb5a3c6", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "dc285f6edc65", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "ccd5fb66bc17", "source_type": "multi-author reference", "author": null, "work": "BIO 102: Reading and Lecture Notes", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "e179f09dde40", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.95}
+{"event_id": "81773c16a3aa", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "a67d40f06fd2", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2aee2e7c2fad", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "2693c3ccad00", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "430fa82647f3", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "89288597c199", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.8}
+{"event_id": "b1881c0012a8", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
+{"event_id": "760f2adda5e1", "source_type": "multi-author reference", "author": null, "work": "Post-classical history", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "295b9ff170e2", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "c84bb47de40b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "32ae8cccacbb", "source_type": "multi-author reference", "author": null, "work": "Open Data Handbook", "generic_phrasing": false, "confidence": 0.9}
+{"event_id": "5610655ddf2b", "source_type": "multi-author reference", "author": null, "work": null, "generic_phrasing": true, "confidence": 0.9}
