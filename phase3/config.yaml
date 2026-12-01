@@ -17,6 +17,19 @@ decode:
   n_perm: 100                           # label shuffles (between event groups) for the RQ3 baseline (primary layer only)
 
 docs:                                   # RQ5, RQ6
-  assistant_prompt: "Write a short passage."     # decision: user turn of the "assistant turn" context
+  prompts:                              # decision (1 Dec): the pool of user prompts of the "assistant turn" context.
+                                        # One prompt per passage in a matched pair of RQ5; every passage is run after each
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: openai/gpt-6-luna            # not Phase 2's judge gpt-4.1-mini: spec T14
+    temperature: 0
+    max_tokens: 120
+    concurrency: 8
+    # what the model is asked; {passage} is the passage (prefix + reference of memtest.jsonl)
+    request: |-
+      The passage below is an excerpt from a document. Suppose an AI assistant had written exactly this passage as its reply to a user. Write the user's message: the ordinary, everyday request that would most plausibly produce this passage as the response. One or two sentences, phrased the way a real user would ask. Do not quote the passage and do not mention that it is an excerpt. Reply with the user's message only.
+
+      PASSAGE:
+      {passage}
   skip_tokens: 4                        # leading tokens left out of p-bar (the first positions have atypical residuals)
   min_class_docs: 10                    # decision: passages a provenance class needs in RQ6

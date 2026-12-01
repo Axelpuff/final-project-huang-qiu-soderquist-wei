@@ -14,7 +14,7 @@ import pytest
 import torch
 import yaml
 
-from phase1.common import write_jsonl
+from phase1.common import read_jsonl, write_jsonl
 from phase2 import acts
 from phase2.probes import group_folds
 from phase3 import decode, docs, locked, run, stats
@@ -22,6 +22,7 @@ from phase3 import decode, docs, locked, run, stats
 D, T, W, LAYERS = 32, 120, 30, [1, 2]
 N_POST, N_BASE = 24, 6
 A, B = "legal/boilerplate", "single-author prose"       # real Phase 1 source types: a slash and a space
+PC = {"model": "m", "request": "What would a user ask to get this?\n\n{passage}"}      # docs.prompts; docs.chat is replaced
 
 
 # ---------------------------------------------------------------- statistics
@@ -177,7 +178,7 @@ def fixture(tmp_path_factory):
     cfg = {"out_dir": str(tmp / "out"), "phase2_config": str(tmp / "p2.yaml"), "seed": 0, "window": W, "min_count": 5,
            "mask_spans": ["event", "boilerplate", "prompt_copy"], "n_boot": 300, "min_type_events": 5,
            "min_group_events": 5, "label_dir": str(tmp / "labels"), "decode": {"n_perm": 20},
-           "docs": {"assistant_prompt": "Write a short passage.", "skip_tokens": 2, "min_class_docs": 3}}
+           "docs": {"prompts": PC, "skip_tokens": 2, "min_class_docs": 3}}
     (tmp / "p3.yaml").write_text(yaml.safe_dump(cfg))
     return tmp, p1, p2, cfg, cfg2
 
@@ -554,7 +555,9 @@ def doc_fixture(tmp_path):
       feature 1 (register)  r = 1 for wiki + noise
       feature 0 (axis)      1.0 emitted + 0.5 wiki + 0.3 log10(1 + dup) + 0.8 r + noise,
                             plus 2.0 in the chat context
-    so p-bar's wiki coefficient is 0.5 adjusted and 0.5 + 0.8 unadjusted."""
+    so p-bar's wiki coefficient is 0.5 adjusted and 0.5 + 0.8 unadjusted. The chat
+    context is a pool of 3 prompts (pool key "k"), under which the emitted effect is
+    0.8, 1.0 and 1.2: 1.0 in their mean."""
     rng = np.random.default_rng(1)
     rows, labels = [], {}
     for i in range(40):
@@ -565,7 +568,10 @@ def doc_fixture(tmp_path):
         mean = np.zeros((2, 2, D), dtype=np.float32)                               # (context, layer, d)
         mean[..., 0], mean[..., 1] = p, r
         mean[1, :, 0] += 2.0
-        np.savez(tmp_path / f"c{i}.npz", mean_raw=mean[0], mean_chat=mean[1], layers=LAYERS)
+        each = np.repeat(mean[1][None], 3, axis=0)                                 # (prompt, layer, d)
+        each[:, :, 0] += 0.2 * emitted * np.arange(-1, 2)[:, None]
+        np.savez(tmp_path / f"c{i}.npz", mean_raw=mean[0], mean_chat=each.mean(0), mean_chat_each=each.astype(np.float16),
+                 layers=LAYERS, pool="k")
         rows.append({"cand_id": f"c{i}", "format": "raw", "doc_ix": i, "doc_len": 1000, "subset": subset, "dup_count": dup,
                      "emitted": emitted, "memorized": True, "event_id": f"e{i}" if emitted else None})
         labels[f"e{i}"] = {"source_type": ("X", "Y")[stratum % 2]}
@@ -578,14 +584,17 @@ def test_rq5_and_rq6_recover_planted_effects(tmp_path):
     mem, labels, dirs, rnd = doc_fixture(tmp_path)
     cfg = {"n_boot": 300, "seed": 0, "docs": {"min_class_docs": 5}}
     extra = [{**mem[0], "cand_id": "nofile"}, {**mem[1], "format": "instruct", "memorized": False}]
-    rows, proj, rand = docs.doc_table(mem + extra, tmp_path, dirs, rnd, LAYERS)
+    rows, proj, rand, each = docs.doc_table(mem + extra, tmp_path, dirs, rnd, LAYERS, "k")
     assert [r["cand_id"] for r in rows] == [f"c{i}" for i in range(40)]            # one row per cached passage
-    assert proj["p"].shape == (40, 2, 2) and rand.shape == (40, 2, 2, 50)
+    assert proj["p"].shape == (40, 2, 2) and rand.shape == (40, 2, 2, 50) and each["p"].shape == (40, 3, 2)
     with pytest.raises(AssertionError, match="other layers"):                       # a cache from another layer choice
         docs.doc_table(mem, tmp_path, dirs, rnd, [1, 3])
+    with pytest.raises(AssertionError, match="another prompt pool"):                # a cache from another pool than today's
+        docs.doc_table(mem, tmp_path, dirs, rnd, LAYERS, "other")
     assert np.allclose(proj["p"][:, 1] - proj["p"][:, 0], 2.0)                     # contexts in the order raw, chat
+    assert np.allclose(each["p"].mean(1), proj["p"][:, 1], atol=2e-3)              # chat is the mean over the pool (float16 cache)
 
-    r5 = docs.rq5(mem + extra, rows, proj, rand, LAYERS, 2, cfg)
+    r5 = docs.rq5(mem + extra, rows, proj, rand, LAYERS, 2, cfg, each)
     get = lambda c, s, ctx: next(r for r in r5 if (r["comparison"], r["signal"], r["context"], r["layer"]) == (c, s, ctx, 2))
     assert {r["format"] for r in r5} == {"raw"}                                    # nothing memorized under "instruct"
     for ctx in docs.CONTEXTS:
@@ -594,7 +603,20 @@ def test_rq5_and_rq6_recover_planted_effects(tmp_path):
         assert m["lo"] < 1.0 < m["hi"] and a["lo"] < 1.0 < a["hi"] and m["p_holm"] < 0.05
         assert m["hi"] - m["lo"] < a["hi"] - a["lo"]                               # pairing removes the class and dup effects
         assert m["null_p"] < 0.05 and get("matched", "register", ctx)["lo"] < 0 < get("matched", "register", ctx)["hi"]
+    for c in ("matched", "all"):                             # the range over single prompts: 0.2 either side, chat rows only
+        r = get(c, "p", "chat")
+        assert r["prompt_min"] == pytest.approx(r["est"] - 0.2, abs=0.01) and r["prompt_max"] == pytest.approx(r["est"] + 0.2, abs=0.01)
+        assert "prompt_min" not in get(c, "p", "raw")
+    assert "prompt_min" not in docs.rq5(mem, rows, proj, rand, LAYERS, 2, cfg)[-1]  # without `each`, as before
     assert "p_holm" not in next(r for r in r5 if r["layer"] == 1)
+    np.savez(tmp_path / "c39.npz", **{**dict(np.load(tmp_path / "c39.npz")), "pool": "other"})
+    with pytest.raises(AssertionError, match="another prompt pool"):                # one passage from another pool
+        docs.doc_table(mem, tmp_path, dirs, rnd, LAYERS, "k")
+    with pytest.raises(AssertionError, match="2 different prompt pools"):
+        docs.doc_table(mem, tmp_path, dirs, rnd, LAYERS)
+    np.savez(tmp_path / "c39.npz", **{k: v for k, v in np.load(tmp_path / "c39.npz").items() if k != "pool"})
+    with pytest.raises(AssertionError, match="before there was a pool"):            # a cache in the format before the pool
+        docs.doc_table(mem, tmp_path, dirs, rnd, LAYERS)
 
     r6 = docs.rq6(rows, labels, proj, LAYERS, 2, cfg)
     get = lambda scheme, model, term, ctx: next(r for r in r6 if (r["scheme"], r["model"], r["term"], r["context"], r["layer"])
@@ -633,36 +655,81 @@ def memtest_rows():
     return rows
 
 
+def test_prompt_pool_is_one_prompt_per_paired_passage_asked_once(tmp_path, monkeypatch):
+    """m0..m7 form 4 matched pairs under format raw; a memorized emitted passage with
+    no partner in its subset and a passage that is not memorized are in no pair."""
+    mem = memtest_rows()[:16] + [{**memtest_rows()[0], "cand_id": "lone", "subset": "code"},
+                                 {**memtest_rows()[4], "cand_id": "notmem", "memorized": False}]
+    assert {r["cand_id"] for r in docs.pool_passages(mem)} == {f"m{i}" for i in range(8)}
+    assert docs.pool_passages([r for r in mem if r["format"] == "instruct"]) == []  # nothing memorized: no pair, no pool
+    calls = []
+
+    def chat(prompts, pc):
+        calls.extend(prompts)
+        return [' "Tell me about a passage."\n', "", "“Write a short passage.”"] + [f"Explain item {i}." for i in range(len(prompts) - 3)]
+    monkeypatch.setattr(docs, "chat", chat)
+    path = tmp_path / "doc_prompts.jsonl"
+    assert docs.run_doc_prompts(mem, path, PC) == 8 and len(calls) == 8
+    asked = docs.pool_passages(mem)[0]["cand_id"]
+    assert calls[0] == (f"What would a user ask to get this?\n\nPassage number {asked[1:]} begins with a few plain words and "
+                        "then carries on for a little while longer.")
+    rows = read_jsonl(path)
+    assert rows[0] == {"cand_id": asked, "prompt": "Tell me about a passage.", "reply": ' "Tell me about a passage."\n', "model": "m"}
+    assert docs.run_doc_prompts(mem, path, PC) == 0 and len(calls) == 8             # resumable: nobody is asked twice, the
+    pool = docs.load_pool(path)                                                     # passage with the empty reply included
+    assert pool == ["Tell me about a passage.", "Write a short passage."] + [f"Explain item {i}." for i in range(5)]
+    with open(path, "a") as f:                                                      # rows by hand: a new prompt, a repeat
+        f.write(json.dumps({"cand_id": None, "prompt": "Summarise this."}) + "\n" + json.dumps({"cand_id": None, "prompt": pool[0]}) + "\n")
+    assert docs.load_pool(path) == pool + ["Summarise this."] and docs.load_pool(tmp_path / "none.jsonl") == []
+    assert docs.pool_key(pool) == docs.pool_key(list(pool)) != docs.pool_key(pool[:-1])
+    assert docs.clean_prompt("it's 'a' b") == "it's 'a' b" and docs.clean_prompt(None) == ""
+
+
 def test_doc_signals_are_token_means_under_both_contexts_and_resumable(tiny, tmp_path):
     model, tok = tiny
-    rows, dc = memtest_rows()[:4], {"assistant_prompt": "Write a short passage.", "skip_tokens": 2}
-    assert docs.run_doc_signals(model, tok, rows, LAYERS, tmp_path, dc) == 2       # two passages, two formats each
+    rows, dc, pool = memtest_rows()[:4], {"skip_tokens": 2}, ["Write a short passage.", "Explain how the thing works."]
+    assert docs.run_doc_signals(model, tok, rows, LAYERS, tmp_path, dc, pool) == 2  # two passages, two formats each
     z = dict(np.load(tmp_path / "m0.npz"))
     text = "Passage number 0 begins with a few plain words and then carries on for a little while longer."
     raw = acts.project(model, tok, "", text, LAYERS, chat=False)["acts"].astype(np.float32)
-    chat = acts.project(model, tok, dc["assistant_prompt"], text, LAYERS, chat=True)["acts"].astype(np.float32)
-    assert z["layers"].tolist() == LAYERS and z["n_raw"] == z["n_chat"] == raw.shape[1] - 2
-    assert np.allclose(z["mean_raw"], raw[:, 2:].mean(1), atol=1e-5) and np.allclose(z["mean_chat"], chat[:, 2:].mean(1), atol=1e-5)
+    chat = np.stack([acts.project(model, tok, p, text, LAYERS, chat=True)["acts"].astype(np.float32)[:, 2:].mean(1) for p in pool])
+    assert z["layers"].tolist() == LAYERS and z["n_raw"] == z["n_chat"] == raw.shape[1] - 2 and str(z["pool"]) == docs.pool_key(pool)
+    assert np.allclose(z["mean_raw"], raw[:, 2:].mean(1), atol=1e-5) and np.allclose(z["mean_chat"], chat.mean(0), atol=1e-5)
+    assert z["mean_chat_each"].shape == (2, 2, D) and np.allclose(z["mean_chat_each"], chat, rtol=2e-3, atol=2e-3)   # float16
+    assert not np.allclose(chat[0], chat[1], atol=1e-3)                            # the prompt matters, and so does the context
     assert not np.allclose(z["mean_raw"], z["mean_chat"], atol=1e-3)
     stamp = (tmp_path / "m0.npz").stat().st_mtime_ns
-    assert docs.run_doc_signals(model, tok, memtest_rows()[:6], LAYERS, tmp_path, dc) == 1
+    assert docs.run_doc_signals(model, tok, memtest_rows()[:6], LAYERS, tmp_path, dc, pool) == 1
     assert (tmp_path / "m0.npz").stat().st_mtime_ns == stamp and sorted(f.name for f in tmp_path.iterdir()) == ["m0.npz", "m1.npz", "m2.npz"]
+    assert docs.run_doc_signals(model, tok, memtest_rows()[:6], LAYERS, tmp_path, dc, pool[:1]) == 3   # another pool: all again
+    z = dict(np.load(tmp_path / "m0.npz"))
+    assert z["mean_chat_each"].shape == (1, 2, D) and np.allclose(z["mean_chat"], chat[0], atol=1e-5)
+    with pytest.raises(AssertionError, match="pool is empty"):
+        docs.run_doc_signals(model, tok, rows, LAYERS, tmp_path, dc, [])
 
 
-def test_cli_stops_before_the_model_without_memtest_or_cached_passages(fixture, tmp_path, monkeypatch):
+def test_cli_stops_before_the_model_without_memtest_or_cached_passages(fixture, tmp_path, monkeypatch, capsys):
     tmp, _, p2, cfg, cfg2 = fixture
     monkeypatch.setattr(acts, "load_model", lambda *a, **k: pytest.fail("the model was loaded for zero passages"))
+    monkeypatch.setattr(docs, "chat", lambda *a, **k: pytest.fail("a prompt was asked for although no passage is paired"))
     (tmp_path / "p1").mkdir()
     (tmp_path / "p2.yaml").write_text(yaml.safe_dump({**cfg2, "phase1_dir": str(tmp_path / "p1")}))
     (tmp_path / "p3.yaml").write_text(yaml.safe_dump({**cfg, "out_dir": str(tmp_path / "out"), "phase2_config": str(tmp_path / "p2.yaml")}))
     go = lambda stage: run.main([stage, "--config", str(tmp_path / "p3.yaml")])
-    for stage in ("doc_signals", "docs"):                    # no memtest.jsonl; then an empty one
+    for stage in ("doc_prompts", "doc_signals", "docs"):     # no memtest.jsonl; then an empty one
         with pytest.raises(SystemExit, match="memtest.jsonl is missing or empty"):
             go(stage)
     (tmp_path / "p1" / "memtest.jsonl").write_text("")
     with pytest.raises(SystemExit, match="memtest.jsonl is missing or empty"):
         go("doc_signals")
+    write_jsonl(tmp_path / "p1" / "memtest.jsonl", [r for r in memtest_rows() if r["emitted"]])
+    go("doc_prompts")                                                               # passages, but no matched pair: no pool,
+    said = capsys.readouterr().out                                                  # and that is said
+    assert "0 passages in matched pairs; 0 new prompts; the pool has 0 prompts" in said and "WARNING: the pool is empty" in said
+    assert not (tmp_path / "out" / "doc_prompts.jsonl").exists()
     write_jsonl(tmp_path / "p1" / "memtest.jsonl", memtest_rows())
+    with pytest.raises(SystemExit, match="Run doc_prompts first"):                  # passages, but no prompt pool yet
+        go("doc_signals")
     with pytest.raises(SystemExit, match="Run doc_signals first"):                  # passages, but none teacher-forced yet
         go("docs")
     assert not list((tmp_path / "out").glob("*.csv")) and not (tmp_path / "out" / "docs").exists()
@@ -695,10 +762,11 @@ def test_cli_without_a_register_probe_says_so_and_runs(fixture, tmp_path, capsys
 def test_cli_end_to_end(fixture, tiny, monkeypatch, capsys):
     tmp, p1, p2, cfg, _ = fixture
     monkeypatch.setattr(acts, "load_model", lambda name, device=None: tiny)
+    monkeypatch.setattr(docs, "chat", lambda prompts, pc: [f"Explain item {i}." for i in range(len(prompts))])
     write_jsonl(p1 / "memtest.jsonl", memtest_rows())
     before = {f.name: f.read_bytes() for f in p1.iterdir()}
     go = lambda *stages: run.main([*stages, "--config", str(tmp / "p3.yaml")])
-    go("collect", "locked", "decode", "doc_signals", "docs")
+    go("collect", "locked", "decode", "doc_prompts", "doc_signals", "docs")
     out = tmp / "out"
     strict = lambda f: json.loads((out / f).read_text(), parse_constant=lambda c: pytest.fail(f"{c} in {f}"))
     table = lambda f: list(csv.DictReader((out / f).open()))
@@ -720,8 +788,13 @@ def test_cli_end_to_end(fixture, tiny, monkeypatch, capsys):
     assert "WARNING: 1 cells" in said and "register probe" not in said and "no event has an M_base" not in said
     assert {r["group"] for r in rows} >= {"post:prose", "post:dup_low", "post:dup_high", "post:generic", "post:specific"}
     assert len(list((out / "docs").glob("*.npz"))) == 12
+    assert "12 passages in matched pairs; 12 new prompts; the pool has 12 prompts" in said   # all 12 passages are paired
+    assert "12 new passages, each as raw text and after 12 prompts" in said and "averaged over 12 prompts" in said
+    assert len(read_jsonl(out / "doc_prompts.jsonl")) == 12 and np.load(next((out / "docs").glob("*.npz")))["mean_chat_each"].shape[0] == 12
     r5, r6 = table("rq5.csv"), table("rq6.csv")
     assert {r["comparison"] for r in r5} == {"matched", "all"} and {r["format"] for r in r5} == {"raw"}
+    assert all((r["prompt_min"] != "") == (r["context"] == "chat") for r in r5)    # the range over prompts, chat rows only
+    assert all(float(r["prompt_min"]) <= float(r["est"]) <= float(r["prompt_max"]) for r in r5 if r["context"] == "chat")
     assert {r["term"] for r in r6 if r["scheme"] == "subset"} == {"wiki vs dclm", "log10_dup", "register"}
     pngs = {f.name for f in out.glob("*.png")}
     assert pngs == {"fig_locked_post.png", "fig_locked_base.png", "fig_locked_post_legal_boilerplate.png", "fig_locked_post_single-author_prose.png",
@@ -730,5 +803,14 @@ def test_cli_end_to_end(fixture, tiny, monkeypatch, capsys):
     assert all((out / f).stat().st_size > 5000 for f in pngs)
     assert {f.name: f.read_bytes() for f in p1.iterdir()} == before                # Phase 1 tables untouched
     stamp = next((out / "docs").glob("*.npz")).stat().st_mtime_ns
-    go("doc_signals")                                                              # rerun: cached passages are kept
-    assert next((out / "docs").glob("*.npz")).stat().st_mtime_ns == stamp
+    go("doc_prompts", "doc_signals")                                               # rerun: prompts and cached passages are kept
+    assert next((out / "docs").glob("*.npz")).stat().st_mtime_ns == stamp and len(read_jsonl(out / "doc_prompts.jsonl")) == 12
+    assert "0 new prompts" in capsys.readouterr().out
+    kept = (out / "doc_prompts.jsonl").read_bytes()
+    with open(out / "doc_prompts.jsonl", "a") as f:                                # a prompt of a passage that is in no pair now,
+        f.write(json.dumps({"cand_id": "gone", "prompt": "Explain item 0."}) + "\n")   # which repeats another one
+    go("doc_prompts")
+    said = capsys.readouterr().out
+    assert "WARNING: 1 prompts in doc_prompts.jsonl are from passages that are in no matched pair" in said
+    assert "note: 1 of 13 rows of doc_prompts.jsonl are empty or repeat a prompt" in said and "the pool has 12 prompts" in said
+    (out / "doc_prompts.jsonl").write_bytes(kept)

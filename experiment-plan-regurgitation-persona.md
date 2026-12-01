@@ -61,7 +61,7 @@ A1b (the simulator of the source type's generating process, independent of a spe
 | p_t | Assistant projection ⟨h_t^ℓ, â^ℓ⟩ |
 | v_A^ℓ | Author vector for source author A. Not built: authors do not recur at this scale (§5.2, I2) |
 | m_t | Per-token memorization signal: token log-probability under M_post, alongside a linear probe for reproduced vs. novel tokens (§5.2, I3) |
-| p̄(d, c) | Mean of p_t over the tokens of document d, teacher-forced under context c ∈ {raw text, assistant turn} |
+| p̄(d, c) | Mean of p_t over the tokens of document d, teacher-forced under context c ∈ {raw text, assistant turn}. For the assistant turn, averaged over the generated user prompts (§5.3, RQ5) |
 | D_mem | Documents in a sample of D that M_post completes verbatim (≥ L) from a prefix (§5.1, step 6) |
 | D_emit | Source documents of events in E |
 
@@ -115,7 +115,7 @@ Execution plan, handoff times to the other phases and the runbook: `phase1/READM
 
 ### 5.2 Phase 2: Instruments
 
-- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_post, scaled down: 50 roles × 2 system prompts × 40 questions from their repository, 10 roles and 10 questions held out, role-play judged by `openai/gpt-4.1-mini`. Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses. *Result:* 40 role vectors retained; held-out AUROC 0.945 at layer 38; steering by −1 residual norm gives a non-assistant score of 2.85 / 3 against 0 unsteered (`phase2/I1_RESULTS.md`).
+- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_post, scaled down: 50 roles × 2 system prompts × 40 questions from their repository, 10 roles and 10 questions held out, role-play judged by `openai/gpt-4.1-mini` (see T14). Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses. *Result:* 40 role vectors retained; held-out AUROC 0.945 at layer 38; steering by −1 residual norm gives a non-assistant score of 2.85 / 3 against 0 unsteered (`phase2/I1_RESULTS.md`).
 - **I2. Author and source vectors.** Per-author vectors are not built (no author recurs). Source-type vectors (mean over span tokens minus mean over matched negatives) are computed per labelled type but, given the label check, only the code vector is interpreted. Generic "human writer" vector: one extra role in the I1 run, with a system prompt asking the model to write as the human author of the piece.
 - **I3. Memorization signal m_t.** Computed for every matched generation: token log-probability and entropy under M_post; log-probability under M_base. One linear probe (logistic, and a mean-difference direction) for reproduced vs. novel tokens, cross-validated with events that share a prompt or a source document kept in the same fold. The probe is used as m_t only if it beats log-probability on held-out AUROC; its direction is used for the steering converse (4c) either way. Localized components from prior mechanistic work: not attempted.
 - **I4. Controls.** 100 random unit directions per layer, matched in norm; a register probe (expository vs. conversational), to separate register from persona.
@@ -128,7 +128,7 @@ Teacher forcing uses character offsets, not token indices, to locate spans, and 
 - Contrasts: E vs. E⁻, with p_t also reported after removing the register direction and against the random-direction null; M_post vs. M_base (descriptive: 25 base generations).
 - Event splits. Source type as labelled is not used (see below). Events are split by: code vs. prose; duplication count of the span in D, at the median; generic vs. specific phrasing, hand-labelled; optionally the corpus subset of the source, for rarely copied spans.
 - Decoding: probe from h_t to those classes, cross-validated by event group; chance and shuffled-label baselines. Author decoding is dropped.
-- RQ5: compute p̄(d, c) for d ∈ D_emit ∩ D_mem and for matched d ∈ D_mem \ D_emit, under both contexts c. The assistant-turn context is the passage as the reply to "Write a short passage." Compare distributions.
+- RQ5: compute p̄(d, c) for d ∈ D_emit ∩ D_mem and for matched d ∈ D_mem \ D_emit, under both contexts c. The assistant-turn context is the passage as the reply to a user prompt. The prompts are generated when the test is run: for each passage in the matched pairs (about 20 passages), an LLM (`openai/gpt-6-luna`, temperature 0; T14) is asked what prompt would produce this passage as a response (the request: `phase3/config.yaml`, `docs.prompts`). These prompts form one fixed pool. Every tested passage, paired or not, is teacher-forced as the reply to every prompt of the pool, and p̄ is the average over the pool; RQ6 uses the same values. The difference is also reported under each single prompt (its range), as the sensitivity to wording. Compare distributions.
 - RQ6: compute p̄(d, c) for the passages tested in Phase 1 step 6 (no new sample: no corpus queries are available for one), by corpus subset, classes with ≥ 10 passages. Controls: register probe (I4); duplication count.
 - Statistics: bootstrap confidence intervals over event groups (events sharing a prompt or a source document are resampled together); Holm correction per table at the primary layer. Headline contrasts are reported on all events and again without the hand-labelled generic ones.
 
@@ -184,6 +184,7 @@ Overlap between accounts: H2 and H3 make the same prediction in both headline ro
 - **T11. Generic phrasing.** About half of the hand-checked events were judged stock phrasing rather than reproduction of a specific source. Exact-match detection at ≈ 80 characters does not separate the two.
 - **T12. Coverage.** About 40% of the generations are matched, from three expository prompt types; the index omits the model's mid-training and post-training data. Rates are lower bounds and do not describe conversational prompts.
 - **T13. Power.** Events sharing a prompt or source document are not independent; the number of independent groups, not of events, sets the width of every interval.
+- **T14. Judge model.** The role-play judge of I1 was `openai/gpt-4.1-mini`, the judge Lu et al. used. It probably should not have been: `openai/gpt-6-luna` would have been the better choice, and it would have been better to notice this and change it before I1 was run. I1's scores and the axis built on them stand as they are. From Tue 2026-12-01 on, luna is used: first for the RQ5 prompt pool (§5.3), and for any LLM judging still to be done.
 
 ## 8. Deliverables
 
@@ -198,7 +199,7 @@ Overlap between accounts: H2 and H3 make the same prediction in both headline ro
 |---|---|---|---|
 | 1. Elicitation | Sun 11-29 evening → Tue 12-01 afternoon. First ~50 events Mon morning; interim snapshot Tue 08:00; E, E⁻ frozen Tue 10:30 (moved from 08:00 for ~50 more events); D_mem, D_emit Tue ~14:30 | ~3 h of one 80 GB GPU; ~36 h of rate-limited corpus queries | RQ1 exit criterion unmet → change M or prompt source |
 | 2. Instruments | Mon 11-30 → Tue 12-01 afternoon. I1 done Mon evening (passed); signals and probes on a Monday snapshot of E, repeated on the frozen tables Tue | ~1 day of one H200 | I1 validation fails |
-| 3. Observational | Predictions (§6) before any trajectory is seen; dry run Mon night or Tue morning; real run Tue afternoon → Wed | CPU, plus ~1 h of GPU for the RQ5/RQ6 passages | Fewer than ~30 independent event groups → report intervals only, no tests |
+| 3. Observational | Predictions (§6) before any trajectory is seen; dry run Mon night or Tue morning; real run Tue afternoon → Wed | CPU, plus GPU for the RQ5/RQ6 passages: one forward pass per passage and pool prompt (about 20 prompts, §5.3) | Fewer than ~30 independent event groups → report intervals only, no tests |
 | 4. Interventions | Preparation (paraphrases, criterion) by Tue midday; GPU runs Tue; steering matching Tue ~14:30 → Wed ~07:30; analysis Wed | a few hours of one H200; ~17 h of rate-limited corpus queries | Fewer than ~30 events qualify for 4a → curves are descriptive, no verdict on discontinuity |
 
 ## 10. Extensions

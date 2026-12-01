@@ -38,7 +38,8 @@ axis:                                   # I1
 judge:
   base_url: https://openrouter.ai/api/v1
   api_key_env: OPENROUTER_API_KEY
-  model: openai/gpt-4.1-mini            # the judge Lu et al. used
+  model: openai/gpt-4.1-mini            # the judge Lu et al. used. What I1 was run with; probably the wrong choice
+                                        # (spec T14). Use openai/gpt-6-luna for any new judging
   concurrency: 8
 
 probe:                                  # I3 and the register probe

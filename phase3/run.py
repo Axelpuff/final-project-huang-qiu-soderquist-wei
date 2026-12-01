@@ -8,8 +8,11 @@ recompute from scratch)
     locked       RQ2: E vs E-minus contrasts, event-locked means  -> contrasts.csv, locked.json, fig_*.png
     decode       RQ3: code / duplication / generic from span activations -> decode.json
     docs         RQ5, RQ6 from the cached document activations    -> rq5.csv, rq6.csv, fig_docs.png
+LLM stage (needs the API key of docs.prompts, not the model; resumable)
+    doc_prompts  one user prompt per passage in a matched pair    -> doc_prompts.jsonl (the prompt pool)
 GPU stage (M_post; resumable)
-    doc_signals  teacher-force the memtest.jsonl passages         -> docs/<cand_id>.npz
+    doc_signals  teacher-force the memtest.jsonl passages, as raw
+                 text and after every prompt of the pool         -> docs/<cand_id>.npz
 """
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ from phase2.signals import save_npz
 from . import decode, docs, figures, locked
 from .stats import to_json
 
-STAGES = ["collect", "locked", "decode", "doc_signals", "docs"]
+STAGES = ["collect", "locked", "decode", "doc_prompts", "doc_signals", "docs"]
 
 
 def write_csv(path, rows: list[dict]) -> None:
@@ -112,14 +115,36 @@ def main(argv=None):
                           f"span - negative {d['est']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]"
                           + (f", shuffled {r['shuffled']['mean']:.3f} (p={r['p_shuffled']:.3f})" if "shuffled" in r else ""))
 
+        elif stage == "doc_prompts":
+            mem = read_jsonl(p1 / "memtest.jsonl")                    # [] if the file is missing
+            if not mem:
+                raise SystemExit(f"doc_prompts: {p1 / 'memtest.jsonl'} is missing or empty; nothing done. "
+                                 "It is written by Phase 1's memorization test.")
+            path = out / "doc_prompts.jsonl"
+            n = docs.run_doc_prompts(mem, path, cfg["docs"]["prompts"])
+            rows, pool, paired = read_jsonl(path), docs.load_pool(path), {r["cand_id"] for r in docs.pool_passages(mem)}
+            print(f"{len(paired)} passages in matched pairs; {n} new prompts; the pool has {len(pool)} prompts")
+            if len(pool) < len(rows):
+                print(f"note: {len(rows) - len(pool)} of {len(rows)} rows of {path.name} are empty or repeat a prompt; not in the pool")
+            stale = sum(r["cand_id"] is not None and r["cand_id"] not in paired for r in rows)
+            if stale:
+                print(f"WARNING: {stale} prompts in {path.name} are from passages that are in no matched pair of this "
+                      "memtest.jsonl. They stay in the pool; delete the file to start again.")
+            if not pool:
+                print("WARNING: the pool is empty (no passage is in a matched pair, or no reply had a prompt). doc_signals "
+                      "does not run without one: see README section 4, RQ5.")
+
         elif stage == "doc_signals":
             mem = read_jsonl(p1 / "memtest.jsonl")                    # [] if the file is missing
             if not mem:                                               # before the model is loaded
                 raise SystemExit(f"doc_signals: {p1 / 'memtest.jsonl'} is missing or empty; nothing done. "
                                  "It is written by Phase 1's memorization test.")
+            pool = docs.load_pool(out / "doc_prompts.jsonl")
+            if not pool:                                              # also before the model is loaded
+                raise SystemExit(f"doc_signals: {out / 'doc_prompts.jsonl'} has no prompt; nothing done. Run doc_prompts first.")
             model, tok = acts.load_model(p2cfg["models"][decode.POST])
-            n = docs.run_doc_signals(model, tok, mem, acts.pick_layers(model, p2cfg["layer_fracs"]), out / "docs", cfg["docs"])
-            print(f"{n} new passages")
+            n = docs.run_doc_signals(model, tok, mem, acts.pick_layers(model, p2cfg["layer_fracs"]), out / "docs", cfg["docs"], pool)
+            print(f"{n} new passages, each as raw text and after {len(pool)} prompts")
 
         elif stage == "docs":
             mem = read_jsonl(p1 / "memtest.jsonl")
@@ -128,17 +153,19 @@ def main(argv=None):
                                  "It is written by Phase 1's memorization test.")
             axis, controls = torch.load(p2 / "axis.pt"), torch.load(p2 / "controls.pt")
             pl, layers = axis["primary_layer"], axis["layers"]
-            rows, proj, rand = docs.doc_table(mem, out / "docs", locked.fixed_directions(axis, controls),
-                                              controls["random"].numpy(), layers)
+            pool = docs.load_pool(out / "doc_prompts.jsonl")
+            rows, proj, rand, each = docs.doc_table(mem, out / "docs", locked.fixed_directions(axis, controls),
+                                                    controls["random"].numpy(), layers, docs.pool_key(pool) if pool else None)
             if not rows:
                 raise SystemExit(f"docs: no passage of memtest.jsonl has activations in {out / 'docs'}; nothing written. "
                                  "Run doc_signals first.")
             labels = {r["event_id"]: r for r in read_jsonl(p1 / "labels.jsonl")}
-            r5 = docs.rq5(mem, rows, proj, rand, layers, pl, cfg)
+            r5 = docs.rq5(mem, rows, proj, rand, layers, pl, cfg, each)
             r6 = docs.rq6(rows, labels, proj, layers, pl, cfg)
             write_csv(out / "rq5.csv", r5)
             write_csv(out / "rq6.csv", r6)
-            print(f"{len(rows)} passages with activations; {len(r5)} RQ5 rows, {len(r6)} RQ6 rows")
+            print(f"{len(rows)} passages with activations, chat context averaged over {each['p'].shape[1]} prompts; "
+                  f"{len(r5)} RQ5 rows, {len(r6)} RQ6 rows")
             figures.forest(
                 [(f"RQ5: emitted minus not emitted, {what}, context {ctx}",
                   [{**r, "label": f"{r['signal']}, memorized in format {r['format']} (n={r['n']})"} for r in r5

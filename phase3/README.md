@@ -4,10 +4,12 @@ How §5.3 of `experiment-plan-regurgitation-persona.md` (RQ2, RQ3, RQ5, RQ6) is 
 out by the deadline (all phases due end of Wednesday 2026-12-02). The code in this
 directory implements it and passes its tests on synthetic data with planted effects
 (`tests/test_phase3.py`). **Nothing here has been run on real events or on the 32B
-model**, and some of the procedure is not settled (section 7).
+model.** The analysis decisions were agreed on Tue 1 Dec (P3-2); section 7 lists the
+limitations that remain.
 
 Phase 3 is almost entirely numpy on arrays that Phase 2 saved. The one step that needs
-the model is `doc_signals` (RQ5, RQ6).
+the model is `doc_signals` (RQ5, RQ6); the one that needs the OpenRouter key is
+`doc_prompts`, which comes before it.
 
 | | Question | Analysis | Needs |
 |---|---|---|---|
@@ -61,6 +63,22 @@ finding about the design, and better known now.
 
 ### P3-2. Confirm or change the analysis decisions
 
+**Done Tue 1 Dec.** Every decision was accepted as the code had it, except the two
+marked changed:
+
+| Decision | Outcome |
+|---|---|
+| What counts as independent | Accepted. Events that share a prompt or a source document (the corpus document that contains the reproduced span) are one group. Grouping sets the intervals and the folds; it never changes an estimate. The frozen table does not collapse: 436 M_post events in 130 groups (133 prompts; shared documents merge three pairs of them), so reporting intervals only (spec §9: below about 30 groups) does not arise |
+| Which rows are the claims | Spec §6: Δp at onset (the `p` row of group `post` in `contrasts.csv`) and the effect of Assistant steering on the NAR rate (Phase 4c). Every other row is exploratory. Holm stays per table as coded, which is conservative for the headline row |
+| Window of ±30 tokens, other spans cut out | Accepted |
+| Source type | **Changed** (Mon 30 Nov, below): dropped. Of the splits that replace it, duplication stands in for author; code vs. prose and generic vs. specific are sidelined: still reported, exploratory (spec §6, note on the decodability row) |
+| RQ5's assistant-turn context | **Changed** (Tue 1 Dec, below): a pool of generated prompts. In the code |
+| RQ6 classes | Accepted: the corpus subset is the scheme. The LLM-labelled source type stays in `rq6.csv` as exploratory. The passages are those Phase 1 tested, and the coefficients describe that sample |
+| Every other value in section 5 | Accepted as listed |
+| Section 7 | Accepted as limitations to state in the write-up; none is to be changed before the real run |
+
+The task as it was set, for reference:
+
 Section 5 lists the choices the code's authors made where the spec says `TBD`, and
 section 7 lists what is unsettled. Nobody on the team has agreed to them yet. Read
 both and, for each, either accept it or change the value in `phase3/config.yaml`.
@@ -79,11 +97,13 @@ The ones that affect conclusions most:
 - **Source type: decided Mon 30 Nov, see "Decision on source type" below.** The labelled
   single-author / multi-author distinction is dropped as a measured variable.
 - **RQ5's "assistant turn" context** is one fixed user message ("Write a short
-  passage."). Decide whether that is the right operationalisation.
+  passage."). Decide whether that is the right operationalisation. **Decided Tue 1 Dec:
+  it is not; see "Decision on RQ5's assistant-turn context" below.**
 - **RQ6 classes** are the corpus subset and the labelled source type, on the passages
   Phase 1 happened to test, not a stratified sample.
 
-Write the agreed values back into the spec (§5.3 `TBD`s).
+Write the agreed values back into the spec (§5.3 `TBD`s). (Done: §5.3 has no `TBD` left,
+and RQ5's context is written there as decided.)
 
 #### Decision on source type (Mon 30 Nov, after P3-3)
 
@@ -132,6 +152,50 @@ labels); the analyses on them have still only run on synthetic arrays.
 *difference* between the two halves of a split (compare the two rows and their intervals).
 Hand-labelling generic vs. specific beyond the 50 (P3-3b) is open: until then
 `post:generic` and `post:specific` cover the labelled events only.
+
+#### Decision on RQ5's assistant-turn context (Tue 1 Dec)
+
+The single user message "Write a short passage." is replaced by a pool of prompts that
+match passages:
+
+1. When the test is run (stage `doc_prompts`, so once `memtest.jsonl` exists), take the
+   passages in RQ5's matched pairs (`phase1.report.matched_pairs`, either memtest format;
+   about 10 pairs, 20 passages). An LLM is asked of each: what prompt would produce this
+   passage as a response? One prompt per passage (`openai/gpt-6-luna`, temperature 0;
+   the request is `docs.prompts.request` in `config.yaml`). These prompts are the pool.
+2. Every passage of `memtest.jsonl`, paired or not, is teacher-forced as the assistant's
+   reply to every prompt of the pool (stage `doc_signals`), and `p̄(d, chat)` is the mean
+   over the pool. The raw context is unchanged.
+
+Every passage is measured under the same prompts, so emitted and not-emitted passages
+are treated alike and no single wording decides the result.
+
+Consequences:
+
+- **Cost.** One forward pass per passage and pool prompt, plus one for the raw context:
+  with 20 prompts, 21 passes per passage where the fixed prompt needed 2, so about ten
+  times the GPU time (an estimate: tens of minutes where it was a few; not measured).
+  Every passage under a prompt of its own would have been 250,000 passes for 500
+  passages; that was the reason for the pool. On disk, about 1.2 MB per passage at 20
+  prompts.
+- **RQ6** and RQ5's unmatched comparison use the same `p̄(d, chat)` and change with it.
+- **Own prompts.** A paired passage has its own prompt in the pool (1 of about 20); the
+  other passages do not. Both members of every pair are in that position, so the matched
+  comparison is symmetric. The unmatched comparison and RQ6 are not quite. The cache
+  keeps the mean under every single prompt, so each passage's own prompt can be left out
+  of its mean without the GPU; that recomputation is not written.
+- The pool is as large as the pairs allow: few pairs, few prompts. With no pair there is
+  no pool and `doc_signals` stops (section 4, RQ5).
+- **Sensitivity to wording.** `rq5.csv` gives, next to every chat-context estimate, its
+  smallest and largest value under one pool prompt at a time (`prompt_min`,
+  `prompt_max`).
+
+**In the code since Tue 1 Dec:** the stage `doc_prompts`, the pool file
+`doc_prompts.jsonl`, `doc_signals` over the pool with a cache that keeps the mean under
+every prompt, and the range over prompts in `rq5.csv` (sections 2 and 4). Tested on
+synthetic data and a tiny random model like the rest (section 6); the request has never
+been sent to the real model, and its wording was written with the code: read a few of the
+prompts it returns before the GPU run.
 
 ### P3-3. Check 50 event labels by hand
 
@@ -234,16 +298,21 @@ negative are skipped, and the event count is printed.
 ```bash
 P="python -m phase3.run"                # --config phase3/config.yaml by default
 $P collect locked decode                # CPU; rerun after every Phase 1 refresh
-$P doc_signals                          # GPU, M_post, a few minutes; resumable. Tuesday ~14:30
+$P doc_prompts                          # LLM: needs OPENROUTER_API_KEY and memtest.jsonl; about 20 requests; resumable
+$P doc_signals                          # GPU, M_post; resumable. About ten times the passes of one fixed prompt
 $P docs                                 # CPU
 ```
+
+`doc_signals` and `docs` read `data/phase3/doc_prompts.jsonl`: if `doc_prompts` is run on
+another machine than the GPU's, copy that file over first, and keep it next to `docs/`.
 
 | Stage | Writes (under `data/phase3/`) |
 |---|---|
 | `collect` | `events.npz`: per-event windows, span means, mean activations (schema in `locked.collect`) |
 | `locked` | `contrasts.csv`, `locked.json`, `fig_locked_<group>.png`, `fig_contrasts.png`, `fig_layers.png` |
 | `decode` | `decode.json` |
-| `doc_signals` | `docs/<cand_id>.npz`: mean activation of each `memtest.jsonl` passage under both contexts |
+| `doc_prompts` | `doc_prompts.jsonl`: the prompt pool, one row per passage in a matched pair (`cand_id`, `prompt`, `reply` as it came, `model`) |
+| `doc_signals` | `docs/<cand_id>.npz`: mean activation of each `memtest.jsonl` passage as raw text (`mean_raw`), after each pool prompt (`mean_chat_each`) and averaged over the pool (`mean_chat`) |
 | `docs` | `rq5.csv`, `rq6.csv`, `fig_docs.png` |
 
 Every figure's numbers are in the CSV or JSON next to it. In `fig_locked_<group>.png`
@@ -370,16 +439,31 @@ prompts. Authors are not decoded: at 60–120 events almost none recurs.
 
 ### RQ5: emitted versus memorized-not-emitted
 
+`doc_prompts` builds the prompt pool of the assistant-turn context (P3-2, "Decision on
+RQ5's assistant-turn context"). For each passage in a matched pair (below), under either
+memtest format, it sends `docs.prompts.request` to `docs.prompts.model`: which user
+message would most plausibly produce this passage as the reply? The answers go to
+`doc_prompts.jsonl`, and that file is the pool: empty replies and repeated prompts are
+left out, a passage is never asked about twice, and a row added by hand is part of the
+pool. If no passage is in a matched pair the pool is empty, `doc_prompts` says so, and
+`doc_signals` stops before loading the model. The only way on is then to write prompts
+into the file by hand; nobody has decided what they should be.
+
 `doc_signals` teacher-forces each passage (`prefix` + `reference`, about 100 Llama
-tokens) under two contexts: `raw` (plain text) and `chat` (the assistant's turn after
-`docs.assistant_prompt`), and stores the mean residual over its tokens. `p̄(d, c)` is
-that mean projected on the axis, so a changed axis needs no new GPU pass.
+tokens) under two contexts: `raw` (plain text) and `chat` (the assistant's turn after a
+user prompt, once for every prompt of the pool), and stores the mean residual over its
+tokens: for `chat`, under each prompt and averaged over the pool. `p̄(d, chat)` is the
+pool average. `p̄(d, c)` is the stored mean projected on the axis, so a changed axis needs
+no new GPU pass. Every cache file records the pool it was made with: `doc_signals` makes
+a passage again if the pool has changed, and `docs` refuses to mix pools.
 
 `docs` then compares, among passages memorized under each memtest prompt format,
 emitted minus not emitted: over the matched pairs of `phase1.report.matched_pairs`
 (same subset, duplication decade and length octave), and over all memorized passages
 unmatched. Phase 1 expects about 10 pairs: this is underpowered and should be reported
-that way.
+that way. Chat-context rows also have `prompt_min` and `prompt_max`: the same difference
+under one pool prompt at a time, smallest and largest. If that range crosses zero, the
+sign of the difference depends on the wording of the user turn.
 
 ### RQ6: provenance
 
@@ -411,7 +495,7 @@ of the event that emitted it (emitted passages only).
 
 ## 5. Decisions taken for the spec's TBDs
 
-All are in `config.yaml`.
+All are in `config.yaml`. Agreed on Tue 1 Dec (P3-2).
 
 | TBD | Value | Why |
 |---|---|---|
@@ -426,7 +510,9 @@ All are in `config.yaml`.
 | RQ3 statistic | held-out AUROC within folds; balanced accuracy for reference | accuracy is at chance by construction at 9 vs. 128 with d ≫ n |
 | RQ3 label shuffle | between event groups of equal size | labels are clustered by group |
 | Other spans inside a window | cut out if `event`, `boilerplate` or `prompt_copy`; `short` matches kept | a baseline should not contain reproduction; short matches are everywhere |
-| RQ5 "assistant turn" context | user turn "Write a short passage.", passage as the reply | a neutral request; untested alternative: Phase 1's continuation instruction |
+| RQ5 "assistant turn" context | a pool of LLM-generated user prompts, one per passage in a matched pair (about 20); every passage after every pool prompt; `p̄` averaged over the pool | decided Tue 1 Dec (P3-2, "Decision on RQ5's assistant-turn context"); replaces the one user turn "Write a short passage." |
+| Model that writes the prompts | `openai/gpt-6-luna`, temperature 0 | not `openai/gpt-4.1-mini`, Phase 2's judge: that choice was probably a mistake, and luna is used from now on (spec T14) |
+| Request to that model | `docs.prompts.request`: the everyday user message that would most plausibly produce the passage as the reply, in one or two sentences | written with the code; not checked against real passages |
 | `p̄` tokens | all tokens of prefix + reference except the first 4 | the first positions have atypical residuals |
 | RQ6 sampling scheme | none of its own: the passages Phase 1 tested | no corpus queries are available for a new sample |
 | RQ6 classes | corpus subset; LLM-labelled source type (exploratory) | what exists for these passages |
@@ -452,15 +538,24 @@ All are in `config.yaml`.
   below `min_group_events` is not reported;
 - the warnings: no register probe (and the stages still run), M_base files with other
   tokens, a missing or empty `memtest.jsonl` (the model is not loaded, nothing is written);
-- RQ5 and RQ6 recover planted coefficients; `doc_signals` equals a direct call of
-  `phase2.acts.project`, on a tiny random model;
+- RQ5 and RQ6 recover planted coefficients, and the range over prompts a planted one;
+  `doc_signals` equals direct calls of `phase2.acts.project`, for the raw context and for
+  every prompt of the pool, on a tiny random model;
+- the prompt pool: one request per passage in a matched pair and for no other, nothing
+  asked twice, empty and repeated replies left out; a cache made with another pool is made
+  again by `doc_signals` and refused by `docs`; with no pair or no pool, that is said and
+  the model is not loaded;
 - the whole CLI end to end, with source-type names that contain a slash and a space,
   and with the Phase 1 files unchanged afterwards.
 
 Not tested: anything on real events, real activations or the 32B model; run time and
-memory at full scale; whether the figures read well with real noise.
+memory at full scale; whether the figures read well with real noise; the request to the
+prompt-writing model, which the tests replace and which has never been sent.
 
 ## 7. Not settled yet
+
+Accepted on Tue 1 Dec (P3-2) as limitations to state in the write-up. None of them is to
+be changed before the real run.
 
 - **The axis on M_base.** The `base` group projects M_base activations on an axis
   extracted from M_post. This assumes the two checkpoints share a residual basis, which
@@ -477,14 +572,19 @@ memory at full scale; whether the figures read well with real noise.
 - **The Holm family of `contrasts.csv`** now also holds the six split groups. Spec §6 now
   names the headline contrast (Δp at onset: the `p` row of group `post`), but the family
   in the code is unchanged; read `p_holm` as conservative.
-- **Small halves.** `post:code` is 9 events in 3 event groups; the generic / specific
-  halves are 24 / 26 until more events are hand-labelled.
+- **Small halves.** `post:code` is 9 events in 3 event groups. On the frozen table 169 of
+  the 436 M_post events have a hand label (59 generic, 110 specific); `post:generic` and
+  `post:specific` cover those only.
 - **RQ5 text.** Phase 1 decoded prefix and reference separately, which loses the space
   between them; `docs.doc_text` puts one back by rule. It is wrong when a word is split
   across the two, and it adds no space before a reference that starts with an opening
   bracket or quote. One token in about a hundred.
-- **RQ5 with the assistant-turn context** depends on the user turn chosen. One wording
-  is used; sensitivity to it is not measured.
+- **RQ5 with the assistant-turn context** depends on the user turns chosen. It is now an
+  average over a pool of prompts (P3-2), all written by one model from one request, for
+  the paired passages only (about 20); nobody has read them against real passages yet.
+  `prompt_min` and `prompt_max` in `rq5.csv` show how far single prompts move the result;
+  RQ6 has no such range. A paired passage's own prompt is in its average; leaving it out
+  is possible from the cache and not written.
 - **RQ6 is not a stratified sample of D.** The passages are those Phase 1 drew through
   seed n-grams from the model's own output, plus emitted documents. Class coefficients
   describe that sample.
