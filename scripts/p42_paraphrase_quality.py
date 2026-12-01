@@ -7,12 +7,17 @@
 Run from the repo root after `python -m phase4.run paraphrase`. CPU, local files only:
 it calls neither OpenRouter nor the corpus API. Rerun `numbers` after a Phase 1 refresh.
 
-    numbers   usable replies, units per family, events with >= 4 units, defect counts,
-              and what a punctuation-tolerant match of segments to the span would keep
+    numbers   usable replies, units per family, events with >= 4 units, defect counts
     replies   a fixed random sample of LLM replies in context, with the members
               interp will teacher-force at k = K // 2 and k = K
     mixtures  half-swapped members (k = K // 2, order 0) of families with K >= 4, by
-              path; --rescued: of the families the tolerant match would add
+              path; --rescued: of the families matched only up to punctuation
+
+The report was written at commit d0a1cee, when interp.segments fell back to difflib for a
+reply that did not match the span word for word. `tolerant_cover` and `segments_tolerant`
+below are the rules it proposed; interp has them since f7d3e68 (as `loose_cover`), so the
+last block of `numbers` now repeats the first. For the report's own "now" counts, run this
+file at d0a1cee on phase4/P4-2_paraphrases.jsonl.
 """
 from __future__ import annotations
 
@@ -34,6 +39,7 @@ from phase4.common import select_events
 MIN_K = 4                                      # curves.min_levels - 1
 Segs = list[tuple[str, str]]
 CODE = re.compile(r"```|`[^`]+`|\b(const|require|import|def|function|npm|sudo|mkdir)\b|[;{}]|=>|\]\(http")
+PATHS = ["exact", "loose", "difflib"]
 FLAGS = ["over_3_words", "punct_only_unit", "no_real_change", "bracket_leak", "code_span", "empty_side",
          "number_lost", "starts_mid_word"]
 
@@ -45,7 +51,7 @@ class Reply:
     text: str
     completion: str
     segs: Segs | None                          # as interp.segments returns them
-    path: str                                  # exact | difflib | unusable
+    path: str                                  # exact | loose | difflib | unusable
     reason: str                                # why unusable
 
     @property
@@ -81,14 +87,21 @@ def parse_pairs(reply: str) -> list[tuple[str, str]] | None:
 
 
 def classify(span: str, reply: str, ic: dict) -> tuple[Segs | None, str, str]:
-    """(segments, path, reason) exactly as interp.segments decides."""
+    """(segments, path, reason) as interp.segments decides. Paths: exact (the paraphraser's
+    segmentation, word for word), loose (the same up to punctuation), difflib (plain text)."""
     pairs = parse_pairs(reply)
     if (segs := interp.segments(span, reply, ic)) is not None:
-        return segs, "exact" if pairs and interp.cover(span, pairs) else "difflib", ""
+        if pairs and interp.cover(span, pairs):
+            return segs, "exact", ""
+        return segs, "loose" if pairs and interp.loose_cover(span, pairs) else "difflib", ""
     if pairs is None:
         return None, "unusable", "not a list of pairs"
-    raw = interp.cover(span, pairs) or interp.align(span, " ".join(n for _, n in pairs).strip(), ic["unit_words"])
-    return None, "unusable", "length ratio" if any(o != n for o, n in raw) else "nothing changed"
+    if (raw := interp.cover(span, pairs) or interp.loose_cover(span, pairs)) is None:
+        return None, "unusable", "originals are not the span"
+    rewrite = "".join(n for _, n in raw)
+    if "[[" in rewrite or "]]" in rewrite:
+        return None, "unusable", "brackets in the rewrite"
+    return None, "unusable", "length ratio" if any(bare(o) != bare(n) for o, n in raw) else "nothing changed"
 
 
 def load(paras: Path | None) -> tuple[dict, dict[str, dict], list[Reply]]:
@@ -266,7 +279,7 @@ def cmd_numbers(args: argparse.Namespace) -> None:
     ok = [r for r in llm if r.segs]
     fl = {id(r): flags(r, ic) for r in ok}
     print(f"\n== defects among the {len(ok)} usable LLM replies (and among the {sum(r.K >= MIN_K for r in ok)} with K >= {MIN_K})")
-    for path in ["exact", "difflib"]:
+    for path in [p for p in PATHS if any(r.path == p for r in ok)]:
         print(f"   {path:16s} {share(sum(r.path == path for r in ok), len(ok)):>14s} "
               f"{share(sum(r.path == path for r in ok if r.K >= MIN_K), sum(r.K >= MIN_K for r in ok)):>14s}   "
               + str(dict(Counter(r.source.split("/")[-1] for r in ok if r.path == path))))
@@ -324,7 +337,7 @@ def cmd_mixtures(args: argparse.Namespace) -> None:
             for s, o in [segments_tolerant(r.event["text"], r.text, ic)]
             if o == "tolerant" and not CODE.search(r.event["text"])]
     else:
-        pools = {p: [r for r in llm if r.path == p] for p in ["exact", "difflib"]}
+        pools = {p: [r for r in llm if r.path == p] for p in PATHS if any(r.path == p for r in llm)}
     rng, i = random.Random(args.seed), 0
     for name, pool in pools.items():
         pool = [r for r in pool if r.K >= MIN_K]

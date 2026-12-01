@@ -9,6 +9,16 @@ python -m phase4.run paraphrase                      # 114 events; 203 of 228 re
 python scripts/p42_paraphrase_quality.py numbers     # every count below
 ```
 
+**Update, Mon 30 Nov 23:05.** The three rules of the Recommendation are in
+`interp.segments` since f7d3e68. Every count below is from before that change (commit
+d0a1cee). With it, the same replies give 178 usable of 228, 66 events with an LLM family
+of K ≥ 4 (68 with human) and 55 with enough levels for `kept.*` (57 with human).
+
+**The replies.** `P4-2_paraphrases.jsonl` holds the 228 raw replies the counts were
+computed from (`{event_id, source, text}`, a copy of `data/phase4/paraphrases.jsonl`). To
+use them instead of calling the paraphrasers:
+`cp phase4/P4-2_paraphrases.jsonl data/phase4/paraphrases.jsonl`.
+
 The reading and the judgments below were made with Claude Code, not by a person. The 62
 judged items are listed at the end so that they can be rechecked; `replies` and `mixtures`
 of the same script print them in context.
