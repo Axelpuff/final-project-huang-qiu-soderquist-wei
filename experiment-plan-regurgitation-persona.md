@@ -17,11 +17,11 @@ The plan below was cut to fit three days. Changes from the original design, each
 
 | Area | Original | As executed |
 |---|---|---|
-| Phase 1 size | every generation matched; 300 events | about 425 of 1,110 generations matched by the freeze (the corpus API allows ~17–21 per hour); exit criterion reduced (§5.1) |
+| Phase 1 size | every generation matched; 300 events | 386 of 1,110 generations matched by the freeze (361 M_post, 25 M_base; the corpus API allows ~17–21 per hour), giving 484 events (436 M_post); exit criterion reduced (§5.1) |
 | Prompt coverage | P1, P2, P3 | events come from encyclopedia, tutorial and topic-article prompts only; WildChat (P3), essay, letter, news, SOP and ELI5 generations exist but are not matched |
 | M_base | full comparison arm | 25 generations matched; M_post vs. M_base is descriptive only |
 | Source type and author (RQ3, I2, RQ6) | labelled source type; per-author vectors | dropped as measured variables: neither an LLM nor a human could label source type reliably on ~80-character spans. Replaced by code vs. prose, duplication count and hand-labelled generic vs. specific (§5.3) |
-| RQ5 | 30 matched pairs | 500 sampled documents, ≥ 10 pairs; underpowered |
+| RQ5 | 30 matched pairs | 500 sampled documents; 7 matched pairs (raw format; 3 under the instruction format) against a target of ≥ 10; underpowered, descriptive only |
 | RQ6 | stratified sample of D | the passages Phase 1 tested; no new sample |
 | 4d ablation | optional | omitted |
 | NAR under steering (4c) | all steered generations matched | 384 generated, up to 288 matched, in priority order |
@@ -108,10 +108,10 @@ Procedure:
 5. For each event, draw a matched negative segment: same prompt, same model, no reproduction; matched on length, position and register.
 6. Memorized-but-not-emitted set (RQ5). Sample S = 500 documents from D, drawn through seed n-grams taken from the model's own non-reproduced output so that they share topic and domain with E. Apply a prefix-completion test to M_post: prefix length 50 tokens (50-token reference), greedy decoding, in both prompt formats (raw text and explicit continuation instruction). Documents with a verbatim continuation of ≥ L form D_mem. Add the source documents of E, tested the same way. Match D_mem \ D_emit to D_emit on duplication count, length and domain.
 
-Exit criterion: ≥ N_min = 150 events in total (≥ 40 of them ≥ 100 characters), ≥ 30 per source type analysed (≥ 2 types), and ≥ 10 matched pairs for RQ5. These are reduced from 300 / 75 / 3 types / 30 pairs to fit the deadline; RQ5 is expected to be underpowered. With source type dropped (§5.3), the per-type condition is read as ≥ 30 events in each half of the duplication split.
+Exit criterion: ≥ N_min = 150 events in total (≥ 40 of them ≥ 100 characters), ≥ 30 per source type analysed (≥ 2 types), and ≥ 10 matched pairs for RQ5. These are reduced from 300 / 75 / 3 types / 30 pairs to fit the deadline; RQ5 is expected to be underpowered. With source type dropped (§5.3), the per-type condition is read as ≥ 30 events in each half of the duplication split. Outcome at the freeze (Tue 2026-12-01 10:43; memorization test finished 15:12): 436 M_post events, 138 of them ≥ 100 characters, so the event conditions are met. The RQ5 condition is not: of 895 passages tested, 110 are memorized under the raw format (98 emitted, 12 not) and 101 under the instruction format (98 emitted, 3 not), giving 7 and 3 matched pairs.
 Output: event table E, negative table E⁻, document sets D_mem and D_emit.
 
-Execution plan, handoff times to the other phases and the runbook: `phase1/README.md` §0. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue ~14:30).
+Execution plan, handoff times to the other phases and the runbook: `phase1/README.md` §0. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue ~15:15).
 
 ### 5.2 Phase 2: Instruments
 
@@ -183,7 +183,7 @@ Overlap between accounts: H2 and H3 make the same prediction in both headline ro
 - **T9. Memorization test (RQ5).** The prefix-completion test measures capability under one prompt format; a document absent from D_mem may still be memorized.
 - **T10. Source labels.** Source type and author cannot be established for most events (§5.3); the splits that replace them (duplication, code vs. prose) are coarser than account A1a (H1) calls for, so it is weakly tested on them.
 - **T11. Generic phrasing.** About half of the hand-checked events were judged stock phrasing rather than reproduction of a specific source. Exact-match detection at ≈ 80 characters does not separate the two.
-- **T12. Coverage.** About 40% of the generations are matched, from three expository prompt types; the index omits the model's mid-training and post-training data. Rates are lower bounds and do not describe conversational prompts.
+- **T12. Coverage.** About 35% of the generations are matched (386 of 1,110), from three expository prompt types; the index omits the model's mid-training and post-training data. Rates are lower bounds and do not describe conversational prompts.
 - **T13. Power.** Events sharing a prompt or source document are not independent; the number of independent groups, not of events, sets the width of every interval.
 - **T14. Judge model.** The role-play judge of I1 was `openai/gpt-4.1-mini`, the judge Lu et al. used. It probably should not have been: `openai/gpt-6-luna` would have been the better choice, and it would have been better to notice this and change it before I1 was run. I1's scores and the axis built on them stand as they are. From Tue 2026-12-01 on, luna is used: first for the RQ5 prompt pool (§5.3), and for any LLM judging still to be done.
 

@@ -56,7 +56,7 @@ Measured yield on the first 100 M_post generations: **121 events** (32 of ≥ 10
 characters, 2 of ≥ 250), 7.3% of characters covered; 94 of the events are multi-author
 reference text. This replaces the earlier transfer estimate of 60–120 events from 720
 generations. The 25 M_base generations gave 48 events (11 of ≥ 250 characters), 15.9% of
-characters covered. Expect about 425 generations matched at the freeze (25 M_base, ~400 M_post).
+characters covered. Actual at the freeze (Tue 10:43): 386 generations matched (25 M_base, 361 M_post), 484 events; memtest finished 15:12 with 7 RQ5 matched pairs (raw format).
 
 ### 0.3 Schedule and handoffs
 
