@@ -147,6 +147,79 @@ first run):
 
 `/\/\/\ PHASE 4 PREPARATION /\/\/\`
 
+`\/\/\/ TRACK B: 4a AND 4b ON THE FROZEN TABLE (Tue 1 Dec) \/\/\/`
+
+## 0b. Track B: interpolation and prefix perturbation
+
+For one person with a GPU pod of their own, in parallel with the steering run (track A)
+and Phase 3's RQ5/RQ6 (track C, `phase3/README.md` §0b). Everything needed is in the
+repository or on Hugging Face: the Phase 1 snapshot, `data/phase2/axis.pt`,
+`mem_probe.pt` and `controls.pt`, the human paraphrases, and the earlier paraphraser
+replies. It does **not** need Phase 2's token signals or anyone else's pod.
+
+Phase 1 is frozen (`phase1/snapshot/`: 484 events; 355 of M_post remain after the
+overlap filter of section 1), so this is the real run. `interp` and `perturb` have never
+run on the 32B model: expect the first run to fail somewhere, fix it, and list what you
+changed. Sections 2 and 3 describe the two stages.
+
+**Do not run `steer`.** Track A runs it once, on another pod. Its generations are
+sampled, and a second set could not be told apart from the first when matching.
+
+1. Start a pod with one GPU of at least 80 GB (the 32B model in bf16 is about 65 GB)
+   and 100 GB of disk. The model (`allenai/OLMo-2-0325-32B-Instruct`, 61 GB) is
+   downloaded from Hugging Face on first use; point `HF_HOME` at the large disk.
+2. Set up:
+
+   ```bash
+   git clone git@github.com:Axelpuff/final-project-huang-qiu-soderquist-wei.git && cd final-project-huang-qiu-soderquist-wei
+   uv venv && uv pip install -e '.[local,analysis,dev]'
+   mkdir -p data/trackb data/phase4 && cp phase1/snapshot/*.json* data/trackb/
+   cp phase4/P4-2_paraphrases.jsonl data/phase4/paraphrases.jsonl   # the 228 replies of P4-2, so they are not paid for twice
+   export OPENROUTER_API_KEY=...        # in this shell only: do not write it to a file on the pod
+   ```
+
+3. Run, in this order:
+
+   ```bash
+   P=".venv/bin/python -m phase4.run"
+   $P paraphrase        # CPU, OpenRouter, a few cents: the events without a reply (about 240 x 2 models)
+                        # and one rewrite of each matched negative. Resumable
+   $P interp perturb    # GPU; the model is loaded once for both. Resumable: run it again after a stop
+   $P curves            # CPU
+   ```
+
+   Rough size, unmeasured: `interp` about 7,000 forward passes of up to ~400 tokens,
+   `perturb` 355 batches of 8 short greedy continuations. Allow one to two hours.
+4. What to check:
+   - `paraphrase` prints how many replies are usable. P4-2 found the segmentation rules
+     of `phase4/P4-2_RESULTS.md` on the first 114 events; if the usable share on the new
+     events is much lower, say so before running `interp`.
+   - `interp` prints `First edit: <pairs>/<events> pairs, <groups> groups` and the
+     directions it used. The list must include `axis`, `mem_logreg` and `mem_mean_diff`;
+     if the last two are missing, `mem_probe.pt` was not found.
+   - `perturb` prints reproduction per perturbation. Look at the `none` row first: it is
+     the control (greedy continuation from the untouched prefix), and every other row is
+     read against it, among the events that `none` reproduces.
+   - `curves` prints, per measure, the number of events and families. The fits are
+     descriptive (P4-3): the headline of 4a is the first-edit comparison in
+     `first_edit_olmo_post.json`, positive against matched negative.
+5. Commit, with `git add -f` (`data/` is ignored): `data/phase4/paraphrases.jsonl`,
+   `negative_paraphrases.jsonl`, `first_edit_olmo_post.json`, `curves_olmo_post.json`,
+   `curves_olmo_post.png` and `perturb.jsonl`. `interp.jsonl` and
+   `first_edit_pairs_olmo_post.jsonl` only if each is under 50 MB; otherwise leave them
+   on the pod and say so.
+
+**If `data/phase2/mem_probe.pt` changes** (a refit on the final table is pushed after you
+started): pull, delete `data/phase4/interp.jsonl`, `first_edit_pairs_olmo_post.jsonl`
+and `first_edit_olmo_post.json`, and run `interp` and `curves` again. `perturb` does not
+use it.
+
+**Rules.** Never send requests to `api.infini-gram.io` from the pod. Do not change
+`phase4/config.yaml` after looking at an output; if something has to change, say what
+and why in the commit message.
+
+`/\/\/\ TRACK B /\/\/\`
+
 ## 1. Inputs and when they arrive
 
 | Input | From | When (`phase1/README.md` §0.3, `phase2/README.md` §2) |
