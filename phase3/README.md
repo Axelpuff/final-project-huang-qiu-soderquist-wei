@@ -70,8 +70,8 @@ The ones that affect conclusions most:
 - **Window of ±30 tokens** and the rule that other detected spans are cut out of a
   window. Overlapping events are common, so pre-onset positions will often have fewer
   events than the total.
-- **Source types need 15 events** to be analysed separately. At the last count only
-  multi-author reference (85) was clearly above that; single-author prose had 14.
+- **Source type: decided Mon 30 Nov, see "Decision on source type" below.** The labelled
+  single-author / multi-author distinction is dropped as a measured variable.
 - **RQ5's "assistant turn" context** is one fixed user message ("Write a short
   passage."). Decide whether that is the right operationalisation.
 - **RQ6 classes** are the corpus subset and the labelled source type, on the passages
@@ -79,11 +79,50 @@ The ones that affect conclusions most:
 
 Write the agreed values back into the spec (§5.3 `TBD`s).
 
+#### Decision on source type (Mon 30 Nov, after P3-3)
+
+P3-3 found that the source type of a span cannot be labelled reliably, by the LLM or by
+hand. A typical event is one or two sentences of neutral expository text (about 80
+characters, no first person), and most spans occur in several corpus documents, so
+there is often no single source to name. On the 50 checked events:
+
+- the checker and the LLM agreed on source type for 35; of the 14 the LLM called
+  single-author prose, the checker kept 6 (the 50 over-sample events not labelled
+  multi-author reference, so table-wide agreement is higher);
+- the checker marked 24 as generic phrasing; the LLM had flagged 2, neither of them
+  among the 24;
+- code was the exception: all 8 code labels were confirmed.
+
+So `labels.jsonl`'s `source_type` and `generic_phrasing` are not used for claims.
+Events are split on variables that can be read off instead:
+
+| Variable | Definition | Source |
+|---|---|---|
+| code vs. prose | `source_type == "code"` | `labels.jsonl` (the one label that held up) |
+| duplication | `count` of the span in the corpus, split at the median (few vs. many copies) | `events.jsonl` |
+| generic vs. specific | hand label, y/n | the `YOUR_generic_phrasing` column of the label check; 50 events so far |
+| source domain (optional) | `source_docs[0].subset` or `host` (e.g. Wikipedia vs. the rest), spans with a low `count` only | `events.jsonl` |
+
+Consequences:
+
+- RQ3 as the spec states it (decoding source type or author) is not answerable at this
+  span length; the write-up says so. What is reported instead is whether the measures
+  differ between code and prose and between rare and widely copied spans.
+- Headline contrasts are reported on all events and again without the hand-labelled
+  generic ones, for as many events as have a hand label.
+- Phase 1's exit check "2 source types with >= 30 events" no longer means anything; read
+  it as "both halves of the duplication split have >= 30 events", which holds.
+
+**Not done yet:** the code still groups by `source_type` (`locked.subsets`,
+`decode.kept_types`, `docs`). Until that changes, treat every `post:<source type>` row
+other than `post:code` as exploratory. Hand-labelling generic vs. specific beyond the 50
+(a random 150 after the freeze, a few hours) is also open.
+
 ### P3-3. Check 50 event labels by hand
 
-Source type and author come from an LLM labeller that has not been validated. It is
-known to rarely flag generic phrasing (2 of 109 events at the last count), and every
-per-type result here depends on it.
+Source type and author come from an LLM labeller that had not been validated. **Done
+Mon 30 Nov** (the filled-in sheet is `label_check_20261130-1639.csv`); the outcome is the
+"Decision on source type" under P3-2. The instructions are kept for a second round.
 
 `phase3/label_check_20261130-1639.csv` holds 50 events: all 24 that were not labelled
 multi-author reference, plus 26 sampled from those that were. For each row, read the

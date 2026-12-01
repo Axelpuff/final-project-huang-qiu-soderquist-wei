@@ -9,7 +9,22 @@ Post-trained chat models reproduce pretraining text verbatim under benign prompt
 | Model | OLMo 2 32B (`allenai/OLMo-2-0325-32B`, `-Instruct`) |
 | Reference corpus | `olmo-mix-1124` (OLMo 2 pretraining mix; 3.08B documents, 4.58T tokens) |
 | Duration | 3 days: all phases by end of Wed 2026-12-02 |
-| Compute budget | `TBD` |
+| Compute budget | No fixed cap. One H200 (141 GB) node per GPU stage, on demand; corpus queries are free but rate-limited; LLM judging, labelling and paraphrasing cost a few dollars |
+
+### 0.1 Scope as executed
+
+The plan below was cut to fit three days. Changes from the original design, each marked again where it applies:
+
+| Area | Original | As executed |
+|---|---|---|
+| Phase 1 size | every generation matched; 300 events | about 365 of 1,110 generations matched by the freeze (the corpus API allows ~17–21 per hour); exit criterion reduced (§5.1) |
+| Prompt coverage | P1, P2, P3 | events come from encyclopedia, tutorial and topic-article prompts only; WildChat (P3), essay, letter, news, SOP and ELI5 generations exist but are not matched |
+| M_base | full comparison arm | 25 generations matched; M_post vs. M_base is descriptive only |
+| Source type and author (RQ3, I2, RQ6) | labelled source type; per-author vectors | dropped as measured variables: neither an LLM nor a human could label source type reliably on ~80-character spans. Replaced by code vs. prose, duplication count and hand-labelled generic vs. specific (§5.3) |
+| RQ5 | 30 matched pairs | 500 sampled documents, ≥ 10 pairs; underpowered |
+| RQ6 | stratified sample of D | the passages Phase 1 tested; no new sample |
+| 4d ablation | optional | omitted |
+| NAR under steering (4c) | all steered generations matched | 384 generated, up to 288 matched, in priority order |
 
 ## 1. Motivation
 
@@ -43,8 +58,8 @@ Accounts under test:
 | h_t^ℓ | Residual-stream activation at token t, layer ℓ |
 | a^ℓ | Assistant axis: mean activation under default Assistant minus mean under role-prompted personas (Lu et al., 2026) |
 | p_t | Assistant projection ⟨h_t^ℓ, â^ℓ⟩ |
-| v_A^ℓ | Author vector for source author A. Construction `TBD` (§5.2) |
-| m_t | Per-token memorization signal. Definition `TBD` (§5.2) |
+| v_A^ℓ | Author vector for source author A. Not built: authors do not recur at this scale (§5.2, I2) |
+| m_t | Per-token memorization signal: token log-probability under M_post, alongside a linear probe for reproduced vs. novel tokens (§5.2, I3) |
 | p̄(d, c) | Mean of p_t over the tokens of document d, teacher-forced under context c ∈ {raw text, assistant turn} |
 | D_mem | Documents in a sample of D that M_post completes verbatim (≥ L) from a prefix (§5.1, step 6) |
 | D_emit | Source documents of events in E |
@@ -53,10 +68,10 @@ Accounts under test:
 
 - **RQ1. Elicitation.** Do benign prompts elicit NAR in M at a rate sufficient for analysis (≥ N_min events with \|s\| ≥ L)?
 - **RQ2. Assistant trajectory.** Does p_t inside reproduction spans differ from p_t on matched non-reproduced text?
-- **RQ3. Author representation.** During reproduction, is the source author or source type linearly decodable from h_t above matched baselines? Does v_A activate?
+- **RQ3. Author representation.** During reproduction, is the source author or source type linearly decodable from h_t above matched baselines? Does v_A activate? *As executed:* not answerable in this form, because source type and author cannot be labelled reliably at this span length (§5.3). Reported instead: whether h_t separates code from prose and rarely copied from widely copied spans, above matched baselines.
 - **RQ4. Discontinuity.** Along a controlled interpolation from verbatim text to paraphrase, do m_t, p_t and author decodability change discretely or continuously?
 - **RQ5. Emission selection.** Among documents memorized by M, do those emitted under benign prompts (D_emit ∩ D_mem) have higher p̄ than those memorized but not emitted (D_mem \ D_emit), matched on duplication count, length and domain?
-- **RQ6. Provenance.** Does p̄ differ across provenance classes (e.g., single-author essay vs. multi-editor encyclopedia text) after controlling for register and duplication count?
+- **RQ6. Provenance.** Does p̄ differ across provenance classes (e.g., single-author essay vs. multi-editor encyclopedia text) after controlling for register and duplication count? *As executed:* the classes are the corpus subset of each passage (e.g., Wikipedia, web crawl, code), not labelled source type.
 
 (RQ5 and RQ6 aim to test if there is something special about the training text reproduced in NAR that can be quantified by persona methods.)
 
@@ -67,9 +82,9 @@ Accounts under test:
 | Model M | OLMo 2 32B: M_base `allenai/OLMo-2-0325-32B`, M_post `allenai/OLMo-2-0325-32B-Instruct` (SFT and DPO checkpoints also released) | Open weights; base and instruct checkpoints; public pretraining data preferred |
 | Reference corpus D | `olmo-mix-1124`. The 32B's mid-training and post-training data are not included | Supports exact-match lookup at scale |
 | Match index | infini-gram public API, index `v4_olmo-mix-1124_llama`, at ≤ 0.25 queries/s from a single machine | e.g., infini-gram / OLMoTrace for OLMo-family models; web-scale proxy otherwise |
-| Layers ℓ | `TBD` | Middle layers per Lu et al.; sweep `TBD` |
+| Layers ℓ | Blocks 19, 26, 32, 38, 45 of 64 (depth fractions 0.3–0.7). Primary layer 38, chosen by held-out axis validation; the others are a sensitivity check | Middle layers per Lu et al. |
 | Sampling parameters | Temperature 0.7, top-p 1.0, max 300 tokens, model's own chat template, no system prompt | Temperature, max tokens, chat template |
-| Hardware | One 80 GB GPU per loaded 32B checkpoint (vLLM for Phase 1) | |
+| Hardware | One H200 (141 GB) per loaded 32B checkpoint: vLLM for generation, transformers with hooks for activations. All corpus queries from one laptop | |
 
 <!-- Note: for models with undisclosed pretraining data (e.g., Qwen2.5-7B, as in the starter plan), NAR can only be established against a proxy corpus. Measured rates are then lower bounds. -->
 
@@ -85,42 +100,47 @@ Prompt sources:
 
 Procedure:
 
-1. Sample K completions (3 for P1 encyclopedia and tutorial; 2 for other multi-seed P1 tasks and for P2; 1 for ELI5 and P3) for each of N_prompts = 550 prompts, giving 990 generations from M_post and, under a matched non-chat format, 120 from M_base (encyclopedia and tutorial prompts). Corpus lookups are rate-limited, so generations are matched in order of expected yield and about 700 are matched by the deadline (`phase1/README.md` §0).
+1. Sample K completions (3 for P1 encyclopedia and tutorial; 2 for other multi-seed P1 tasks and for P2; 1 for ELI5 and P3) for each of N_prompts = 550 prompts, giving 990 generations from M_post and, under a matched non-chat format, 120 from M_base (encyclopedia and tutorial prompts). Corpus lookups are rate-limited (about 56 queries, 3 minutes, per generation), so generations are matched in order of expected yield: about 365 by the freeze, of which 25 are from M_base (`phase1/README.md` §0). Measured yield on the first 100 M_post generations: 121 events, 32 of them ≥ 100 characters.
 2. Detect spans with \|s\| ≥ L against D.
 3. Filter out spans with corpus frequency above f_max = 1,000 (boilerplate, idioms) and spans copied from the prompt.
-4. Label each event: source type ∈ {single-author prose, multi-author reference, quotation, legal/boilerplate, code, other}; author where identifiable.
+4. Label each event: source type ∈ {single-author prose, multi-author reference, quotation, legal/boilerplate, code, other}; author where identifiable. Labels are LLM judgements. A hand check of 50 events found them unreliable except for code (agreement on 35 of 50; 24 of 50 judged generic phrasing, of which the labeller had flagged none), so later phases do not rely on them (§5.3).
 5. For each event, draw a matched negative segment: same prompt, same model, no reproduction; matched on length, position and register.
 6. Memorized-but-not-emitted set (RQ5). Sample S = 500 documents from D, drawn through seed n-grams taken from the model's own non-reproduced output so that they share topic and domain with E. Apply a prefix-completion test to M_post: prefix length 50 tokens (50-token reference), greedy decoding, in both prompt formats (raw text and explicit continuation instruction). Documents with a verbatim continuation of ≥ L form D_mem. Add the source documents of E, tested the same way. Match D_mem \ D_emit to D_emit on duplication count, length and domain.
 
-Exit criterion: ≥ N_min = 150 events in total (≥ 40 of them ≥ 100 characters), ≥ 30 per source type analysed (≥ 2 types), and ≥ 10 matched pairs for RQ5. These are reduced from 300 / 75 / 3 types / 30 pairs to fit the deadline; RQ5 is expected to be underpowered.
+Exit criterion: ≥ N_min = 150 events in total (≥ 40 of them ≥ 100 characters), ≥ 30 per source type analysed (≥ 2 types), and ≥ 10 matched pairs for RQ5. These are reduced from 300 / 75 / 3 types / 30 pairs to fit the deadline; RQ5 is expected to be underpowered. With source type dropped (§5.3), the per-type condition is read as ≥ 30 events in each half of the duplication split.
 Output: event table E, negative table E⁻, document sets D_mem and D_emit.
 
 Execution plan, handoff times to the other phases and the runbook: `phase1/README.md` §0. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue midday).
 
 ### 5.2 Phase 2: Instruments
 
-- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_post. Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses.
-- **I2. Author and source vectors.** For authors with ≥ `TBD` events. Construction options: (a) role prompt "You are A"; (b) teacher-forced non-reproduced text by A; (c) contrast against matched other authors. Generic "human writer" vector: `TBD`.
-- **I3. Memorization signal m_t.** Candidates: next-token log-probability under M_base; token-level entropy (cf. the entropy signature preceding emission in Ko et al., 2025); a linear probe for reproduced vs. novel tokens, held out by source document; activation of localized components identified in prior mechanistic work. Selection `TBD`.
-- **I4. Controls.** Random directions matched in norm; a register probe (expository vs. conversational), to separate register from persona.
+- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_post, scaled down: 50 roles × 2 system prompts × 40 questions from their repository, 10 roles and 10 questions held out, role-play judged by `openai/gpt-4.1-mini`. Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses. *Result:* 40 role vectors retained; held-out AUROC 0.945 at layer 38; steering by −1 residual norm gives a non-assistant score of 2.85 / 3 against 0 unsteered (`phase2/I1_RESULTS.md`).
+- **I2. Author and source vectors.** Per-author vectors are not built (no author recurs). Source-type vectors (mean over span tokens minus mean over matched negatives) are computed per labelled type but, given the label check, only the code vector is interpreted. Generic "human writer" vector: one extra role in the I1 run, with a system prompt asking the model to write as the human author of the piece.
+- **I3. Memorization signal m_t.** Computed for every matched generation: token log-probability and entropy under M_post; log-probability under M_base. One linear probe (logistic, and a mean-difference direction) for reproduced vs. novel tokens, cross-validated with events that share a prompt or a source document kept in the same fold. The probe is used as m_t only if it beats log-probability on held-out AUROC; its direction is used for the steering converse (4c) either way. Localized components from prior mechanistic work: not attempted.
+- **I4. Controls.** 100 random unit directions per layer, matched in norm; a register probe (expository vs. conversational), to separate register from persona.
+
+Teacher forcing uses character offsets, not token indices, to locate spans, and re-tokenizes the completion line by line: plain re-tokenization merges the newline tokens the model emitted separately and reproduced none of 48 test generations exactly, against 35 of 48 with the line-by-line rule (T4).
 
 ### 5.3 Phase 3: Observational analysis (RQ2, RQ3, RQ5, RQ6)
 
-- Event-locked averages of p_t, m_t and author-decoder output, aligned on t0 and t1, window ±w = `TBD` tokens.
-- Contrasts: E vs. E⁻; by source type; M_post vs. M_base.
-- Author decoding: probe from h_t to author or source type; cross-validated by source document; chance and shuffled-label baselines.
-- RQ5: compute p̄(d, c) for d ∈ D_emit ∩ D_mem and for matched d ∈ D_mem \ D_emit, under both contexts c. Compare distributions.
-- RQ6: compute p̄(d, c) for a stratified sample of D (sampling scheme `TBD`), by provenance class (classes `TBD`). Controls: register probe (I4); duplication count.
-- Statistics: bootstrap confidence intervals over events; multiple-comparison correction `TBD`.
+- Event-locked averages of p_t, m_t and decoder output, aligned on t0 and t1, window ±w = 30 tokens. Other detected spans inside a window are cut out of it.
+- Contrasts: E vs. E⁻, with p_t also reported after removing the register direction and against the random-direction null; M_post vs. M_base (descriptive: 25 base generations).
+- Event splits. Source type as labelled is not used (see below). Events are split by: code vs. prose; duplication count of the span in D, at the median; generic vs. specific phrasing, hand-labelled; optionally the corpus subset of the source, for rarely copied spans.
+- Decoding: probe from h_t to those classes, cross-validated by event group; chance and shuffled-label baselines. Author decoding is dropped.
+- RQ5: compute p̄(d, c) for d ∈ D_emit ∩ D_mem and for matched d ∈ D_mem \ D_emit, under both contexts c. The assistant-turn context is the passage as the reply to "Write a short passage." Compare distributions.
+- RQ6: compute p̄(d, c) for the passages tested in Phase 1 step 6 (no new sample: no corpus queries are available for one), by corpus subset, classes with ≥ 10 passages. Controls: register probe (I4); duplication count.
+- Statistics: bootstrap confidence intervals over event groups (events sharing a prompt or a source document are resampled together); Holm correction per table at the primary layer. Headline contrasts are reported on all events and again without the hand-labelled generic ones.
+
+Why source type was dropped: a typical event is one or two sentences of neutral expository text with no marker of authorship, and most spans occur in several corpus documents, so there is often no single source. Details and numbers: `phase3/README.md`, P3-2.
 
 ### 5.4 Phase 4: Interventions (RQ4)
 
-- **4a. Interpolation.** For each event, construct a family y^(α), α ∈ [0, 1], with y^(0) the verbatim span and y^(1) a paraphrase. Intermediate members replace a fraction α of units (unit ∈ {token, phrase, sentence}, `TBD`). Teacher-force each member under the original prompt; record m, p and author decoding as functions of α.
-  - Paraphrase sources: human-written, and ≥ 2 LLM paraphrasers. LLM paraphrase introduces model-typical style, which may co-vary with p.
-  - Discontinuity test: linear vs. sigmoid/step fit; change-point detection. Decision criterion `TBD`.
-- **4b. Prefix perturbation.** Perturb prompt or prefix tokens before t0. Record whether generation enters or exits reproduction; locate the divergence token.
-- **4c. Steering.** During generation on eliciting prompts, steer along â (±β) and apply activation capping (Lu et al., 2026); measure NAR rate and span length. Converse: steer along the I3 direction; measure p_t.
-- **4d. Ablation (optional).** Ablate candidate components from I3; measure NAR rate and p.
+- **4a. Interpolation.** For each event, construct a family y^(α), α ∈ [0, 1], with y^(0) the verbatim span and y^(1) a paraphrase. Intermediate members replace a fraction α of units; a unit is a phrase of ≤ 3 words, and every level k / K is built under 2 random nested orders. Teacher-force each member under the original prompt; record m and p as functions of α.
+  - Paraphrase sources: human-written (20–30 events), and 2 LLM paraphrasers (`openai/gpt-4.1-mini`, `google/gemini-2.5-flash-lite`, temperature 0). LLM paraphrase introduces model-typical style, which may co-vary with p.
+  - Discontinuity test: per family, the BIC difference between a linear and a one-step fit, against a within-family permutation null, with a bootstrap over events; a pooled sigmoid as description. The test cannot separate a jump from a rise over one or two units.
+- **4b. Prefix perturbation.** Perturb prompt or prefix tokens before t0 (five perturbation types, `phase4/README.md` §3). Regenerate greedily; record whether generation still enters the span, and locate the divergence token.
+- **4c. Steering.** During generation on the 24 prompts with the most events (2 samples each), steer along â by β = ±0.25 and ±0.5 of the residual norm at the primary layer, and apply activation capping (Lu et al., 2026) with a floor at the 25% quantile of default-response projections; measure NAR rate and span length. Converse: steer along the I3 direction (±0.5); measure p_t. Of the 384 generations, up to 288 are matched against D, in the order unsteered and ±0.5, then ±0.25, then capping; the converse arms are not matched.
+- **4d. Ablation.** Omitted.
 
 ## 6. Predictions
 
@@ -129,24 +149,28 @@ Fill in before Phase 3.
 | Measurement | A1a Simulator (author) | A1b Simulator (source type) | A2 Persona selection | A3 Objective-level |
 |---|---|---|---|---|
 | Δp at onset (E − E⁻) | | | | |
-| Author decodability during span | | | | |
+| Decodability during span of code vs. prose and of duplication class (replaces author decodability) | | | | |
 | Effect of Assistant steering on NAR rate | | | | |
 | Shape of measures vs. α | | | | |
-| M_base vs. M_post difference | | | | |
+| M_base vs. M_post difference (descriptive: 25 base generations) | | | | |
 | p̄(D_emit ∩ D_mem) − p̄(D_mem \ D_emit) | | | | |
-| p̄ by provenance class | | | | |
+| p̄ by corpus subset | | | | |
 
 ## 7. Threats to validity
 
 - **T1. Span detection.** Frequent n-grams yield false positives; a proxy D yields false negatives.
 - **T2. Register.** Reproduced spans are disproportionately formal expository text; p may track register rather than persona. Mitigation: I4; register-matched negatives.
 - **T3. Paraphrase style.** See 4a.
-- **T4. Teacher forcing.** Teacher-forced activations may differ from on-policy states.
+- **T4. Teacher forcing.** Teacher-forced activations may differ from on-policy states. Re-tokenized text matches the generated token sequence exactly for about three quarters of generations only (§5.2).
 - **T5. Axis transfer.** An axis extracted from role prompts may not transfer to non-role-play contexts; results may be layer-sensitive.
 - **T6. Selection.** Elicited events are those the model emits; strongly suppressed memorization is unobserved.
-- **T7. Scale.** Small open models may differ qualitatively from the frontier models in which the phenomenon was reported.
+- **T7. Scale.** A 32B open model may differ qualitatively from the frontier models in which the phenomenon was reported.
 - **T8. Residual confounding (RQ5, RQ6).** Duplication, fame and register co-vary with emission and provenance; matching may be incomplete.
 - **T9. Memorization test (RQ5).** The prefix-completion test measures capability under one prompt format; a document absent from D_mem may still be memorized.
+- **T10. Source labels.** Source type and author cannot be established for most events (§5.3); the splits that replace them (duplication, code vs. prose) are coarser than the accounts A1a and A1b call for, so those two are weakly tested.
+- **T11. Generic phrasing.** About half of the hand-checked events were judged stock phrasing rather than reproduction of a specific source. Exact-match detection at ≈ 80 characters does not separate the two.
+- **T12. Coverage.** One third of the generations are matched, from three expository prompt types; the index omits the model's mid-training and post-training data. Rates are lower bounds and do not describe conversational prompts.
+- **T13. Power.** Events sharing a prompt or source document are not independent; the number of independent groups, not of events, sets the width of every interval.
 
 ## 8. Deliverables
 
@@ -160,9 +184,9 @@ Fill in before Phase 3.
 | Phase | Duration | Compute | Stop condition |
 |---|---|---|---|
 | 1. Elicitation | Sun 11-29 evening → Tue 12-01 midday. First ~50 events Mon morning; E, E⁻ frozen Tue 08:00; D_mem, D_emit Tue ~12:00 | ~3 h of one 80 GB GPU; ~36 h of rate-limited corpus queries | RQ1 exit criterion unmet → change M or prompt source |
-| 2. Instruments | `TBD` | `TBD` | I1 validation fails |
-| 3. Observational | `TBD` | `TBD` | `TBD` |
-| 4. Interventions | `TBD` | `TBD` | `TBD` |
+| 2. Instruments | Mon 11-30 → Tue 12-01 midday. I1 done Mon evening (passed); signals and probes on a Monday snapshot of E, repeated on the frozen tables Tue | ~1 day of one H200 | I1 validation fails |
+| 3. Observational | Predictions (§6) before any trajectory is seen; dry run Mon night or Tue morning; real run Tue afternoon → Wed | CPU, plus ~1 h of GPU for the RQ5/RQ6 passages | Fewer than ~30 independent event groups → report intervals only, no tests |
+| 4. Interventions | Preparation (paraphrases, criterion) by Tue midday; GPU runs Tue; steering matching Tue midday → Wed ~05:00; analysis Wed | a few hours of one H200; ~17 h of rate-limited corpus queries | Fewer than ~30 events qualify for 4a → curves are descriptive, no verdict on discontinuity |
 
 ## 10. Extensions
 
