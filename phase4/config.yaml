@@ -29,6 +29,8 @@ interp:                                 # 4a
   orders: 2                             # random replacement orders per (event, paraphrase)
 
 curves:                                 # 4a discontinuity test
+  # span.*: the stored mean over the span region. kept.*: the change of each segment still verbatim
+  # from its own value at alpha = 0 (curves.kept_change), not the mean over a set that shrinks.
   measures: [span.logprob, kept.logprob, span.entropy, span.axis, kept.axis, span.mem_logreg, span.source_all]
   layer: null                           # layer of the projections; null: the axis' primary layer
   min_levels: 5                         # a family needs this many alpha levels (K >= 4)

@@ -90,9 +90,12 @@ scripts/serve_olmo.sh post              ssh -N -L 8000:localhost:8000 -L 8011:lo
 scripts/serve_olmo.sh base              python -m phase1.run generate --config phase1/trackb.yaml --arm olmo_base
 # (cycle picks the base generations up at its next batch)
 
-# Tue 10:30: stop cycle (Ctrl-C). Serve post again, then:
-                                        python -m phase1.run memtest  --config phase1/trackb.yaml
-                                        python -m phase1.run report   --config phase1/trackb.yaml
+# Tue 10:30: stop cycle (Ctrl-C). The stop usually lands mid-batch, leaving span rows
+# without events, so finish the tables first (a few minutes of corpus queries):
+                                        for s in events label report; do python -m phase1.run $s --config phase1/trackb.yaml; done
+                                        scripts/snapshot_phase1.sh             # the frozen tables
+# Serve post again, then:
+                                        for s in memtest report; do python -m phase1.run $s --config phase1/trackb.yaml; done
 ```
 
 `prompts.jsonl` for this run is already built (550 prompts, 990 generations).
@@ -289,7 +292,7 @@ Outputs in `out_dir`: `prompts.jsonl`, `gens_<arm>.jsonl`, `spans.jsonl`, `event
 ## 8. Running it
 
 ```bash
-uv venv && uv pip install -e '.[local,dev]'
+uv venv && uv pip install -e '.[local,analysis,dev]'
 .venv/bin/python -m pytest                                          # offline tests
 .venv/bin/python -m phase1.run all --config phase1/smoke.yaml       # laptop, ~45 min, < $0.01
 

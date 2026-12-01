@@ -6,7 +6,7 @@ CPU stages (rerun whenever Phase 1 tables or Phase 2 instruments change; they
 recompute from scratch)
     collect      token signals + tables -> per-event arrays       -> events.npz
     locked       RQ2: E vs E-minus contrasts, event-locked means  -> contrasts.csv, locked.json, fig_*.png
-    decode       RQ3: source type from span activations           -> decode.json
+    decode       RQ3: code / duplication / generic from span activations -> decode.json
     docs         RQ5, RQ6 from the cached document activations    -> rq5.csv, rq6.csv, fig_docs.png
 GPU stage (M_post; resumable)
     doc_signals  teacher-force the memtest.jsonl passages         -> docs/<cand_id>.npz
@@ -70,8 +70,21 @@ def main(argv=None):
             write_csv(out / "contrasts.csv", rows)
             traj = locked.trajectories(D, meta, cfg)
             (out / "locked.json").write_text(json.dumps(to_json(traj)))
+            lo = cfg.get("min_group_events", 8)
+            for name, cls in decode.splits(meta).items():             # every split with its sizes, reported or not
+                print(f"split {name}: " + ", ".join(
+                    f"post:{c} {n} events" + ("" if n >= lo else f" (not reported: fewer than {lo})")
+                    for c, n in zip(decode.SPLITS[name], np.bincount(cls[cls >= 0], minlength=2))))
+            print("groups: " + ", ".join(f"{g} {v['n_events']}" for g, v in traj["groups"].items()))
+            if f"register@{pl}" not in D["names"]:
+                print("WARNING: events.npz has no register probe signals: no `register` and `p_noreg` rows (see collect)")
+            if not np.isfinite(D["mean_E"][:, D["names"].tolist().index("logprob_base")]).any():
+                print("note: no event has an M_base log-probability; there are no `logprob_base` rows")
             show = [f"{s}@{pl}" for s in ("p", "p_noreg", "register", "mem_probe", "type_true")] + ["logprob", "logprob_base"]
             for g in traj["groups"]:
+                if traj["groups"][g]["n_events"] < cfg["min_count"]:  # every position is below min_count: an empty figure
+                    print(f"no trajectory figure for {g}: fewer than min_count = {cfg['min_count']} events (contrasts only)")
+                    continue
                 figures.trajectories(traj, g, show, out / f"fig_locked_{re.sub(r'[^A-Za-z0-9-]+', '_', g)}.png")
             at = lambda name: [{**r, "label": f"{r['group']} (n={r['n']})"} for r in rows
                                if f"{r['signal']}@{r['layer']}" == name or (r["layer"] is None and r["signal"] == name)]
@@ -89,24 +102,37 @@ def main(argv=None):
             D, meta = events()
             res = decode.decode(D, meta, primary(), cfg, p2cfg["probe"])
             (out / "decode.json").write_text(json.dumps(to_json(res), indent=1))
-            if "skipped" in res:
-                print(res["skipped"])
-            for layer, r in res.get("layers", {}).items():
-                print(f"layer {layer}: span {r['span']['est']:.3f}, negative {r['negative']['est']:.3f}, chance {res['chance']:.3f}"
-                      + (f", shuffled {r['shuffled']['mean']:.3f} (p={r['p_shuffled']:.3f})" if "shuffled" in r else ""))
+            for name, s in res.items():
+                (c0, c1), (n0, n1) = s["classes"], s["n_events"]
+                print(f"{name}: {c1} ({n1} events) vs {c0} ({n0}), {s['n_groups']} groups"
+                      + (f": skipped, {s['skipped']}" if "skipped" in s else "; held-out AUROC, chance 0.5"))
+                for layer, r in s.get("layers", {}).items():
+                    d = r["span_minus_negative"]
+                    print(f"  layer {layer}: span {r['span']['est']:.3f}, negative {r['negative']['est']:.3f}, "
+                          f"span - negative {d['est']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]"
+                          + (f", shuffled {r['shuffled']['mean']:.3f} (p={r['p_shuffled']:.3f})" if "shuffled" in r else ""))
 
         elif stage == "doc_signals":
+            mem = read_jsonl(p1 / "memtest.jsonl")                    # [] if the file is missing
+            if not mem:                                               # before the model is loaded
+                raise SystemExit(f"doc_signals: {p1 / 'memtest.jsonl'} is missing or empty; nothing done. "
+                                 "It is written by Phase 1's memorization test.")
             model, tok = acts.load_model(p2cfg["models"][decode.POST])
-            n = docs.run_doc_signals(model, tok, read_jsonl(p1 / "memtest.jsonl"), acts.pick_layers(model, p2cfg["layer_fracs"]),
-                                     out / "docs", cfg["docs"])
+            n = docs.run_doc_signals(model, tok, mem, acts.pick_layers(model, p2cfg["layer_fracs"]), out / "docs", cfg["docs"])
             print(f"{n} new passages")
 
         elif stage == "docs":
-            axis, controls = torch.load(p2 / "axis.pt"), torch.load(p2 / "controls.pt")
             mem = read_jsonl(p1 / "memtest.jsonl")
+            if not mem:                                               # before rq5.csv / rq6.csv are overwritten with nothing
+                raise SystemExit(f"docs: {p1 / 'memtest.jsonl'} is missing or empty; nothing written. "
+                                 "It is written by Phase 1's memorization test.")
+            axis, controls = torch.load(p2 / "axis.pt"), torch.load(p2 / "controls.pt")
             pl, layers = axis["primary_layer"], axis["layers"]
             rows, proj, rand = docs.doc_table(mem, out / "docs", locked.fixed_directions(axis, controls),
                                               controls["random"].numpy(), layers)
+            if not rows:
+                raise SystemExit(f"docs: no passage of memtest.jsonl has activations in {out / 'docs'}; nothing written. "
+                                 "Run doc_signals first.")
             labels = {r["event_id"]: r for r in read_jsonl(p1 / "labels.jsonl")}
             r5 = docs.rq5(mem, rows, proj, rand, layers, pl, cfg)
             r6 = docs.rq6(rows, labels, proj, layers, pl, cfg)

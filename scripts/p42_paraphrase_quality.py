@@ -7,12 +7,13 @@
 Run from the repo root after `python -m phase4.run paraphrase`. CPU, local files only:
 it calls neither OpenRouter nor the corpus API. Rerun `numbers` after a Phase 1 refresh.
 
-    numbers   usable replies, units per family, events with >= 4 units, defect counts,
-              and what a punctuation-tolerant match of segments to the span would keep
+    numbers   usable replies and the rule that dropped the others, the path each took
+              (exact / tolerant match of its segments to the span, difflib for plain
+              text), units per family, events with >= 4 units, defect counts
     replies   a fixed random sample of LLM replies in context, with the members
               interp will teacher-force at k = K // 2 and k = K
     mixtures  half-swapped members (k = K // 2, order 0) of families with K >= 4, by
-              path; --rescued: of the families the tolerant match would add
+              path; --rescued: only those the tolerant match admits (no code spans)
 """
 from __future__ import annotations
 
@@ -34,8 +35,8 @@ from phase4.common import select_events
 MIN_K = 4                                      # curves.min_levels - 1
 Segs = list[tuple[str, str]]
 CODE = re.compile(r"```|`[^`]+`|\b(const|require|import|def|function|npm|sudo|mkdir)\b|[;{}]|=>|\]\(http")
-FLAGS = ["over_3_words", "punct_only_unit", "no_real_change", "bracket_leak", "code_span", "empty_side",
-         "number_lost", "starts_mid_word"]
+PATHS = ["exact", "tolerant", "difflib"]       # interp.cover, interp.loose_cover, interp.align (plain text only)
+FLAGS = ["over_3_words", "code_span", "empty_side", "number_lost", "starts_mid_word"]
 
 
 @dataclass(frozen=True)
@@ -45,8 +46,8 @@ class Reply:
     text: str
     completion: str
     segs: Segs | None                          # as interp.segments returns them
-    path: str                                  # exact | difflib | unusable
-    reason: str                                # why unusable
+    path: str                                  # one of PATHS, or unusable
+    reason: str                                # the rule of interp.segments that made it unusable
 
     @property
     def event_id(self) -> str:
@@ -65,30 +66,46 @@ class Reply:
         return len(self.units)
 
 
-def bare(s: str) -> str:
-    """Letters and digits only: strings equal under this differ in punctuation or spacing alone."""
-    return re.sub(r"[\W_]+", "", s)
+def parse(reply: str) -> tuple[list[tuple[str, str]] | None, bool]:
+    """(the reply's [original, rewrite] pairs or None, whether interp.segments reads the
+    reply as structured: a JSON list of lists or dicts, pairs or not)."""
+    try:
+        js = json.loads(re.search(r"\[.*\]", reply, re.S).group(0))  # type: ignore[union-attr]
+    except (AttributeError, ValueError):
+        return None, False
+    if not (js and all(isinstance(p, (list, dict)) for p in js)):
+        return None, False
+    ok = all(isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) for x in p) for p in js)
+    return ([(p[0], p[1]) for p in js] if ok else None), True
 
 
 def parse_pairs(reply: str) -> list[tuple[str, str]] | None:
-    """The reply's [original, rewrite] pairs, or None if it is not a list of string pairs."""
-    try:
-        pairs = json.loads(re.search(r"\[.*\]", reply, re.S).group(0))  # type: ignore[union-attr]
-    except (AttributeError, ValueError):
-        return None
-    ok = pairs and all(isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) for x in p) for p in pairs)
-    return [(p[0], p[1]) for p in pairs] if ok else None
+    return parse(reply)[0]
 
 
 def classify(span: str, reply: str, ic: dict) -> tuple[Segs | None, str, str]:
-    """(segments, path, reason) exactly as interp.segments decides."""
-    pairs = parse_pairs(reply)
-    if (segs := interp.segments(span, reply, ic)) is not None:
-        return segs, "exact" if pairs and interp.cover(span, pairs) else "difflib", ""
-    if pairs is None:
-        return None, "unusable", "not a list of pairs"
-    raw = interp.cover(span, pairs) or interp.align(span, " ".join(n for _, n in pairs).strip(), ic["unit_words"])
-    return None, "unusable", "length ratio" if any(o != n for o, n in raw) else "nothing changed"
+    """(segments, path, reason). The segments are interp.segments' own; the path it took,
+    or the rule that dropped the reply, is found by going through its steps again, and
+    the two are checked against each other so that this cannot drift from interp."""
+    segs = interp.segments(span, reply, ic)
+    pairs, structured = parse(reply)
+    if pairs is not None:
+        raw, path = interp.cover(span, pairs), "exact"
+        if not raw:
+            raw, path = interp.loose_cover(span, pairs), "tolerant"
+        reason = "" if raw is not None else "no match to the span"
+    elif structured or "[[" in reply:
+        raw, path, reason = None, "", "not a list of pairs"        # dicts, or pairs cut short or malformed
+    else:
+        raw, path, reason = interp.align(span, reply.strip(), ic["unit_words"]), "difflib", ""
+    if raw is not None:
+        raw = [(o, o if interp.bare(o) == interp.bare(n) else n) for o, n in raw]
+        rewrite = "".join(n for _, n in raw)
+        reason = ("bracket leak" if "[[" in rewrite or "]]" in rewrite else
+                  "nothing changed" if not any(o != n for o, n in raw) else
+                  "" if 1 / ic["max_len_ratio"] <= len(rewrite) / len(span) <= ic["max_len_ratio"] else "length ratio")
+    assert segs == (None if reason else raw), f"this script and interp.segments disagree on {reply!r}"
+    return segs, "unusable" if reason else path, reason
 
 
 def load(paras: Path | None) -> tuple[dict, dict[str, dict], list[Reply]]:
@@ -111,9 +128,6 @@ def flags(r: Reply, ic: dict) -> dict[str, bool]:
     start = r.event["char_start"]
     return {
         "over_3_words": any(len(o.split()) > ic["unit_words"] for o, _ in r.units),
-        "punct_only_unit": any(bare(o) == bare(n) for o, n in r.units),
-        "no_real_change": all(bare(o) == bare(n) for o, n in r.units),
-        "bracket_leak": "[[" in rewrite or "]]" in rewrite,
         "code_span": bool(CODE.search(span)),
         "empty_side": any(not o.strip() or not n.strip() for o, n in r.units),
         "number_lost": bool(set(re.findall(r"\d+", span)) - set(re.findall(r"\d+", rewrite))),
@@ -124,7 +138,7 @@ def flags(r: Reply, ic: dict) -> dict[str, bool]:
 def cover_failure(span: str, pairs: list[tuple[str, str]]) -> str:
     """Why interp.cover rejected a reply whose pairs parsed."""
     orig, sp = " ".join(o for o, _ in pairs).split(), span.split()
-    o, s = bare("".join(orig)), bare("".join(sp))
+    o, s = interp.bare("".join(orig)), interp.bare("".join(sp))
     if o == s:
         return "same letters, punctuation dropped or split off"
     if orig[:len(sp)] == sp or o.startswith(s):
@@ -132,68 +146,6 @@ def cover_failure(span: str, pairs: list[tuple[str, str]]) -> str:
     if sp[:len(orig)] == orig or s.startswith(o):
         return "stops before the end of the span"
     return "words dropped or altered"
-
-
-# ---------------------------------------------------------------- the tolerant match
-
-def edges(s: str) -> tuple[str, str]:
-    """Characters before the first and after the last letter or digit of s."""
-    m = re.search(r"[^\W_].*[^\W_]|[^\W_]", s, re.S)
-    return (s[:m.start()], s[m.end():]) if m else (s, "")
-
-
-def tolerant_cover(span: str, pairs: list[tuple[str, str]]) -> Segs | None:
-    """interp.cover, but an original matches the span's words if their letters and digits do.
-    Originals are re-cut from the span; punctuation at the edge of a cut that the paraphraser
-    left out of its original is carried over to the rewrite, so a swap does not delete it."""
-    a, i, segs = interp.pieces(span), 0, []
-    for orig, new in pairs:
-        if not (target := bare(orig)):
-            if bare(new):
-                return None
-            continue                           # a segment of punctuation only stays with its neighbour
-        j, acc = i, ""
-        while j < len(a) and len(acc) < len(target):
-            acc += bare(a[j])
-            j += 1
-        if acc != target:
-            return None
-        while j < len(a) and not bare(a[j]):
-            j += 1
-        old = "".join(a[i:j])
-        lead, text = old[:len(old) - len(old.lstrip())], " ".join(new.split())
-        if text:
-            (sp, ss), (op, os_) = edges(old.strip()), edges(orig.strip())
-            if sp and not op and not text.startswith(sp):
-                text = sp + text
-            if ss and not os_ and not text.endswith(ss):
-                text += ss
-        segs.append((old, lead + text if text else ""))
-        i = j
-    return segs if i == len(a) else None
-
-
-def segments_tolerant(span: str, reply: str, ic: dict) -> tuple[Segs | None, str]:
-    """(segments, outcome) under the proposed rules: exact or tolerant match and no difflib
-    fallback for a structured reply; a segment whose rewrite differs only in punctuation or
-    spacing is unchanged; a rewrite carrying the prompt's brackets is rejected."""
-    if (pairs := parse_pairs(reply)) is None:
-        return None, "not a list of pairs"
-    if (segs := interp.cover(span, pairs)) is not None:
-        outcome = "exact"
-    elif (segs := tolerant_cover(span, pairs)) is not None:
-        outcome = "tolerant"
-    else:
-        return None, "no match to the span"
-    segs = [(o, o if bare(o) == bare(n) else n) for o, n in segs]
-    rewrite = "".join(n for _, n in segs)
-    if "[[" in rewrite or "]]" in rewrite:
-        return None, "bracket leak"
-    if not any(o != n for o, n in segs):
-        return None, "nothing changed"
-    if not 1 / ic["max_len_ratio"] <= len(rewrite) / len(span) <= ic["max_len_ratio"]:
-        return None, "length ratio"
-    return segs, outcome
 
 
 # ---------------------------------------------------------------- output
@@ -266,7 +218,7 @@ def cmd_numbers(args: argparse.Namespace) -> None:
     ok = [r for r in llm if r.segs]
     fl = {id(r): flags(r, ic) for r in ok}
     print(f"\n== defects among the {len(ok)} usable LLM replies (and among the {sum(r.K >= MIN_K for r in ok)} with K >= {MIN_K})")
-    for path in ["exact", "difflib"]:
+    for path in PATHS:
         print(f"   {path:16s} {share(sum(r.path == path for r in ok), len(ok)):>14s} "
               f"{share(sum(r.path == path for r in ok if r.K >= MIN_K), sum(r.K >= MIN_K for r in ok)):>14s}   "
               + str(dict(Counter(r.source.split("/")[-1] for r in ok if r.path == path))))
@@ -277,23 +229,17 @@ def cmd_numbers(args: argparse.Namespace) -> None:
     print(f"   events whose span is code or markup: {share(sum(bool(CODE.search(e['text'])) for e in events.values()), n)}")
     why = Counter((cover_failure(r.event["text"], pairs), "usable" if r.segs else "unusable")
                   for r in llm if (pairs := parse_pairs(r.text)) and not interp.cover(r.event["text"], pairs))
-    print("   why the paraphraser's segmentation was not used:")
+    print("   replies whose originals are not the span's words exactly (usable: the tolerant match took them):")
     for (reason, use), c in sorted(why.items(), key=lambda kv: -kv[1]):
         print(f"      {c:3d} {use:8s} {reason}")
 
-    strict = [r for r in ok if r.path == "exact" and not (fl[id(r)]["bracket_leak"] or fl[id(r)]["code_span"])]
-    real_k = lambda r: sum(bare(o) != bare(u) for o, u in r.units)
-    print(f"\n== if only exact segmentations are used (no code spans or bracket leaks, punctuation-only units not counted)")
-    print(f"   events with an LLM family of K >= {MIN_K}: {share(n_events([r for r in strict if real_k(r) >= MIN_K]), n)}; "
-          f"with human: {share(n_events([r for r in strict if real_k(r) >= MIN_K] + [r for r in q if r.human]), n)}")
-
-    tol = [(r, *segments_tolerant(r.event["text"], r.text, ic)) for r in llm]
-    k_of = lambda s: sum(o != u for o, u in s) if s else 0
-    keep_t = [(r, s) for r, s, _ in tol if k_of(s) >= MIN_K and not CODE.search(r.event["text"])]
-    print(f"\n== with the tolerant match and no difflib fallback: {dict(Counter(o for _, _, o in tol))}")
-    print(f"   usable {share(sum(s is not None for _, s, _ in tol), len(tol))}; families with K >= {MIN_K}, no code spans: {len(keep_t)}")
-    print(f"   events with an LLM family of K >= {MIN_K}: {share(len({r.event_id for r, _ in keep_t}), n)}; "
-          f"with human: {share(len({r.event_id for r, _ in keep_t} | {r.event_id for r in q if r.human}), n)}")
+    code = lambda r: bool(CODE.search(r.event["text"]))
+    for label, pick in [("exact or tolerant match", [r for r in ok if not code(r)]),
+                        ("exact match only", [r for r in ok if r.path == "exact" and not code(r)])]:
+        fam = [r for r in pick if r.K >= MIN_K]
+        print(f"\n== {label}, without code spans: {len(pick)} usable replies, {len(fam)} families with K >= {MIN_K}")
+        print(f"   events with an LLM family of K >= {MIN_K}: {share(n_events(fam), n)}; "
+              f"with human: {share(n_events(fam + [r for r in q if r.human]), n)}")
 
 
 def cmd_replies(args: argparse.Namespace) -> None:
@@ -319,12 +265,9 @@ def cmd_mixtures(args: argparse.Namespace) -> None:
     llm = sorted((r for r in replies if not r.human), key=lambda r: (r.event_id, r.source))
     pools: dict[str, list[Reply]] = {}
     if args.rescued:
-        pools["rescued by the tolerant match"] = [
-            Reply(r.event, r.source, r.text, r.completion, s, o, "") for r in llm
-            for s, o in [segments_tolerant(r.event["text"], r.text, ic)]
-            if o == "tolerant" and not CODE.search(r.event["text"])]
+        pools["tolerant match, no code spans"] = [r for r in llm if r.path == "tolerant" and not CODE.search(r.event["text"])]
     else:
-        pools = {p: [r for r in llm if r.path == p] for p in ["exact", "difflib"]}
+        pools = {p: [r for r in llm if r.path == p] for p in PATHS}
     rng, i = random.Random(args.seed), 0
     for name, pool in pools.items():
         pool = [r for r in pool if r.K >= MIN_K]
@@ -344,7 +287,7 @@ def main() -> None:
     ap.add_argument("--paras", type=Path, help="a paraphrases.jsonl other than the one in phase4's out_dir")
     ap.add_argument("--n", type=int, help="replies: sample size (20); mixtures: members per path (10)")
     ap.add_argument("--seed", type=int, help="default: 0 for replies, 1 for mixtures")
-    ap.add_argument("--rescued", action="store_true", help="mixtures: families the tolerant match would add")
+    ap.add_argument("--rescued", action="store_true", help="mixtures: only families from the tolerant match")
     args = ap.parse_args()
     defaults = {"numbers": (0, 0), "replies": (20, 0), "mixtures": (10, 1)}[args.command]
     args.n, args.seed = args.n or defaults[0], defaults[1] if args.seed is None else args.seed

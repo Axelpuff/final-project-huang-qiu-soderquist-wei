@@ -422,7 +422,7 @@ def test_cli_axis_stages(model, tok, tmp_path, monkeypatch):
     monkeypatch.setattr(acts, "load_model", lambda name, device=None: (model, tok))
     cfg = yaml.safe_load((ROOT / "phase2" / "config.yaml").read_text())
     cfg["out_dir"] = str(tmp_path)
-    cfg["axis"].update(max_new_tokens=4, min_kept=1, steer_prompts=2, betas=[-0.5, 0])
+    cfg["axis"].update(max_new_tokens=4, min_kept=1, steer_prompts=2, betas=[-0.5, 0], primary_layer=None)   # the config pins the 32B layer
     (tmp_path / "cfg.yaml").write_text(yaml.safe_dump(cfg))
     run.main(["axis_generate", "axis_judge", "axis_acts", "axis", "axis_steer", "--config", str(tmp_path / "cfg.yaml")])
     res = torch.load(tmp_path / "axis.pt")
@@ -460,6 +460,8 @@ def test_cli_stages_on_smoke_tables(model, tok, tmp_path, monkeypatch):
     assert tok.decode(sig["ids"]) == g["completion"] and sig["offsets"][-1, 1] == len(g["completion"])
     base = dict(np.load(next((out / "token_signals_base").glob("*.npz"))))
     assert "acts" not in base and len(base["logprob"]) == len(base["ids"])
+    for f in (out / "token_signals_base").glob("*.npz"):                           # same tokens as the chat file: joined by index
+        assert np.load(f)["ids"].tolist() == np.load(out / "token_signals" / f.name)["ids"].tolist()
     stamp = files[0].stat().st_mtime_ns
     go("token_signals", "--arm", "olmo_post")                                      # resumable: nothing rewritten
     assert files[0].stat().st_mtime_ns == stamp

@@ -6,7 +6,19 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 src=data/trackb dst=phase1/snapshot
 mkdir -p "$dst"
-n=$(python3 -c "import json; print(json.load(open('$src/report.json'))['matched_generations'])")
+# The loop rewrites events, labels and the report one after the other; refuse to copy a mix.
+n=$(python3 - "$src" <<'PY'
+import json, sys
+src = sys.argv[1]
+rows = lambda f: [json.loads(l) for l in open(f"{src}/{f}") if l.strip().endswith("}")]
+n = json.load(open(f"{src}/report.json"))["matched_generations"]
+spans, events = rows("spans.jsonl")[:n], rows("events.jsonl")
+ok = ({e["gen_id"] for e in events} <= {r["gen_id"] for r in spans}
+      and all("status" in s for r in spans for s in r["spans"])
+      and sum(s["status"] == "event" for r in spans for s in r["spans"]) == len(events))
+sys.exit("tables are mid-update (events, spans and report disagree); run again in a few minutes") if not ok else print(n)
+PY
+)
 cp "$src"/{prompts,gens_olmo_post,gens_olmo_base,events,negatives,labels}.jsonl "$src/report.json" "$dst/"
 [ -f "$src/memtest.jsonl" ] && cp "$src/memtest.jsonl" "$dst/"
 # spans.jsonl grows one row per generation between table rewrites; keep the rows the tables cover

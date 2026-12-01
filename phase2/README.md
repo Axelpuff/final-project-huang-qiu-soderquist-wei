@@ -1,9 +1,9 @@
 # Phase 2 (Instruments): instructions
 
 How to carry out §5.2 of `experiment-plan-regurgitation-persona.md` by the deadline
-(all phases due end of Wednesday 2026-12-02). Sections 1–6 are the plan; section 7 describes the code that implements it. **The code
-has only been run on tiny random models in its tests, plus a short pre-flight on the 32B;
-no instrument has been built yet.** Sizes and timings are estimates.
+(all phases due end of Wednesday 2026-12-02). Sections 1–6 are the plan; section 7 describes the code that implements it. **All four
+instruments have been built once on the 32B, as dry runs on the unfrozen snapshot of Mon 30 Nov
+(`I1_RESULTS.md` to `I4_RESULTS.md`); everything except I1 is repeated on the frozen tables.**
 
 Phase 2 builds four instruments on the model's residual stream:
 
@@ -207,7 +207,7 @@ tokens as non-reproduced.
 ## 7. Code
 
 The code for the plan above is in this directory. It passes its tests with a tiny
-random model (`tests/test_phase2.py`); **nothing has been run on the 32B model.**
+random model (`tests/test_phase2.py`) and every stage has run on the 32B (`I*_RESULTS.md`).
 
 | Module | Contents |
 |---|---|
@@ -220,17 +220,19 @@ random model (`tests/test_phase2.py`); **nothing has been run on the 32B model.*
 
 ```bash
 P="python -m phase2.run"                      # --config phase2/config.yaml by default
-# GPU, Sunday night: I1 (the judge needs OPENROUTER_API_KEY), then signals for every generation
+# GPU, Sunday night: I1 (the judge needs OPENROUTER_API_KEY), then signals for the matched generations and `token_signals.also_types`
 $P axis_generate axis_judge axis_acts axis axis_steer
 $P token_signals                              # M_post, then M_base (--arm olmo_post|olmo_base for one)
-$P base_logprob                               # optional: M_post's generations scored by M_base
+$P base_logprob                               # optional: M_post's generations scored by M_base. Files written
+                                              # before Mon 30 Nov 23:30 used a different tokenization: delete
+                                              # data/phase2/token_signals_base/ and run it again
 # CPU, whenever Phase 1 tables have been refreshed
 $P check controls mem_probe source_vectors
 ```
 
 Every stage skips what is already on disk; run the same command again after a stop.
-Stages given together share the loaded model. To freeze I1, set `axis.primary_layer`
-and re-run `axis axis_steer`.
+Stages given together share the loaded model. I1 is frozen: `axis.primary_layer` is 38 in the config,
+which is what `axis` chose; nothing needs re-running unless `axis_acts` is.
 
 Conventions, which differ from section 3 or 5 in places:
 
@@ -260,4 +262,7 @@ Conventions, which differ from section 3 or 5 in places:
   `axis/` (`responses.jsonl`, `scores.jsonl`, `acts/`, `steer.jsonl`,
   `steer_scores.jsonl`). `.pt` files hold `(L, d)` arrays in the order of their
   `layers` entry. `controls.pt["register"]` is `None` until both registers have at
-  least 5 matched prompts.
+  least 5 prompts with token signals. With `register.allow_unmatched: true` (the
+  setting now) these may be unmatched generations, whose tokens may include undetected
+  reproduction; that is currently the whole conversational class, so run
+  `token_signals` again (it adds the 150 `also_types` generations) before `controls`.

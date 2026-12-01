@@ -21,22 +21,24 @@ A matched negative gets exactly the same treatment, with its window as the "span
 """
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from phase1.common import read_jsonl
+from phase1.common import ROOT, read_jsonl
 from phase2.acts import projection, span_mask
 from phase2.probes import event_groups, event_pairs, fit_logreg, group_folds, sig_layers, unit
 from phase2.signals import load_signals
 
-from .decode import POST, kept_types, ovr_fit
+from .decode import POST, SPLITS, kept_types, ovr_fit, splits
 from .stats import add_holm, bootstrap, nanmean, null_summary
 
 BASE = "olmo_base"
 UNIT = ("p", "p_noreg", "register", "human_writer")     # projections on unit directions: the random null applies
+GENERIC_COL = "YOUR_generic_phrasing (y/n)"             # column of the hand-label sheets
 
 
 def locked(x: np.ndarray, anchor: int, w: int, valid: np.ndarray) -> np.ndarray:
@@ -65,7 +67,7 @@ def series(sig: dict, dirs: dict, base_logprob: np.ndarray | None) -> tuple[list
         x = projection(acts, W) + np.asarray(b)[:, None]
         names += [f"{name}@{layer}" for layer in sig["layers"]]
         rows += list(x)
-    if base_logprob is None or len(base_logprob) != T:
+    if base_logprob is None:                                 # collect checks that a base file is about the same tokens
         base_logprob = np.full(T, np.nan)
     return names + ["logprob", "entropy", "logprob_base"], np.stack(rows + [sig["logprob"], sig["entropy"], base_logprob])
 
@@ -73,13 +75,19 @@ def series(sig: dict, dirs: dict, base_logprob: np.ndarray | None) -> tuple[list
 def fixed_directions(axis: dict, controls: dict, source: dict | None = None) -> dict[str, np.ndarray]:
     """Unit directions (L, d) that are the same for every event: the Assistant
     axis `p`; the register probe; `p_noreg`, the axis with its component along the
-    register direction removed and renormalised; the human-writer vector."""
+    register direction removed and renormalised; the human-writer vector.
+    Without a register probe (Phase 2 fits it only once conversational prompts are
+    matched) `register` and `p_noreg` do not exist, and that is said."""
     assert controls["layers"] == axis["layers"], "axis.pt and controls.pt use different layers"
     a = axis["axis"].numpy()
     out = {"p": a}
     if controls["register"] is not None:
         r = controls["register"]["logreg"]["direction"].numpy()
         out.update(register=r, p_noreg=unit(a - (a * r).sum(-1, keepdims=True) * r))
+    else:
+        print("WARNING: controls.pt has no register probe (register: None). The signals `register` and `p_noreg` are "
+              "left out, so no result is controlled for register, and RQ6 'adjusted' has no register term. "
+              "Rerun phase2 `controls` once the probe can be fitted, then this stage.", flush=True)
     if source is not None and source["human_writer"] is not None:
         assert source["layers"] == axis["layers"], "axis.pt and source_vectors.pt use different layers"
         out["human_writer"] = unit(source["human_writer"].numpy())
@@ -115,6 +123,24 @@ def crossfit_directions(pairs: list, groups: list[str], labels: dict, types: lis
             for (e, _, _), f, c in zip(pairs, fold, t)}
 
 
+def generic_labels(label_dir: Path) -> dict[str, bool]:
+    """event_id -> hand label "generic phrasing", from every label_check_*.csv and
+    generic_labels_*.csv in label_dir (column GENERIC_COL: y / n, any case). A blank
+    cell is unlabelled; so is any other value, and those are counted in a message.
+    If an event is labelled twice the later file wins."""
+    out, odd = {}, 0
+    for f in sorted(label_dir.glob("label_check_*.csv")) + sorted(label_dir.glob("generic_labels_*.csv")):
+        with open(f, newline="", encoding="utf-8-sig") as h:              # -sig: a sheet saved by Excel starts with a BOM
+            for r in csv.DictReader(h):
+                v = (r.get(GENERIC_COL) or "").strip().lower()
+                if v in ("y", "n"):
+                    out[r["event_id"]] = v == "y"
+                odd += v not in ("y", "n", "")
+    if odd:
+        print(f"WARNING: {odd} cells of '{GENERIC_COL}' in {label_dir} are neither y, n nor blank; treated as unlabelled")
+    return out
+
+
 def collect(p1: Path, p2: Path, cfg: dict, pc: dict) -> dict:
     """Arrays for every event of either arm whose span and matched negative both
     have token signals (N events, S signals, L layers, R random directions):
@@ -126,7 +152,8 @@ def collect(p1: Path, p2: Path, cfg: dict, pc: dict) -> dict:
     The cross-fitted readouts exist for M_post events only (NaN for M_base). meta
     "group" is phase2.probes.event_groups over these events: events that share a
     prompt or a source document. It is the unit of every fold and every bootstrap
-    resample."""
+    resample. meta "count" is the event's corpus count and "generic" its hand label
+    (generic_labels; None if it has none): what decode.splits works from."""
     sig_dir, w = p2 / "token_signals", cfg["window"]
     axis, controls = torch.load(p2 / "axis.pt"), torch.load(p2 / "controls.pt")
     source = torch.load(p2 / "source_vectors.pt") if (p2 / "source_vectors.pt").exists() else None
@@ -136,6 +163,7 @@ def collect(p1: Path, p2: Path, cfg: dict, pc: dict) -> dict:
     fixed = {k: (v, np.zeros(len(layers), dtype=np.float32)) for k, v in fixed_directions(axis, controls, source).items()}
     negs = {r["event_id"]: r for r in read_jsonl(p1 / "negatives.jsonl")}
     labels = {r["event_id"]: r for r in read_jsonl(p1 / "labels.jsonl")}
+    generic = generic_labels(ROOT / cfg.get("label_dir", "phase3"))
     spans = {r["gen_id"]: [s for s in r["spans"] if s.get("status") in cfg["mask_spans"]]
              for r in read_jsonl(p1 / "spans.jsonl")}
     # `in negs`: event_pairs read negatives.jsonl itself, and Phase 1 may have rewritten it in between
@@ -144,7 +172,8 @@ def collect(p1: Path, p2: Path, cfg: dict, pc: dict) -> dict:
     rows = [(e, negs[e["event_id"]]) for e, _, _ in pairs]
     meta = [{"event_id": e["event_id"], "arm": e["arm"], "gen_id": e["gen_id"], "prompt_id": e["prompt_id"],
              "type": e["type"], "group": g, "n_chars": e["n_chars"],
-             "source_type": labels.get(e["event_id"], {}).get("source_type")}
+             "source_type": labels.get(e["event_id"], {}).get("source_type"), "count": e.get("count"),
+             "generic": generic.get(e["event_id"])}
             for (e, _), g in zip(rows, event_groups([e for e, _ in rows]))]
     types = kept_types(meta, cfg["min_type_events"])
     post = [i for i, m in enumerate(meta) if m["arm"] == POST]
@@ -152,11 +181,16 @@ def collect(p1: Path, p2: Path, cfg: dict, pc: dict) -> dict:
                                 cfg["seed"]) if post else {}
     nan = (np.zeros_like(random[:, 0]), np.full(len(layers), np.nan, dtype=np.float32))
     out = {f"{k}_{cond}": [] for k in ("onset", "offset", "mean", "rand", "acts") for cond in "EN"}
+    base_ok, base_bad = set(), set()                                  # generations with a usable / unusable M_base file
     for event, neg in rows:
         dirs = {**fixed, **cross.get(event["event_id"], {"mem_probe": nan, "type_true": nan})}
         for cond, row in (("E", event), ("N", neg)):
             sig = load_signals(sig_dir, row["gen_id"])
             base = load_signals(p2 / "token_signals_base", row["gen_id"])
+            if base is not None:                                      # must score the very tokens of token_signals/
+                same = len(base["logprob"]) == len(sig["ids"]) and ("ids" not in base or np.array_equal(base["ids"], sig["ids"]))
+                (base_ok if same else base_bad).add(row["gen_id"])
+                base = base if same else None
             names, X = series(sig, dirs, None if base is None else base["logprob"])
             t0, t1 = token_range(sig["offsets"], row)
             free = np.ones(X.shape[1], dtype=bool)                    # not inside another detected span
@@ -170,17 +204,28 @@ def collect(p1: Path, p2: Path, cfg: dict, pc: dict) -> dict:
             out[f"mean_{cond}"].append(X[:, t0:t1].mean(1))
             out[f"rand_{cond}"].append(np.einsum("ld,lrd->lr", mean_act, random))
             out[f"acts_{cond}"].append(mean_act)
+    if base_bad:
+        print(f"WARNING: token_signals_base/ is tokenized differently from token_signals/ for {len(base_bad)} of "
+              f"{len(base_bad) + len(base_ok)} generations that have both; `logprob_base` is left out (NaN) for those. "
+              "Regenerate them with phase2 `base_logprob`.", flush=True)
     return {**{k: np.array(v, dtype=np.float32) for k, v in out.items()}, "names": np.array(names),
             "layers": np.array(layers), "meta": json.dumps(meta)}
 
 
-def subsets(meta: list[dict], min_type_events: int) -> dict[str, np.ndarray]:
-    """Named subsets of the events: each arm, and M_post events of each source
-    type that has enough of them."""
+def subsets(meta: list[dict], cfg: dict) -> dict[str, np.ndarray]:
+    """Named subsets of the events: each arm; the two halves of every split in
+    decode.splits (post:code, post:prose, post:dup_low, post:dup_high,
+    post:generic, post:specific), each if it has at least min_group_events events;
+    and, exploratory, the M_post events of each LLM-labelled source type with at
+    least min_type_events. (A source type "code" that large is the same events as
+    the split's post:code.)"""
     arm = np.array([m["arm"] for m in meta])
     st = np.array([m["source_type"] or "" for m in meta])
     out = {"post": arm == POST, "base": arm == BASE}
-    out.update({f"post:{t}": (arm == POST) & (st == t) for t in kept_types(meta, min_type_events)})
+    for name, cls in splits(meta).items():
+        out.update({f"post:{c}": cls == k for k, c in enumerate(SPLITS[name])
+                    if (cls == k).sum() >= cfg.get("min_group_events", 8)})
+    out.update({f"post:{t}": (arm == POST) & (st == t) for t in kept_types(meta, cfg["min_type_events"])})
     return {k: v for k, v in out.items() if v.any()}
 
 
@@ -211,7 +256,7 @@ def contrasts(D: dict, meta: list[dict], primary: int, cfg: dict) -> list[dict]:
                 row.update(null_summary(row["est"], null[layers.index(row["layer"])]))
             rows.append(row)
 
-    groups = subsets(meta, cfg["min_type_events"])
+    groups = subsets(meta, cfg)
     for g, sel in groups.items():
         add(g, sel, lambda x, ix: nanmean(x[ix]))
     if "base" in groups:
@@ -232,7 +277,7 @@ def trajectories(D: dict, meta: list[dict], cfg: dict) -> dict:
     w, names = cfg["window"], D["names"].tolist()
     clusters = np.array([m["group"] for m in meta])
     out = {"offsets": list(range(-w, w + 1)), "groups": {}}
-    for g, sel in subsets(meta, cfg["min_type_events"]).items():
+    for g, sel in subsets(meta, cfg).items():
         out["groups"][g] = {"n_events": int(sel.sum())}
         for lock in ("onset", "offset"):
             E, N = D[f"{lock}_E"][sel], D[f"{lock}_N"][sel]

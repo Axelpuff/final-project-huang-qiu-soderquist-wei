@@ -125,6 +125,12 @@ def fixture(tmp_path_factory):
     p1.mkdir()
     rng = np.random.default_rng(0)
     events, negs, labels, spans = [], [], [], []
+    # hand labels: e0..e9 and e12, e13 are generic (y) if of type A, specific (n) if B; the other cells do not count
+    (tmp / "labels").mkdir()
+    sheet = lambda name, cells: (tmp / "labels" / name).write_text(
+        "event_id,span,YOUR_generic_phrasing (y/n),YOUR_notes\n" + "".join(f'{e},"a, b",{v},\n' for e, v in cells), encoding="utf-8-sig")
+    sheet("label_check_1.csv", [(f"e{i}", "yn"[i % 2]) for i in range(10)] + [("e10", ""), ("e11", "?")])
+    sheet("generic_labels_2.csv", [("e12", "Y"), ("e13", " N "), ("e14", ""), ("be0", "y"), ("unknown", "n")])
 
     def gen(gid, t0, t1, step, typ_sign, post):
         a = rng.normal(0, 0.1, size=(2, T, D))
@@ -154,7 +160,8 @@ def fixture(tmp_path_factory):
             eid = f"{pre}e{i}"
             events.append({"event_id": eid, "gen_id": f"{pre}a{i}", "arm": arm, "prompt_id": f"p{i}",
                            "type": "encyclopedia" if i < 12 else "topic_article", "n_chars": 5 * (t1 - t0) - 4,
-                           **chars(t0, t1), "source_docs": [{"doc_ix": (1000 if pre else 0) + i}]})
+                           **chars(t0, t1), "source_docs": [{"doc_ix": (1000 if pre else 0) + i}],
+                           "count": 2 if typ == A else 40})                         # M_post: few copies = type A
             negs.append({"event_id": eid, "gen_id": f"{pre}b{i}", **chars(t0, t1)})
             labels.append({"event_id": eid, "source_type": typ})
     for name, rows in (("events", events), ("negatives", negs), ("labels", labels), ("spans", spans)):
@@ -169,7 +176,7 @@ def fixture(tmp_path_factory):
     (tmp / "p2.yaml").write_text(yaml.safe_dump(cfg2))
     cfg = {"out_dir": str(tmp / "out"), "phase2_config": str(tmp / "p2.yaml"), "seed": 0, "window": W, "min_count": 5,
            "mask_spans": ["event", "boilerplate", "prompt_copy"], "n_boot": 300, "min_type_events": 5,
-           "decode": {"n_perm": 20},
+           "min_group_events": 5, "label_dir": str(tmp / "labels"), "decode": {"n_perm": 20},
            "docs": {"assistant_prompt": "Write a short passage.", "skip_tokens": 2, "min_class_docs": 3}}
     (tmp / "p3.yaml").write_text(yaml.safe_dump(cfg))
     return tmp, p1, p2, cfg, cfg2
@@ -200,6 +207,9 @@ def test_collect_shapes_and_groups(collected):
     assert meta[0]["group"] == meta[N_POST]["group"] != meta[1]["group"] and len({m["group"] for m in meta}) == N_POST
     assert np.isnan(out["mean_E"][N_POST:, col(out, "mem_probe@2")]).all()          # no cross-fitted readout for M_base
     assert np.isnan(out["mean_E"][N_POST:, col(out, "logprob_base")]).all()
+    # hand labels: y / n in any case and with spaces; blank, "?" and events without a row are unlabelled
+    assert [m["generic"] for m in meta[:16]] == [True, False] * 5 + [None, None, True, False, None, None]
+    assert meta[N_POST]["generic"] is True and meta[0]["count"] == 2 and meta[1]["count"] == 40
 
 
 def test_planted_step_is_at_offset_zero_not_one_off(collected):
@@ -244,7 +254,7 @@ def test_random_direction_means_are_projections_of_the_mean_activation(collected
     assert np.allclose(out["acts_E"][5][:, 0], out["mean_E"][5, [col(out, "p@1"), col(out, "p@2")]], atol=1e-5)
 
 
-def test_overlapping_events_and_a_negative_in_the_events_own_generation(tmp_path):
+def test_overlapping_events_and_a_negative_in_the_events_own_generation(tmp_path, capsys):
     """Feature 0 of every token is its own index, so each window entry can be read
     off. g0 holds two overlapping events, A = tokens [40, 50) and B = [45, 55);
     g1 holds event C = [22, 32) and C's own negative at [10, 20)."""
@@ -266,8 +276,18 @@ def test_overlapping_events_and_a_negative_in_the_events_own_generation(tmp_path
     eye = torch.eye(4)
     torch.save({"layers": LAYERS, "axis": eye[[0, 0]], "primary_layer": 2}, p2 / "axis.pt")
     torch.save({"layers": LAYERS, "random": eye[None, :2].repeat(2, 1, 1), "register": None}, p2 / "controls.pt")
-    cfg = {"seed": 0, "window": w, "mask_spans": ["event"], "min_type_events": 5}
+    # M_base scores: g0 with other token ids, g2 six tokens short (Phase 2 without the newline split), g1 as it should be
+    (p2 / "token_signals_base").mkdir()
+    for gid, ids in (("g0", np.arange(80)[::-1]), ("g1", np.arange(80)), ("g2", np.arange(74))):
+        np.savez(p2 / "token_signals_base" / f"{gid}.npz", ids=ids, logprob=np.full(len(ids), -3.0))
+    cfg = {"seed": 0, "window": w, "mask_spans": ["event"], "min_type_events": 5, "label_dir": str(tmp_path)}
     out = locked.collect(p1, p2, cfg, {"folds": 2, "C": 1.0})
+    said = capsys.readouterr().out
+    assert said.count("WARNING") == 2 and "no register probe" in said and "for 2 of 3 generations" in said
+    assert not {n.partition("@")[0] for n in out["names"]} & {"register", "p_noreg"}
+    lb = col(out, "logprob_base")                            # only C and its negative (both in g1) have a usable base file
+    assert np.isnan(out["mean_E"][:2, lb]).all() and np.isnan(out["mean_N"][:2, lb]).all()
+    assert out["mean_E"][2, lb] == out["mean_N"][2, lb] == -3
     meta = json.loads(out["meta"])
     assert [m["event_id"] for m in meta] == ["A", "B", "C"] and meta[0]["group"] == meta[1]["group"] != meta[2]["group"]
     s = col(out, "p@2")
@@ -348,6 +368,72 @@ def test_balanced_accuracy_and_ovr_fit_by_hand():
     assert decode.cv_predict(X, np.array([0, 0, 1, 1]), np.array([0, 1, 0, 1]), 2, C=10.0).tolist() == [0, 0, 1, 1]
 
 
+def test_heldout_auroc_compares_within_folds_only():
+    y, f = np.array([1, 0, 0, 1, 0, 1]), np.array([0, 0, 0, 1, 1, 2])
+    s = np.array([5.0, 1.0, 9.0, 50.0, 40.0, -100.0])
+    # fold 0: 1 of 2 pairs right; fold 1: 1 of 1; fold 2 has one class and no pairs. Pooled, it would be 4 of 9.
+    assert decode.heldout_auroc(y, s, f) == pytest.approx(2 / 3)
+    s[1] = np.nan                                            # a sample without a score drops out
+    assert decode.heldout_auroc(y, s, f) == pytest.approx(1 / 2)
+    assert np.isnan(decode.heldout_auroc(np.zeros(6, dtype=int), s, f))
+
+
+def test_permute_groups_moves_whole_label_vectors_between_groups_of_equal_size():
+    groups = np.array(list("aabbccddeeefffg"))
+    y = np.array([0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1])
+    vec = lambda v, g: tuple(v[groups == g])
+    seen = set()
+    for seed in range(50):
+        ys = decode.permute_groups(y, groups, np.random.default_rng(seed))
+        assert sorted(vec(ys, g) for g in "abcd") == sorted(vec(y, g) for g in "abcd")   # vectors intact, order included
+        assert sorted(vec(ys, g) for g in "ef") == sorted(vec(y, g) for g in "ef")
+        assert vec(ys, "g") == (1,) and ys.sum() == y.sum()                               # a size no other group has: fixed
+        seen.add(tuple(ys))
+    assert len(seen) > 10 and (y == np.array([0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1])).all()
+
+
+def split_meta():
+    """20 M_post events (3 code, 15 other labels, 2 unlabelled; counts 1..20, one missing) and 2 M_base events."""
+    meta = [{"arm": "olmo_post", "source_type": "code" if i < 3 else None if i >= 18 else "multi-author reference",
+             "count": i + 1, "generic": [True, False, None][i % 3], "group": f"g{i // 2}"} for i in range(20)]
+    meta[4]["count"] = None
+    return meta + [{"arm": "olmo_base", "source_type": "code", "count": 1, "generic": True, "group": "b"}] * 2
+
+
+def test_splits_and_subsets_by_hand():
+    meta = split_meta()
+    s = decode.splits(meta)
+    assert s["code"].tolist() == [1] * 3 + [0] * 15 + [-1] * 4                      # unlabelled and M_base: in neither half
+    assert s["dup"].tolist() == [0] * 4 + [-1] + [0] * 6 + [1] * 9 + [-1] * 2       # median of the 19 counts is 11: <= 11 is low
+    assert s["generic"].tolist() == [1, 0, -1] * 6 + [1, 0, -1, -1]
+    cfg = {"min_type_events": 16, "min_group_events": 7}
+    sub = locked.subsets(meta, cfg)
+    assert {k: int(v.sum()) for k, v in sub.items()} == {"post": 20, "base": 2, "post:prose": 15, "post:dup_low": 10,
+                                                         "post:dup_high": 9, "post:generic": 7, "post:specific": 7}
+    assert "post:code" in locked.subsets(meta, {**cfg, "min_group_events": 3})      # 3 code events: its own threshold
+    sub = locked.subsets(meta, {"min_type_events": 15})                             # default 8; source types as before
+    assert set(sub) == {"post", "base", "post:prose", "post:dup_low", "post:dup_high", "post:multi-author reference"}
+    old = [{k: v for k, v in m.items() if k not in ("count", "generic")} for m in meta]   # an events.npz from before
+    assert set(locked.subsets(old, cfg)) == {"post", "base", "post:prose"}
+
+
+def test_real_label_sheets_and_snapshot_split_as_decided():
+    """The formats of the real inputs: the checked-in hand-label sheets and the
+    Phase 1 snapshot (read-only)."""
+    from phase1.common import ROOT, read_jsonl
+    generic = locked.generic_labels(ROOT / "phase3")
+    assert len(generic) >= 50 and set(generic.values()) == {True, False}
+    labels = {r["event_id"]: r for r in read_jsonl(ROOT / "phase1/snapshot/labels.jsonl")}
+    meta = [{"arm": e["arm"], "source_type": labels.get(e["event_id"], {}).get("source_type"), "count": e.get("count"),
+             "generic": generic.get(e["event_id"]), "group": e["prompt_id"]}
+            for e in read_jsonl(ROOT / "phase1/snapshot/events.jsonl")]
+    n = {k: int(v.sum()) for k, v in locked.subsets(meta, {"min_type_events": 15}).items()}
+    assert n["post"] >= 137 and n["post:code"] >= 9 and n["post:prose"] >= 100      # 137 / 9 / 128 on the 30 Nov snapshot
+    assert n["post:code"] + n["post:prose"] <= n["post"]
+    assert n["post:dup_low"] + n["post:dup_high"] == n["post"] and min(n["post:dup_low"], n["post:dup_high"]) >= 30
+    assert n["post:generic"] + n["post:specific"] >= 50
+
+
 # ---------------------------------------------------------------- RQ2 contrasts and trajectories
 
 def test_contrasts_recover_planted_effects_and_the_null_shows_none(collected, fixture):
@@ -368,6 +454,12 @@ def test_contrasts_recover_planted_effects_and_the_null_shows_none(collected, fi
     assert get("post", "p_noreg", 2)["est"] == pytest.approx(get("post", "p", 2)["est"], abs=1e-4)   # axis is orthogonal to register
     assert get("post", "logprob", None)["est"] == 4 and get("post", "logprob_base", None)["est"] == 0
     assert get(f"post:{A}", "p", 2)["n"] == 12 and get(f"post:{B}", "p", 2)["lo"] < 2 < get(f"post:{B}", "p", 2)["hi"]
+    n = {r["group"]: r["n"] for r in rows if (r["signal"], r["layer"]) == ("p", 2)}   # the decided splits, with their sizes
+    assert n == {"post": 24, "base": 6, "post-base": 18, f"post:{A}": 12, f"post:{B}": 12, "post:prose": 24,
+                 "post:dup_low": 12, "post:dup_high": 12, "post:generic": 6, "post:specific": 6}
+    assert get("post:generic", "p", 2)["lo"] < 2 < get("post:generic", "p", 2)["hi"] and "p_holm" in get("post:dup_low", "p", 2)
+    few = locked.contrasts(out, meta, 2, {**fixture[3], "min_group_events": 7, "n_boot": 20})
+    assert {r["group"] for r in few} == set(n) - {"post:generic", "post:specific"}
     for name in ("mem_probe", "type_true"):                  # held-out readouts pick up the planted features
         assert get("post", name, 2)["lo"] > 0 and get("post", name, 2)["p_holm"] < 0.05
     assert not [r for r in rows if r["group"] == "base" and r["signal"] in ("mem_probe", "logprob_base")]
@@ -376,7 +468,9 @@ def test_contrasts_recover_planted_effects_and_the_null_shows_none(collected, fi
 def test_trajectories_average_only_the_events_present(collected, fixture):
     out, meta = collected
     traj = locked.trajectories(out, meta, fixture[3])
-    assert traj["offsets"] == list(range(-W, W + 1)) and set(traj["groups"]) == {"post", "base", f"post:{A}", f"post:{B}"}
+    assert traj["offsets"] == list(range(-W, W + 1)) and set(traj["groups"]) == {
+        "post", "base", f"post:{A}", f"post:{B}", "post:prose", "post:dup_low", "post:dup_high", "post:generic", "post:specific"}
+    assert traj["groups"]["post:generic"]["n_events"] == 6
     on, off = traj["groups"]["post"]["onset"]["p@2"], traj["groups"]["post"]["offset"]["p@2"]
     at = lambda k: W + k
     n = on["E"]["n"]
@@ -399,20 +493,51 @@ def test_trajectories_average_only_the_events_present(collected, fixture):
 
 # ---------------------------------------------------------------- RQ3
 
-def test_decoding_finds_the_planted_type_only_in_spans(collected, fixture):
+def test_decoding_finds_the_planted_split_only_in_spans(collected, fixture):
+    """Features 2..9 separate the fixture's two source types in spans only; the
+    duplication split coincides with them and so do the 12 hand labels."""
     out, meta = collected
     res = decode.decode({k: v for k, v in out.items() if k != "meta"}, meta, 2, fixture[3], fixture[4]["probe"])
-    assert res["types"] == [A, B] and res["n_events"] == [12, 12] and res["chance"] == 0.5 and res["n_groups"] == N_POST
+    assert set(res) == {"code", "dup", "generic"}
+    assert res["code"]["n_events"] == [N_POST, 0] and "fewer than 5" in res["code"]["skipped"] and "layers" not in res["code"]
+    dup, gen = res["dup"], res["generic"]
+    assert dup["classes"] == ["dup_low", "dup_high"] and dup["n_events"] == [12, 12] and dup["n_groups"] == N_POST
+    assert gen["classes"] == ["specific", "generic"] and gen["n_events"] == [6, 6] and gen["n_groups"] == 12
     for layer in LAYERS:
-        r = res["layers"][layer]
+        r = dup["layers"][layer]
         assert r["span"]["est"] == 1.0 and r["negative"]["est"] < 0.8 and r["span_minus_negative"]["lo"] > 0
-    r = res["layers"][2]
-    assert r["p_shuffled"] == pytest.approx(1 / 21) and 0.3 < r["shuffled"]["mean"] < 0.7 and "shuffled" not in res["layers"][1]
+        assert r["balanced_acc"]["span"] == 1.0                                    # balanced classes: the threshold works too
+        assert gen["layers"][layer]["span"]["est"] > 0.9
+    r = dup["layers"][2]
+    assert r["p_shuffled"] == pytest.approx(1 / 21) and 0.3 < r["shuffled"]["mean"] < 0.7 and "shuffled" not in dup["layers"][1]
     assert "p" not in r["span"] and "p" not in r["negative"] and r["span_minus_negative"]["p"] < 0.05
-    few = decode.decode(out, meta, 2, {**fixture[3], "min_type_events": 13}, fixture[4]["probe"])
-    assert "skipped" in few and few["types"] == []
+    few = decode.decode(out, meta, 2, {**fixture[3], "min_group_events": 13}, fixture[4]["probe"])
+    assert all("skipped" in v and "layers" not in v for v in few.values())
     one = decode.decode(out, [{**m, "group": "g"} for m in meta], 2, fixture[3], fixture[4]["probe"])
-    assert "skipped" in one                                  # a single group leaves nothing to hold out
+    assert "one group" in one["dup"]["skipped"]              # a single group leaves nothing to hold out
+
+
+def test_decoding_a_six_to_one_split_with_far_more_dimensions_than_events():
+    """60 prose against 10 code events at d = 2000 with C = 0.01, the real
+    proportions: every held-out score falls on the majority side, so balanced
+    accuracy is exactly at chance although the classes separate. The AUROC sees
+    it, and stays near 0.5 where nothing is planted (negatives, shuffled labels)."""
+    rng = np.random.default_rng(0)
+    y = np.repeat(rng.permutation(np.arange(35) < 5), 2)                           # 35 groups of 2, 5 of them code
+    meta = [{"arm": "olmo_post", "source_type": "code" if c else "multi-author reference", "group": f"g{i // 2}"}
+            for i, c in enumerate(y)]
+    E, N = rng.normal(size=(2, 70, 1, 2000)).astype(np.float32)
+    E[y, 0, :20] += 3.0
+    cfg = {"seed": 0, "n_boot": 200, "decode": {"n_perm": 19}}
+    res = decode.decode({"acts_E": E, "acts_N": N, "layers": np.array([7])}, meta, 7, cfg, {"folds": 5, "C": 0.01})
+    assert res["code"]["n_events"] == [60, 10] and res["code"]["chance"] == 0.5
+    assert "skipped" in res["dup"] and "skipped" in res["generic"]                 # no counts, no hand labels
+    r = res["code"]["layers"][7]
+    assert r["balanced_acc"] == {"span": 0.5, "negative": 0.5}
+    assert r["span"]["est"] > 0.95 and r["span"]["lo"] > 0.8
+    assert r["negative"]["lo"] < 0.5 < r["negative"]["hi"]
+    assert r["span_minus_negative"]["lo"] > 0 and r["span_minus_negative"]["p"] < 0.05
+    assert 0.35 < r["shuffled"]["mean"] < 0.65 and r["p_shuffled"] == pytest.approx(1 / 20)
 
 
 # ---------------------------------------------------------------- RQ5, RQ6
@@ -524,7 +649,50 @@ def test_doc_signals_are_token_means_under_both_contexts_and_resumable(tiny, tmp
     assert (tmp_path / "m0.npz").stat().st_mtime_ns == stamp and sorted(f.name for f in tmp_path.iterdir()) == ["m0.npz", "m1.npz", "m2.npz"]
 
 
-def test_cli_end_to_end(fixture, tiny, monkeypatch):
+def test_cli_stops_before_the_model_without_memtest_or_cached_passages(fixture, tmp_path, monkeypatch):
+    tmp, _, p2, cfg, cfg2 = fixture
+    monkeypatch.setattr(acts, "load_model", lambda *a, **k: pytest.fail("the model was loaded for zero passages"))
+    (tmp_path / "p1").mkdir()
+    (tmp_path / "p2.yaml").write_text(yaml.safe_dump({**cfg2, "phase1_dir": str(tmp_path / "p1")}))
+    (tmp_path / "p3.yaml").write_text(yaml.safe_dump({**cfg, "out_dir": str(tmp_path / "out"), "phase2_config": str(tmp_path / "p2.yaml")}))
+    go = lambda stage: run.main([stage, "--config", str(tmp_path / "p3.yaml")])
+    for stage in ("doc_signals", "docs"):                    # no memtest.jsonl; then an empty one
+        with pytest.raises(SystemExit, match="memtest.jsonl is missing or empty"):
+            go(stage)
+    (tmp_path / "p1" / "memtest.jsonl").write_text("")
+    with pytest.raises(SystemExit, match="memtest.jsonl is missing or empty"):
+        go("doc_signals")
+    write_jsonl(tmp_path / "p1" / "memtest.jsonl", memtest_rows())
+    with pytest.raises(SystemExit, match="Run doc_signals first"):                  # passages, but none teacher-forced yet
+        go("docs")
+    assert not list((tmp_path / "out").glob("*.csv")) and not (tmp_path / "out" / "docs").exists()
+
+
+def test_cli_without_a_register_probe_says_so_and_runs(fixture, tmp_path, capsys):
+    """controls.pt as it is today: register None. collect, locked and decode run,
+    the output has no register rows, and the reader is told."""
+    tmp, p1, p2, cfg, cfg2 = fixture
+    p2b = tmp_path / "p2"
+    p2b.mkdir()
+    for d in ("token_signals", "token_signals_base"):
+        (p2b / d).symlink_to(p2 / d)
+    torch.save(torch.load(p2 / "axis.pt"), p2b / "axis.pt")
+    torch.save({**torch.load(p2 / "controls.pt"), "register": None}, p2b / "controls.pt")
+    (tmp_path / "p2.yaml").write_text(yaml.safe_dump({**cfg2, "out_dir": str(p2b)}))
+    (tmp_path / "p3.yaml").write_text(yaml.safe_dump({**cfg, "out_dir": str(tmp_path / "out"), "n_boot": 30, "min_count": 7,
+                                                      "phase2_config": str(tmp_path / "p2.yaml")}))
+    run.main(["collect", "locked", "decode", "--config", str(tmp_path / "p3.yaml")])
+    said = capsys.readouterr().out
+    assert "WARNING: controls.pt has no register probe" in said and "no `register` and `p_noreg` rows" in said
+    signals = {r["signal"] for r in csv.DictReader((tmp_path / "out" / "contrasts.csv").open())}
+    assert "p" in signals and not signals & {"register", "p_noreg"}
+    assert (tmp_path / "out" / "fig_contrasts.png").exists() and (tmp_path / "out" / "decode.json").exists()
+    # a group below min_count (6 hand-labelled generic events) has contrasts but no trajectory figure, and that is said
+    assert "no trajectory figure for post:generic" in said and not (tmp_path / "out" / "fig_locked_post_generic.png").exists()
+    assert (tmp_path / "out" / "fig_locked_post_dup_low.png").exists()
+
+
+def test_cli_end_to_end(fixture, tiny, monkeypatch, capsys):
     tmp, p1, p2, cfg, _ = fixture
     monkeypatch.setattr(acts, "load_model", lambda name, device=None: tiny)
     write_jsonl(p1 / "memtest.jsonl", memtest_rows())
@@ -544,14 +712,21 @@ def test_cli_end_to_end(fixture, tiny, monkeypatch):
     traj = strict("locked.json")
     assert traj["groups"]["post"]["onset"]["p@2"]["E"]["mean"][W] == pytest.approx(2, abs=0.1)
     assert traj["groups"]["post"]["onset"]["p@2"]["E"]["mean"][W + 17] is None     # no span is that long: null, not NaN
-    assert strict("decode.json")["layers"]["2"]["span"]["est"] == 1.0
+    dec = strict("decode.json")
+    assert dec["dup"]["layers"]["2"]["span"]["est"] == 1.0 and "skipped" in dec["code"] and dec["code"]["n_events"] == [24, 0]
+    said = capsys.readouterr().out                           # the size of every split is said, reported or not
+    assert "split code: post:prose 24 events, post:code 0 events (not reported: fewer than 5)" in said
+    assert "split generic: post:specific 6 events, post:generic 6 events" in said and "post:dup_high 12" in said
+    assert "WARNING: 1 cells" in said and "register probe" not in said and "no event has an M_base" not in said
+    assert {r["group"] for r in rows} >= {"post:prose", "post:dup_low", "post:dup_high", "post:generic", "post:specific"}
     assert len(list((out / "docs").glob("*.npz"))) == 12
     r5, r6 = table("rq5.csv"), table("rq6.csv")
     assert {r["comparison"] for r in r5} == {"matched", "all"} and {r["format"] for r in r5} == {"raw"}
     assert {r["term"] for r in r6 if r["scheme"] == "subset"} == {"wiki vs dclm", "log10_dup", "register"}
     pngs = {f.name for f in out.glob("*.png")}
     assert pngs == {"fig_locked_post.png", "fig_locked_base.png", "fig_locked_post_legal_boilerplate.png", "fig_locked_post_single-author_prose.png",
-                    "fig_contrasts.png", "fig_layers.png", "fig_docs.png"}
+                    "fig_contrasts.png", "fig_layers.png", "fig_docs.png"} | {
+        f"fig_locked_post_{g}.png" for g in ("prose", "dup_low", "dup_high", "generic", "specific")}
     assert all((out / f).stat().st_size > 5000 for f in pngs)
     assert {f.name: f.read_bytes() for f in p1.iterdir()} == before                # Phase 1 tables untouched
     stamp = next((out / "docs").glob("*.npz")).stat().st_mtime_ns

@@ -89,8 +89,13 @@ def build_events(cfg: dict, gens: dict[str, dict], span_rows: list[dict], corpus
                                                     "source", "text_type", "type", "prompt")},
                                "gen_n_tokens": row["n_tokens"], **s})
 
+    # The span's own tokens, cut from the completion: tokenizing e["text"] on its own gives a
+    # different first token for a span that starts with punctuation, a digit or mid-word, and
+    # that sequence is usually not in D (no documents came back for a quarter of the events).
+    gen_ids = {gid: tokenize(gens[gid]["completion"], tokenizer)[0] for gid in {e["gen_id"] for e in events}}
+
     def lookup(e):
-        ids, _ = tokenize(e["text"], tokenizer)
+        ids = gen_ids[e["gen_id"]][e["tok_start"]:e["tok_end"]]
         docs = corpus.docs(ids, k=m.get("docs_per_event", 3), disp_len=m.get("doc_disp_len", 400))
         e["source_docs"] = [{"doc_ix": d["doc_ix"], "doc_len": d["doc_len"], **parse_source(d["metadata"]),
                              "snippet": d["text"], "match_start": d["match_start"]} for d in docs]

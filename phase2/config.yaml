@@ -1,5 +1,5 @@
 # Phase 2 (instruments) for the deadline run. See phase2/README.md; values marked
-# "decision" fill a TBD of the spec. Nothing here has been run on the 32B model.
+# "decision" fill a TBD of the spec. Dry-run results on the 32B: phase2/I1_RESULTS.md to I4_RESULTS.md.
 out_dir: data/phase2
 phase1_dir: data/trackb                 # read only
 phase1_config: phase1/trackb.yaml       # for the M_base prompt frame (base_logprob)
@@ -30,7 +30,7 @@ axis:                                   # I1
   temperature: 0.7
   batch_size: 32
   min_kept: 10                          # decision: fully role-playing responses a role needs (of 60)
-  primary_layer: null                   # null: best held-out AUROC; set it on Monday evening to freeze
+  primary_layer: 38                     # frozen Mon 30 Nov: the layer `axis` chose (best held-out AUROC). null: choose again
   authors: []                           # I2 construction (a): names to add as "You are <author>" roles
   steer_prompts: 20                     # held-out questions first, then train questions
   betas: [-1.0, -0.5, -0.25, 0, 0.25, 0.5, 1.0]   # decision: x typical residual norm at the primary layer

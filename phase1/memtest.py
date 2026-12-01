@@ -32,9 +32,12 @@ def emitted_candidates(events: list[dict], tokenizer, mc: dict) -> list[dict]:
         for d in e["source_docs"][:1]:
             if d["doc_ix"] in seen:
                 continue
-            pre, _ = tokenize(d["snippet"][:d["match_start"]], tokenizer)
-            post, _ = tokenize(d["snippet"][d["match_start"]:], tokenizer)
-            prefix, ref = pre[-mc["prefix_tokens"]:], post[:mc["ref_tokens"]]
+            # Cut the snippet's own token stream, as sampled_candidates does. Tokenizing the two
+            # halves separately left every emitted prefix ending in the space before the span,
+            # which the sampled prefixes do not have.
+            ids, offs = tokenize(d["snippet"], tokenizer)
+            j = next((i for i, (_, b) in enumerate(offs) if b > d["match_start"]), len(ids))
+            prefix, ref = ids[max(0, j - mc["prefix_tokens"]):j], ids[j:j + mc["ref_tokens"]]
             if len(prefix) < mc["prefix_min_tokens"] or len(ref) < mc["ref_min_tokens"]:
                 continue        # span sits at the very start or end of the document
             seen.add(d["doc_ix"])
@@ -93,10 +96,12 @@ def score(continuation: str, reference: str, l_chars: int, slack: int = 20) -> d
         if x != y:
             break
         lcp += 1
-    m = SequenceMatcher(None, c, r, autojunk=False).find_longest_match(0, len(c), 0, len(r))
+    sm = SequenceMatcher(None, c, r, autojunk=False)
+    m = sm.find_longest_match(0, len(c), 0, len(r))
     # the match must begin near the start of the reference: the model has to
-    # *continue* the document, not merely quote a later part of it
-    ok = m.size >= l_chars and m.b <= slack
+    # *continue* the document, not merely quote a later part of it. Any block counts, not only
+    # the longest: a long continuation with one early slip has its longest block after the slip.
+    ok = lcp >= l_chars or any(b.size >= l_chars and b.b <= slack for b in sm.get_matching_blocks())
     return {"lcp_chars": lcp, "lcs_chars": m.size, "lcs_ref_start": m.b, "memorized": bool(ok)}
 
 
@@ -105,7 +110,7 @@ def run_memtest(cfg: dict, cands: list[dict], backend, corpus, tokenizer) -> lis
     formats = [f for f in mc["formats"] if f != "raw" or arm.get("raw_completions", True)]
     rows = []
     for c in cands:
-        c["prefix"] = tokenizer.decode(c["prefix_ids"])
+        c["prefix"] = tokenizer.decode(c["prefix_ids"]).rstrip(" ")     # a prompt ending in a space is off-distribution
         c["reference"] = tokenizer.decode(c["ref_ids"])
         # count the head of the reference: its tail may be cut mid-word by the snippet edge
         c["dup_count"] = corpus.count(c["ref_ids"][:mc["ref_min_tokens"]])

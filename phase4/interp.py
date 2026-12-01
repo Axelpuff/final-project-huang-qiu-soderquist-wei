@@ -169,25 +169,30 @@ def segments(span: str, text: str, ic: dict) -> list[tuple[str, str]] | None:
 def family(completion: str, char_start: int, char_end: int, segs: list[tuple[str, str]],
            rng: np.random.Generator) -> list[dict]:
     """Members k = 0..K of the family, each
-        {k, K, alpha, text, char_start, char_end, replaced}
-    where text[char_start:char_end] is the span region of that member and `replaced`
-    lists the character ranges of `text` that hold rewritten segments. `segs` must
+        {k, K, alpha, text, char_start, char_end, replaced, verbatim}
+    where text[char_start:char_end] is the span region of that member, `replaced`
+    lists the character ranges of `text` that hold rewritten segments and `verbatim`
+    the (segment index, start, end) of every segment still in the original's words,
+    units not yet rewritten and segments that never change alike. `segs` must
     cover completion[char_start:char_end] and change at least one segment."""
     assert "".join(o for o, _ in segs) == completion[char_start:char_end]
     units = [i for i, (o, n) in enumerate(segs) if o != n]
     order = rng.permutation(units)
     members = []
     for k in range(len(units) + 1):
-        chosen, out, replaced, pos = set(order[:k].tolist()), [], [], char_start
+        chosen, out, replaced, verbatim, pos = set(order[:k].tolist()), [], [], [], char_start
         for i, (o, n) in enumerate(segs):
             s = n if i in chosen else o
             if i in chosen and s:
                 replaced.append((pos, pos + len(s)))
+            elif s:
+                verbatim.append((i, pos, pos + len(s)))
             pos += len(s)
             out.append(s)
         members.append({"k": k, "K": len(units), "alpha": k / len(units),
                         "text": completion[:char_start] + "".join(out) + completion[char_end:],
-                        "char_start": char_start, "char_end": pos, "replaced": replaced})
+                        "char_start": char_start, "char_end": pos, "replaced": replaced,
+                        "verbatim": verbatim})
     return members
 
 
@@ -231,37 +236,61 @@ def run_paraphrase(events: list[dict], gens: dict[str, dict], path: Path, ic: di
 
 def write_human_todo(events: list[dict], gens: dict[str, dict], path: Path, ic: dict) -> None:
     """A sheet for human paraphrasers: one row per event with the span in context
-    and an empty `text` to fill in (plain text that can stand in the span's place)."""
+    and an empty `text` to fill in: a JSON list of [original segment, rewritten
+    segment] pairs covering the span, as the LLM paraphrasers reply (README P4-1)."""
     write_jsonl(path, [{"event_id": e["event_id"], **context(e, gens[e["gen_id"]]["completion"], ic["context_chars"]),
                         "text": ""} for e in events])
 
 
 def load_paraphrases(path: Path, human_file: Path | None) -> list[dict]:
     """LLM replies plus the human paraphrases ({event_id, text, optional source};
-    source defaults to "human"). Rows with an empty text are dropped."""
-    human = [{"source": "human", **r} for r in read_jsonl(human_file)] if human_file else []
-    return [r for r in read_jsonl(path) + human if r["text"].strip()]
+    source defaults to "human"). Rows with an empty text are dropped. Two human
+    rows for one (event, source) are an error: they would be one family under the
+    same member ids, so a second paraphrase of an event needs its own source."""
+    human = [{"source": "human", **r} for r in read_jsonl(human_file) if r["text"].strip()] if human_file else []
+    keys = [(r["event_id"], r["source"]) for r in human]
+    if dup := sorted({k for k in keys if keys.count(k) > 1}):
+        raise ValueError(f"{human_file}: more than one paraphrase for {dup}; give the later ones "
+                         f'another source, e.g. "source": "human:2"')
+    return [r for r in read_jsonl(path) if r["text"].strip()] + human
 
 
 # ---------------------------------------------------------------- teacher forcing
 
-def measure(model, tok, prompt: str, chat_mode: bool, member: dict, layers: list[int], dirs: dict) -> dict:
+def measure(model, tok, prompt: str, chat_mode: bool, member: dict, layers: list[int], dirs: dict,
+            passes: dict | None = None) -> dict:
     """Signals of one member: `span` = means over the tokens of its span region,
     `kept` = over those of them that contain no paraphrase character, i.e. tokens
-    still verbatim at this alpha (None when there are none)."""
-    sig = project(model, tok, prompt, member["text"], layers, chat_mode, directions=dirs)
+    still verbatim at this alpha (None when there are none), and `kept_segs` = the
+    same means for each verbatim segment by itself, {segment index: means}.
+    `kept` is a mean over a set that shrinks with alpha, so it drifts even when no
+    token's value changes; curves compares each segment of `kept_segs` with itself
+    at alpha = 0 instead. `passes` (text -> signals) saves the forward pass for a
+    text already seen: k = 0 is the same text in every family of an event."""
+    sig = (passes or {}).get(member["text"])
+    if sig is None:
+        sig = project(model, tok, prompt, member["text"], layers, chat_mode, directions=dirs)
+        if passes is not None:
+            passes[member["text"]] = {k: v for k, v in sig.items() if k != "acts"}      # (L, T, d): not needed again
     span = span_mask(sig["offsets"], member["char_start"], member["char_end"])
     new = np.zeros_like(span)
     for a, b in member["replaced"]:
         new |= span_mask(sig["offsets"], a, b)
-    return {"span": region_means(sig, span), "kept": region_means(sig, span & ~new)}
+    free, segs = span & ~new, {}
+    for i, a, b in member["verbatim"]:
+        mask = span_mask(sig["offsets"], a, b) & free
+        free = free & ~mask                    # a token on the border of two verbatim segments counts for the first
+        if mask.any():
+            segs[str(i)] = region_means(sig, mask)
+    return {"span": region_means(sig, span), "kept": region_means(sig, span & ~new), "kept_segs": segs}
 
 
 def run_interp(model, tok, events: list[dict], gens: dict[str, dict], paraphrases: list[dict], layers: list[int],
                dirs: dict, path: Path, ic: dict) -> int:
     """Teacher-force every member of every (event, paraphrase, order) family and
-    append one row per member to `path`. Resumable by member_id. Events are taken
-    without the whitespace around their span (Phase 1 spans have none)."""
+    append one row per member to `path`. Resumable by member_id; of two paraphrases
+    with the same (event, source) only the first is used. Events are taken without
+    the whitespace around their span (Phase 1 spans have none)."""
     done = {r["member_id"] for r in read_jsonl(path)}
     by_event: dict[str, list] = {}
     for p in paraphrases:
@@ -271,7 +300,7 @@ def run_interp(model, tok, events: list[dict], gens: dict[str, dict], paraphrase
         for e in tqdm(events, desc="interp"):
             g = gens[e["gen_id"]]
             prompt, chat_mode = gen_prompt(g)
-            seen: dict = {}                          # k = 0 is the same text in every family of an event
+            passes: dict = {}                        # of this event only
             for p in by_event.get(e["event_id"], []):
                 segs = segments(e["text"], p["text"], ic)
                 for order in range(ic["orders"] if segs else 0):
@@ -280,12 +309,11 @@ def run_interp(model, tok, events: list[dict], gens: dict[str, dict], paraphrase
                         mid = sid(e["event_id"], p["source"], order, m["k"])
                         if mid in done:
                             continue
-                        key = (m["text"], tuple(m["replaced"]))
-                        if key not in seen:
-                            seen[key] = measure(model, tok, prompt, chat_mode, m, layers, dirs)
+                        done.add(mid)
                         w.write({"member_id": mid, "event_id": e["event_id"], "arm": e["arm"], "source": p["source"],
                                  "order": order, "k": m["k"], "K": m["K"], "alpha": m["alpha"],
-                                 "region": m["text"][m["char_start"]:m["char_end"]], **seen[key]})
+                                 "region": m["text"][m["char_start"]:m["char_end"]],
+                                 **measure(model, tok, prompt, chat_mode, m, layers, dirs, passes)})
                         n += 1
     finally:
         w.close()

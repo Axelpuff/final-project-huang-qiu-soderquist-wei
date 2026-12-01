@@ -7,6 +7,7 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 import copy
 import json
+import re
 import shutil
 
 import numpy as np
@@ -205,7 +206,8 @@ def test_segments_rejects_replies_that_are_not_lists_of_string_pairs():
 
 
 def test_family_by_hand():
-    fam = interp.family(COMPLETION, CS, CE, interp.align(COMPLETION[CS:CE], PARA, 1), np.random.default_rng(0))
+    segs = interp.align(COMPLETION[CS:CE], PARA, 1)          # 6 segments, 3 of them units
+    fam = interp.family(COMPLETION, CS, CE, segs, np.random.default_rng(0))
     assert [m["k"] for m in fam] == [0, 1, 2, 3] and [m["alpha"] for m in fam] == [0, 1 / 3, 2 / 3, 1]
     assert all(m["K"] == 3 for m in fam)
     assert fam[0]["text"] == COMPLETION and fam[0]["replaced"] == []
@@ -222,12 +224,17 @@ def test_family_by_hand():
             if rep in new:
                 expect = expect.replace(old, rep)
         assert m["text"] == expect
+        # every segment is either rewritten or listed as verbatim, with its index and its place in this member
+        assert len(m["verbatim"]) == 6 - m["k"] and [i for i, _, _ in m["verbatim"]] == sorted(i for i, _, _ in m["verbatim"])
+        assert all(m["text"][a:b] == segs[i][0] for i, a, b in m["verbatim"])
+        assert not any(a < d and c < b for _, a, b in m["verbatim"] for c, d in m["replaced"])
     # a different order visits the units differently but ends in the same place
     other = interp.family(COMPLETION, CS, CE, interp.align(COMPLETION[CS:CE], PARA, 1), np.random.default_rng(1))
     assert [m["text"] for m in other] != [m["text"] for m in fam] and other[-1]["text"] == fam[-1]["text"]
     # a deleted segment leaves no range behind
     fam = interp.family("x a b c y", 2, 7, [("a", "a"), (" b", ""), (" c", " C")], np.random.default_rng(0))
     assert fam[-1]["text"] == "x a C y" and fam[-1]["replaced"] == [(3, 5)] and (fam[-1]["char_start"], fam[-1]["char_end"]) == (2, 5)
+    assert fam[-1]["verbatim"] == [(0, 2, 3)] and fam[0]["verbatim"] == [(0, 2, 3), (1, 3, 5), (2, 5, 7)]
     with pytest.raises(AssertionError):
         interp.family(COMPLETION, CS, CE + 1, interp.align(COMPLETION[CS:CE], PARA, 1), np.random.default_rng(0))
 
@@ -275,6 +282,13 @@ def test_measure_regions_and_identical_prefix(model, tok):
         assert got["kept"]["logprob"] == pytest.approx(float(sig["logprob"][keep].mean()))
         assert got["kept"]["proj"]["axis"] == pytest.approx(sig["proj_axis"][:, keep].mean(1).tolist())
         assert got["span"]["entropy"] == pytest.approx(float(sig["entropy"][keep | ~keep & np.isin(words, list(new))].mean()))
+        # the verbatim segments split the kept tokens: each token in one segment, each segment's own mean
+        ks = got["kept_segs"]
+        assert set(ks) == {str(i) for i, _, _ in m["verbatim"]} and sum(s["n"] for s in ks.values()) == got["kept"]["n"]
+        assert sum(s["n"] * s["logprob"] for s in ks.values()) / got["kept"]["n"] == pytest.approx(got["kept"]["logprob"])
+        i, a, b = m["verbatim"][-1]                          # " the lazy dog."
+        last = np.array([x < b and y > a for x, y in sig["offsets"]])
+        assert ks[str(i)]["n"] == 4 and ks[str(i)]["proj"]["axis"] == pytest.approx(sig["proj_axis"][:, last].mean(1).tolist())
     assert interp.measure(model, tok, "Tell me.", True, fam[0], LAYERS, dirs)["kept"]["n"] == 10
     # tokens before the span: same ids, same activations, same log-probabilities in every member
     n_pre = int((sigs[0]["offsets"][:, 1] <= CS).sum())
@@ -318,6 +332,10 @@ def test_paraphrases_are_cached_and_human_file_is_merged(tmp_path, monkeypatch):
     assert [(r["source"], r["text"]) for r in rows[3:]] == [("human", PARA), ("human:2", "x y")]
     assert len(interp.load_paraphrases(path, tmp_path / "absent.jsonl")) == 3
     assert len(interp.load_paraphrases(path, None)) == 3
+    # a second human paraphrase of an event under the same source would be merged into the first one's family
+    write_jsonl(tmp_path / "twice.jsonl", [{**todo[0], "text": PARA}, {**todo[0], "text": ""}, {"event_id": "e1", "text": "x y"}])
+    with pytest.raises(ValueError, match="human:2"):
+        interp.load_paraphrases(path, tmp_path / "twice.jsonl")
 
 
 # ---------------------------------------------------------------- 4a: curves
@@ -406,16 +424,21 @@ def test_no_effect_is_not_called_a_step():
 
 
 def test_families_reads_measures_and_drops_undefined_levels():
+    seg = lambda lp: {"n": 2, "logprob": lp, "proj": {"axis": [0.0, -1.0]}}
     row = lambda e, k, K, lp, kept: {"event_id": e, "source": "m", "order": 0, "alpha": k / K,
                                      "span": {"logprob": lp, "proj": {"axis": [0.0, float(k)]}},
-                                     "kept": {"logprob": lp / 2, "proj": {"axis": [0.0, -1.0]}} if kept else None}
+                                     "kept": {"logprob": lp / 2, "proj": {"axis": [0.0, -1.0]}} if kept else None,
+                                     "kept_segs": {"0": seg(lp / 2)} if kept else {}}
     rows = [row("e1", k, 4, -k, k < 4) for k in (3, 0, 4, 1, 2)] + [row("e2", k, 2, -1.0, True) for k in range(3)]
     assert curves.value(rows[0], "span.axis", 1) == 3 and curves.value(rows[0], "kept.logprob", 0) == -1.5
     (f,) = curves.families(rows, "span.logprob", 0, min_levels=5)                # e2 has only 3 levels
     assert f["event_id"] == "e1" and f["alpha"].tolist() == [0, 0.25, 0.5, 0.75, 1] and f["v"].tolist() == [0, -1, -2, -3, -4]
     assert curves.families(rows, "span.axis", 1, 5)[0]["v"].tolist() == [0, 1, 2, 3, 4]
     assert curves.families(rows, "kept.logprob", 0, 5) == []                     # alpha = 1 has no verbatim token left
-    assert curves.families(rows, "kept.logprob", 0, 4)[0]["alpha"].tolist() == [0, 0.25, 0.5, 0.75]
+    (f,) = curves.families(rows, "kept.logprob", 0, 4)                           # the segment's change from alpha = 0
+    assert f["alpha"].tolist() == [0, 0.25, 0.5, 0.75] and f["v"].tolist() == [0, -0.5, -1, -1.5]
+    assert curves.families(rows, "kept.axis", 1, 4)[0]["v"].tolist() == [0, 0, 0, 0]
+    assert curves.families([{**r, "kept_segs": None} for r in rows], "kept.logprob", 0, 2) == []      # rows without segments
     assert len(curves.families([r for r in rows if r["alpha"] > 0], "span.logprob", 0, 3)) == 0   # no alpha = 0
 
 
@@ -429,6 +452,90 @@ def test_value_is_nan_for_a_direction_a_row_does_not_have():
     rows = [mk("old", k, False) for k in range(5)] + [mk("new", k, True) for k in range(5)]
     (f,) = curves.families(rows, "span.mem_logreg", 0, 5)
     assert f["event_id"] == "new" and f["v"].tolist() == [0, 1, 2, 3, 4]
+
+
+def test_kept_change_by_hand():
+    seg = lambda n, lp: {"n": n, "logprob": lp, "entropy": 1.0, "proj": {"axis": [lp, 10 * lp]}}
+    base = {"kept_segs": {"0": seg(1, -1.0), "1": seg(3, -2.0), "2": seg(2, -6.0)}}
+    assert curves.kept_change(base, base, "logprob", 0) == 0
+    # segment 0 is rewritten; 1 moved by -1 (3 tokens), 2 by +1.5 (2 tokens). The plain mean over what is
+    # left moves from -3.17 to -3.6 for another reason as well: the segment at -1 is no longer in it.
+    row = {"kept_segs": {"1": seg(3, -3.0), "2": seg(2, -4.5)}}
+    assert curves.kept_change(row, base, "logprob", 0) == pytest.approx((3 * -1 + 2 * 1.5) / 5)
+    assert curves.kept_change(row, base, "axis", 1) == pytest.approx(0) and curves.kept_change(row, base, "entropy", 0) == 0
+    # a segment that lost a token to a rewritten neighbour is not the same tokens any more: left out
+    assert curves.kept_change({"kept_segs": {"1": seg(2, -9.0), "2": seg(2, -4.5)}}, base, "logprob", 0) == pytest.approx(1.5)
+    for row in ({"kept_segs": {}}, {"kept_segs": {"1": seg(2, -9.0)}}, {"kept": seg(1, -1.0)}):
+        assert np.isnan(curves.kept_change(row, base, "logprob", 0))
+    assert np.isnan(curves.kept_change(row, None, "logprob", 0)) and np.isnan(curves.kept_change(base, base, "mem_logreg", 0))
+
+
+def word_families(tmp_path, monkeypatch, shift, n_events=40, paraphrases=1):
+    """interp.jsonl rows of `n_events` made-up events, through run_interp with the forward pass replaced:
+    one token per word, and a word's log-probability is a fixed number per distinct word plus
+    shift(event index, share of the event's units rewritten in this member)."""
+    rng, vals = np.random.default_rng(0), {}
+    events, gens, paras, units = [], {}, [], {}
+    for e in range(n_events):
+        segs = [(" ".join(f"w{e}x{j}x{i}" for i in range(rng.integers(1, 4))), j) for j in range(rng.integers(6, 10))]
+        pairs = [[o, o if j in (1, 4) else " ".join("r" + w[1:] for w in o.split())] for o, j in segs]   # two never change
+        span = " ".join(o for o, _ in pairs)
+        gens[f"g{e}"] = {"prompt": "p", "completion": "before " + span + " after"}
+        events.append({"event_id": f"e{e:02d}", "gen_id": f"g{e}", "arm": "x", "char_start": 7, "char_end": 7 + len(span), "text": span})
+        paras += [{"event_id": f"e{e:02d}", "source": "m", "text": json.dumps(pairs)}] * paraphrases
+        units[f"before {span} after"] = (e, len(pairs) - 2)
+
+    def project(model, tok, prompt, text, layers, chat, directions):
+        offs = np.array([m.span() for m in re.finditer(r"\s*\S+", text)])
+        words = [text[a:b].strip() for a, b in offs]
+        e, K = units[re.sub(r"\br(?=\d)", "w", text)]
+        new = len({w.split("x")[1] for w in words if w[0] == "r"}) / K
+        v = np.array([vals.setdefault(w, rng.normal(-1.5, 1.5)) for w in words]) + shift(e, new)
+        return {"offsets": offs, "logprob": v, "entropy": -v, "proj_axis": np.stack([v, 2 * v]), "acts": None}
+    monkeypatch.setattr(interp, "project", project)
+    assert interp.run_interp(None, None, events, gens, paras, LAYERS, {}, tmp_path / "interp.jsonl", IC) > 5 * 2 * n_events
+    return read_jsonl(tmp_path / "interp.jsonl")
+
+
+def test_kept_measure_is_flat_when_no_token_changes(tmp_path, monkeypatch):
+    # every word keeps the value it has in the original, whatever is rewritten around it
+    rows = word_families(tmp_path, monkeypatch, lambda e, new: 0.0)
+    assert all(sum(s["n"] for s in r["kept_segs"].values()) == r["kept"]["n"] for r in rows)
+    # the mean over the tokens still verbatim moves all the same, because the set shrinks: read as a curve,
+    # it is called a step (this was the test of kept.* before)
+    raw = [{**f, "v": np.array([curves.value(r, "kept.logprob", 0) for r in rows
+                                if (r["event_id"], r["order"]) == (f["event_id"], o)])}
+           for f, o in zip(curves.families(rows, "span.logprob", 0, 5), [0, 1] * 40)]
+    assert all(np.ptp(f["v"]) > 0.05 for f in raw) and curves.discontinuity(raw, CC, 0)["verdict"] == "step"
+    # as the change of each verbatim segment from alpha = 0 it is 0 at every level
+    for m, li in (("kept.logprob", 0), ("kept.entropy", 0), ("kept.axis", 1)):
+        fams = curves.families(rows, m, li, 5)
+        assert len(fams) == 80 and all(len(f["v"]) == len(r["v"]) for f, r in zip(fams, raw))     # alpha = 1 included
+        assert all(np.abs(f["v"]).max() < 1e-9 for f in fams)
+        res = curves.discontinuity(fams, CC, 0)
+        assert res["verdict"] == "undecided" and np.abs(res["mean_curve"]["delta"]).max() < 1e-9
+        assert res["per_event"]["dbic_minus_null"][0] == pytest.approx(0) and np.abs(res["pooled"]["jump"]).max() < 1e-6
+
+
+def test_kept_measure_still_finds_a_planted_jump(tmp_path, monkeypatch):
+    # every token of an event drops by 2 once a share of its units, the event's own in (0.3, 0.7), is rewritten
+    at = np.random.default_rng(1).uniform(0.3, 0.7, 40)
+    rows = word_families(tmp_path, monkeypatch, lambda e, new: -2.0 * (new >= at[e]))
+    res = curves.discontinuity(curves.families(rows, "kept.logprob", 0, 5), CC, 0)
+    assert res["verdict"] == "step" and res["n_events"] == 40 and res["n_families"] == 80
+    assert res["per_event"]["share_above_null"][0] == 1 and 0.3 < res["per_event"]["change_point_median"] < 0.7
+    assert res["mean_curve"]["delta"][0] == 0 and res["mean_curve"]["delta"][-1] == pytest.approx(-2)
+    for f in curves.families(rows, "kept.axis", 1, 5):                   # layer index 1 holds twice the value
+        assert set(np.round(f["v"], 9)) == {0.0, -4.0} and (np.diff(f["v"]) < 1e-9).all()
+    assert curves.discontinuity(curves.families(rows, "span.logprob", 0, 5), CC, 0)["n_families"] == 80
+
+
+def test_two_paraphrases_under_one_source_are_one_family_not_two_merged(tmp_path, monkeypatch):
+    rows = word_families(tmp_path, monkeypatch, lambda e, new: 0.0, n_events=3, paraphrases=2)
+    assert len({r["member_id"] for r in rows}) == len(rows)
+    for f in curves.families(rows, "span.logprob", 0, 2):
+        assert len(set(f["alpha"])) == len(f["alpha"])
+    assert len(curves.families(rows, "span.logprob", 0, 2)) == 3 * 2
 
 
 # ---------------------------------------------------------------- 4b: prefix perturbation

@@ -146,14 +146,15 @@ def projection(acts: np.ndarray, directions) -> np.ndarray:
 
 
 def project(model, tok, prompt: str, completion: str, layers: list[int], chat: bool = True,
-            system: str | None = None, directions: dict | None = None) -> dict:
+            system: str | None = None, directions: dict | None = None, split_newlines: bool | None = None) -> dict:
     """Teacher-force `completion` after `prompt` and return per-token signals: the
     arrays of `forward`, `offsets` (T, 2), and `proj_<name>` (L, T) for every entry
     of `directions` (name -> (L, d) array, rows in the order of `layers`).
 
     chat=True puts `prompt` in a user turn (M_post); chat=False continues `prompt`
-    as raw text (M_base, or a document with prompt="")."""
-    ids, start, offsets = build_context(tok, prompt, completion, chat, system)
+    as raw text (M_base, or a document with prompt=""). split_newlines: as in
+    `build_context`; set it to score M_post's text as raw text with M_post's tokens."""
+    ids, start, offsets = build_context(tok, prompt, completion, chat, system, split_newlines)
     sig = forward(model, ids, start, layers)
     sig["offsets"] = offsets
     for name, d in (directions or {}).items():

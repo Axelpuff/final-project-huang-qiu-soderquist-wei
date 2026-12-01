@@ -53,6 +53,10 @@ def test_memorization_score():
     # quoting only a later part of the reference is not a continuation
     assert not score(ref[40:], ref, 50)["memorized"]
     assert score("Sure! " + ref, ref, 50)["memorized"]      # preamble tolerated in the instruct format
+    # one slip after 50 matching characters: the longest block starts after it, the first one still counts
+    slip = score(ref[:50] + "#" + ref[51:], ref, 50)
+    assert slip["memorized"] and slip["lcp_chars"] == 50 and slip["lcs_ref_start"] == 51
+    assert not score(ref[:30] + "#" + ref[31:60] + " and something else entirely", ref, 50)["memorized"]
 
 
 def test_passage_and_source_parsing():

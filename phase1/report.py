@@ -61,11 +61,13 @@ def build_report(cfg: dict, gens: dict[str, dict], span_rows: list[dict], events
                     "D_mem_and_emit": sum(r["memorized"] and r["emitted"] for r in rs),
                     "D_mem_not_emit": sum(r["memorized"] and not r["emitted"] for r in rs),
                     "matched_pairs": len(matched_pairs(mem_rows, fmt))}
-    n_long = sum(1 for e in events if e["n_chars"] >= ec["long_chars"])
-    types_ok = [t for t, c in by_type.items() if c >= ec["min_per_type"]]
+    post = [e for e in events if e.get("role") != "base"]        # the criterion is defined on M_post (spec 5.1)
+    n_long = sum(1 for e in post if e["n_chars"] >= ec["long_chars"])
+    post_types = Counter(lab[e["event_id"]]["source_type"] for e in post if e["event_id"] in lab)
+    types_ok = [t for t, c in post_types.items() if c >= ec["min_per_type"]]
     best_pairs = max((m["matched_pairs"] for m in mem.values()), default=0)
     checks = {
-        f"events >= {ec['n_min']}": len(events) >= ec["n_min"],
+        f"events >= {ec['n_min']}": len(post) >= ec["n_min"],
         f"events >= {ec['long_chars']} chars >= {ec['n_min_long']}": n_long >= ec["n_min_long"],
         f">= {ec['min_types']} source types with >= {ec['min_per_type']} events": len(types_ok) >= ec["min_types"],
         f"RQ5 matched pairs >= {ec['min_pairs']}": best_pairs >= ec["min_pairs"],

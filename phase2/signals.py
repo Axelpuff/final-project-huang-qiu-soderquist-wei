@@ -25,7 +25,11 @@ def run_token_signals(model, tok, gens: list[dict], layers: list[int], out: Path
     """Resumable: a generation whose file exists is skipped.
 
     raw_template (used to score M_post's generations under M_base): the prompt is
-    rendered with it and continued as raw text, and activations are not kept."""
+    rendered with it and continued as raw text, and activations are not kept. The
+    completion is tokenized as in the chat files, newline by newline, so that token t
+    is the same token in both (Phase 3 joins them by index). M_base then reads "\n\n"
+    as two tokens, which is not how it would write it: its log-probability at
+    newlines is lower than under its own tokenization."""
     out.mkdir(parents=True, exist_ok=True)
     n = 0
     for g in tqdm(gens, desc=f"token_signals[{out.name}]"):
@@ -33,7 +37,7 @@ def run_token_signals(model, tok, gens: list[dict], layers: list[int], out: Path
         if f.exists() or not g["completion"]:
             continue
         prompt, chat = (raw_template.format(prompt=g["prompt"]), False) if raw_template else gen_prompt(g)
-        sig = project(model, tok, prompt, g["completion"], layers, chat)
+        sig = project(model, tok, prompt, g["completion"], layers, chat, split_newlines=True if raw_template else None)
         if raw_template:
             del sig["acts"]
         save_npz(f, **sig)

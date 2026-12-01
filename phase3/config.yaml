@@ -8,10 +8,13 @@ window: 30                              # decision: w, tokens either side of spa
 min_count: 10                           # a window position is reported only if this many events have a token there
 mask_spans: [event, boilerplate, prompt_copy]   # other detected spans with these statuses are cut out of a window
 n_boot: 2000                            # bootstrap resamples (of event groups, pairs or documents)
-min_type_events: 15                     # decision: events a source type needs for its own contrast and for decoding
+min_type_events: 15                     # decision: events an LLM-labelled source type needs for its own (exploratory) contrast
+min_group_events: 8                     # decision: events a half of a split (code / prose, dup_low / dup_high, generic /
+                                        # specific) needs to be reported, and each class needs to be decoded (RQ3)
+label_dir: phase3                       # hand labels: column "YOUR_generic_phrasing (y/n)" of label_check_*.csv, generic_labels_*.csv
 
 decode:
-  n_perm: 100                           # label shuffles for the RQ3 baseline (primary layer only)
+  n_perm: 100                           # label shuffles (between event groups) for the RQ3 baseline (primary layer only)
 
 docs:                                   # RQ5, RQ6
   assistant_prompt: "Write a short passage."     # decision: user turn of the "assistant turn" context

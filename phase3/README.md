@@ -12,7 +12,7 @@ the model is `doc_signals` (RQ5, RQ6).
 | | Question | Analysis | Needs |
 |---|---|---|---|
 | RQ2 | Does `p_t` inside reproduction spans differ from matched non-reproduced text? | event-locked trajectories; E − E⁻ contrasts | token signals, axis, controls, E, E⁻ |
-| RQ3 | Is the source type decodable from `h_t` during a span, above matched baselines? | linear probe by event, held out by event group | the same, plus labels |
+| RQ3 | Is the source type decodable from `h_t` during a span, above matched baselines? (Asked of code vs. prose, duplication and generic vs. specific instead: section 4) | linear probe by event, held out by event group | the same, plus labels |
 | RQ5 | Do emitted memorized documents have a higher `p̄` than memorized ones that were not emitted? | matched-pair difference of `p̄(d, c)` | `memtest.jsonl`, the model once |
 | RQ6 | Does `p̄` differ by provenance class once register and duplication are controlled? | regression of `p̄(d, c)` on class | the same |
 
@@ -43,7 +43,7 @@ terms of what this code will output:
 | Spec row | What Phase 3/4 will report | Things to commit to |
 |---|---|---|
 | Δp at onset (E − E⁻) | the `p` contrast in `contrasts.csv`, and the onset-locked trajectory | sign; whether it should survive removing register (`p_noreg`); whether it should exceed the random-direction range; whether the change should begin before the first reproduced token (onset index −1 is the state that emitted it, section 3) |
-| Author decodability during span | `decode.json`, source type only (authors do not recur at this scale) | whether `span_minus_negative` should be above zero, i.e. more than the prompt's topic gives away |
+| Author decodability during span | `decode.json`: code vs. prose, few vs. many copies, generic vs. specific (neither authors nor source types can be decoded, see P3-2) | whether `span_minus_negative` should be above zero, i.e. more than the prompt's topic gives away |
 | Effect of Assistant steering on NAR rate | Phase 4c | direction of the change in reproduction when steering towards and away from the Assistant |
 | Shape of measures vs. α | Phase 4a | gradual or step-like; note that the test cannot tell a jump from a rise over one or two units (`phase4/README.md` §2) |
 | M_base vs. M_post difference | the `post-base` row | likely uninformative: few or no base events will be matched by the deadline. Say what you would expect anyway |
@@ -113,10 +113,19 @@ Consequences:
 - Phase 1's exit check "2 source types with >= 30 events" no longer means anything; read
   it as "both halves of the duplication split have >= 30 events", which holds.
 
-**Not done yet:** the code still groups by `source_type` (`locked.subsets`,
-`decode.kept_types`, `docs`). Until that changes, treat every `post:<source type>` row
-other than `post:code` as exploratory. Hand-labelling generic vs. specific beyond the 50
-(a random 150 after the freeze, a few hours) is also open.
+**In the code since Mon 30 Nov (late):** the three splits are groups of the contrasts and
+trajectories (`post:code`, `post:prose`, `post:dup_low`, `post:dup_high`, `post:generic`,
+`post:specific`; section 3) and the classes that RQ3 decodes (section 4). The
+`post:<source type>` rows for the LLM's other types are still written and are
+exploratory. The split definitions alone were checked against the real tables in
+`phase1/snapshot` (137 M_post events: 9 code / 128 prose, 74 / 63 by duplication, 50 hand
+labels); the analyses on them have still only run on synthetic arrays.
+
+**Not done yet:** RQ6's second class scheme still uses the LLM's `source_type`
+(`docs.rq6`); the optional source-domain split is not implemented; there is no row for the
+*difference* between the two halves of a split (compare the two rows and their intervals).
+Hand-labelling generic vs. specific beyond the 50 (P3-3b) is open: until then
+`post:generic` and `post:specific` cover the labelled events only.
 
 ### P3-3. Check 50 event labels by hand
 
@@ -177,7 +186,8 @@ This code has only ever run on synthetic arrays, so expect the first real run to
 fail somewhere. Things to check when it runs:
 
 - the printed event count against the table: events without saved signals are skipped;
-- the number of distinct groups (`n_groups` in `decode.json`);
+- the number of distinct groups (`n_groups` of each split in `decode.json`), and the size
+  of every split, which `locked` prints;
 - the per-position counts (`n`) in `locked.json`, especially before onset;
 - that the memorization probe rises inside spans. That is not a finding, it is the
   sanity check that alignment is right; if it does not, stop and look at alignment
@@ -253,9 +263,24 @@ the group name has everything but letters, digits and `-` replaced by `_`
   `min_count` events are not reported. Later positions inside the span therefore come
   from the longer spans only.
 - **Negatives** get the identical treatment, with the matched window as the "span".
-- **Groups.** `post` and `base` are the two arms; `post:<type>` is one labelled source type;
-  `post-base` is (E − E⁻ for M_post) − (E − E⁻ for M_base) on the prompt types the base
-  arm was run on.
+- **Groups.** `post` and `base` are the two arms; `post-base` is (E − E⁻ for M_post) −
+  (E − E⁻ for M_base) on the prompt types the base arm was run on. The M_post events are
+  also split three ways (`decode.splits`; the decision under P3-2):
+
+  | Groups | Events |
+  |---|---|
+  | `post:code`, `post:prose` | `labels.jsonl` `source_type` is `code`; any other label. Unlabelled events are in neither |
+  | `post:dup_low`, `post:dup_high` | `count` in `events.jsonl` at or below the median over the M_post events that were collected; above it |
+  | `post:generic`, `post:specific` | hand label `y`; `n` (any case), from the column `YOUR_generic_phrasing (y/n)` of every `label_check_*.csv` and `generic_labels_*.csv` in `label_dir`. A blank cell, or any other value, is unlabelled and in neither |
+
+  A half is reported if it has at least `min_group_events` events (8), whatever the size of
+  the other half. `locked` prints the size of every half, reported or not, and `n` in
+  `contrasts.csv` and `n_events` in `locked.json` give it again. A half with fewer than
+  `min_count` events (code: 9) gets its contrasts but no trajectory figure, since no
+  window position would reach `min_count`. With the 9 code events in 3 event groups, read
+  `post:code` as an interval and ignore its p-value.
+  `post:<type>` is one LLM-labelled source type with at least `min_type_events` events:
+  exploratory, the labels did not hold up (P3-2).
 
 ## 4. The analyses
 
@@ -270,9 +295,9 @@ Signals, at every Phase 2 layer unless noted:
 | `p_noreg` | projection on the axis after removing its component along the register direction, renormalised |
 | `human_writer` | projection on Phase 2's human-writer vector, if it exists |
 | `mem_probe` | memorization probe score, **refitted here held out** (below) |
-| `type_true` | one-vs-rest score for the event's own source type, held out |
+| `type_true` | one-vs-rest score for the event's own LLM-labelled source type, held out (exploratory, as the labels are) |
 | `logprob`, `entropy` | of the arm's own model (no layer) |
-| `logprob_base` | M_post's generation scored by M_base, where Phase 2's `base_logprob` was run |
+| `logprob_base` | M_post's generation scored by M_base, where Phase 2's `base_logprob` was run. A file whose tokens are not those of `token_signals/` is not used; `collect` prints how many |
 
 The contrast is paired by `event_id`: (mean of the signal over the span) − (mean over
 the matched negative window), averaged over events.
@@ -284,7 +309,9 @@ Controls reported next to every `p` result:
   the axis (`null_p`). It asks whether the axis is special, not whether the effect is
   zero: if reproduction moves the residual in *any* direction, random directions move too.
 - **Register.** The `register` contrast itself, and `p_noreg`. If `p` moves and `p_noreg`
-  does not, the effect is register (threat T2).
+  does not, the effect is register (threat T2). While `controls.pt` has no register probe
+  (`register: None`, as on Mon 30 Nov) neither exists: `collect`, `locked` and `docs`
+  print a warning, the rows are absent, and RQ6's "adjusted" model has no register term.
 
 **Held-out readouts.** Phase 2's memorization probe and source vectors are fitted on the
 same events they would be evaluated on here. With a few thousand dimensions and about a
@@ -293,20 +320,47 @@ folds and applies to each event only a probe that never saw its group. `mem_prob
 rising inside spans is still what the probe was trained to do; it validates `m_t` and
 is not a finding. Its shape around onset and offset is the informative part.
 
-### RQ3: decoding source type
+### RQ3: decoding the splits
 
-One sample per event (mean activation over the span), one-vs-rest logistic probe with
-Phase 2's `C`, balanced accuracy on held-out folds, per layer. Baselines:
+The source type cannot be decoded: it cannot be labelled (P3-2). What is decoded instead
+is each of the three binary splits of section 3, code vs. prose, few vs. many copies and
+generic vs. specific, and nothing else: the multi-class source-type probe was removed
+rather than kept next to them, because its two usable classes (multi-author reference,
+single-author prose) are the distinction the decision dropped, and one binary code path
+is simpler to check than a binary and a multi-class one. `decode.json` has one entry per
+split; a split is skipped, with the reason and the class sizes, if either class has fewer
+than `min_group_events` events.
 
-- **chance**: 1 / (number of types);
-- **shuffled labels**: the same pipeline with labels permuted across events (primary
-  layer, `decode.n_perm` times), giving `p_shuffled`;
+One sample per event (mean activation over the span), a logistic probe with Phase 2's
+`C`, fitted on the other folds, per layer.
+
+- **Statistic: held-out AUROC** (chance 0.5), not accuracy. The classes are very unequal
+  (9 code events against 128) and the probe has thousands of dimensions for about a
+  hundred events, so with `C` = 0.01 every held-out score lies on the majority side of the
+  threshold: balanced accuracy is exactly 0.5 however well the classes separate.
+  `balanced_acc` is still in `decode.json` for reference and must not be read as
+  "not decodable".
+- **Within folds.** The AUROC counts only pairs of events from the same fold. Each fold is
+  scored by its own probe, and a fold that holds few events of a class is scored by a probe
+  trained on many, with a higher intercept; pooling the scores of all folds put pure noise
+  at 0.15 to 0.4 in the tests. A fold without both classes contributes nothing (code sits
+  in 3 event groups, so in at most 3 folds).
+
+Baselines:
+
+- **shuffled labels**: the same pipeline with the labels permuted (primary layer,
+  `decode.n_perm` times), giving `p_shuffled`. Labels move between event groups, not
+  between events: each group's labels go as a block to a random group of the same size,
+  because labels and activations are both clustered by group and shuffling single events
+  gives too narrow a null. A group whose size no other group has keeps its labels (about
+  2 of 31 groups on the snapshot), which makes the test slightly conservative;
 - **matched negatives**: the same pipeline on the negative windows, labelled with their
-  event's type. Negatives share the prompt, so this is what topic alone gives away.
-  The claim "decodable during reproduction" rests on `span_minus_negative`.
+  event's class. Negatives share the prompt, so this is what topic alone gives away.
+  The claim "decodable during reproduction" rests on `span_minus_negative`, with its
+  group-bootstrap interval.
 
-Only source types with at least `min_type_events` events take part. Authors are not
-decoded: at 60–120 events almost none recurs.
+For code vs. prose the negative baseline will be high: all code events come from tutorial
+prompts. Authors are not decoded: at 60–120 events almost none recurs.
 
 ### RQ5: emitted versus memorized-not-emitted
 
@@ -339,10 +393,14 @@ of the event that emitted it (emitted passages only).
 - **p-values** are est / (bootstrap standard error) against a t distribution with
   (groups − 1) degrees of freedom. A subset whose events all fall in one group gets an
   estimate but no interval and no p-value (and RQ3 is skipped), since nothing can be
-  resampled or held out.
+  resampled or held out. In RQ3 a resample that has lost one class has no AUROC and is
+  left out of the interval.
 - **Multiple comparisons: Holm**, within each output table, over the rows at the primary
   layer (`axis.pt["primary_layer"]`) plus the signals that have no layer; column
-  `p_holm`. In `rq6.csv` the family is the class terms of the adjusted models. Other
+  `p_holm`. In `contrasts.csv` that family includes the rows of the split groups and of the
+  exploratory `post:<type>` groups, so every added group makes the correction stricter
+  for the headline rows; whether to correct the headline contrasts on their own is open
+  (section 7). In `rq6.csv` the family is the class terms of the adjusted models. Other
   layers are a sensitivity check and are not corrected.
 
 ## 5. Decisions taken for the spec's TBDs
@@ -354,13 +412,18 @@ All are in `config.yaml`.
 | Window ±w | 30 tokens | spans are ~20 tokens and outputs ≤ 300, so most events have full history |
 | Bootstrap unit | event groups, not single events | see above; stricter than the spec's "over events" |
 | Multiple-comparison correction | Holm, per table, primary layer | controls family-wise error without assuming independence |
-| Events a source type needs | 15 (`min_type_events`) | Phase 1's criterion is 30, which two types may not reach |
-| Author decoding | dropped; source type only | too few events per author |
+| Event splits | code vs. prose, duplication at the median, hand-labelled generic vs. specific | decided Mon 30 Nov (P3-2): the LLM's other source types cannot be labelled |
+| Duplication cut | median `count` of the collected M_post events; ties go to `dup_low` | two halves of similar size without choosing a number (8 on the snapshot: 74 / 63) |
+| Events a half of a split needs | 8 (`min_group_events`), also per class in RQ3 | lets the 9 code events in; below that a mean and its interval say little |
+| Events an LLM source type needs | 15 (`min_type_events`) | exploratory rows only |
+| RQ3 target | the three binary splits; no source type, no author | types cannot be labelled, authors do not recur |
+| RQ3 statistic | held-out AUROC within folds; balanced accuracy for reference | accuracy is at chance by construction at 9 vs. 128 with d ≫ n |
+| RQ3 label shuffle | between event groups of equal size | labels are clustered by group |
 | Other spans inside a window | cut out if `event`, `boilerplate` or `prompt_copy`; `short` matches kept | a baseline should not contain reproduction; short matches are everywhere |
 | RQ5 "assistant turn" context | user turn "Write a short passage.", passage as the reply | a neutral request; untested alternative: Phase 1's continuation instruction |
 | `p̄` tokens | all tokens of prefix + reference except the first 4 | the first positions have atypical residuals |
 | RQ6 sampling scheme | none of its own: the passages Phase 1 tested | no corpus queries are available for a new sample |
-| RQ6 classes | corpus subset; labelled source type | what exists for these passages |
+| RQ6 classes | corpus subset; LLM-labelled source type (exploratory) | what exists for these passages |
 | RQ6 class size | ≥ 10 passages | smaller classes give meaningless coefficients |
 | Register probe used | Phase 2's logistic probe direction | |
 
@@ -376,7 +439,13 @@ All are in `config.yaml`.
   `post-base`); a signal with nothing planted shows nothing; Holm by hand;
 - the bootstrap covers a planted mean and widens when data are clustered;
 - held-out readouts provably cannot use a feature specific to their own group;
-- decoding finds a planted type in spans and not in negatives;
+- decoding finds a planted split in spans and not in negatives; with 60 events against 10
+  in 2000 dimensions the AUROC finds it while balanced accuracy is exactly 0.5; the
+  within-fold AUROC and the group shuffle by hand;
+- the splits by hand, on the Phase 1 snapshot and on the checked-in label sheets; a half
+  below `min_group_events` is not reported;
+- the warnings: no register probe (and the stages still run), M_base files with other
+  tokens, a missing or empty `memtest.jsonl` (the model is not loaded, nothing is written);
 - RQ5 and RQ6 recover planted coefficients; `doc_signals` equals a direct call of
   `phase2.acts.project`, on a tiny random model;
 - the whole CLI end to end, with source-type names that contain a slash and a space,
@@ -396,8 +465,13 @@ memory at full scale; whether the figures read well with real noise.
   between a span and its negative can still be content. `p_noreg` addresses register
   only as far as one linear probe captures it.
 - **Label leakage through the prompt in RQ3.** Folds hold out whole prompts, and the
-  negative baseline measures what the prompt gives away, but both rely on LLM labels
-  that are known to be weak (`phase2/README.md` I2).
+  negative baseline measures what the prompt gives away. Code is confounded with the
+  prompt type (tutorial prompts only), so a high span AUROC for code means little unless
+  `span_minus_negative` is above zero.
+- **The Holm family of `contrasts.csv`** now also holds the six split groups. Nobody has
+  named the headline contrasts (P3-2); until then read `p_holm` as conservative.
+- **Small halves.** `post:code` is 9 events in 3 event groups; the generic / specific
+  halves are 24 / 26 until more events are hand-labelled.
 - **RQ5 text.** Phase 1 decoded prefix and reference separately, which loses the space
   between them; `docs.doc_text` puts one back by rule. It is wrong when a word is split
   across the two, and it adds no space before a reference that starts with an opening

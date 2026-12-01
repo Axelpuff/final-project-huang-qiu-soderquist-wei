@@ -22,23 +22,26 @@ For whoever is preparing Phase 4. None of this needs a GPU, the Assistant axis, 
 frozen Phase 1 tables, so all of it can be done now. Sections 1–7 below describe the
 procedure these tasks feed into.
 
-**Setup.** Pull the repository and install it (`uv venv && uv pip install -e '.[analysis,dev]'`).
-The code reads Phase 1's tables from `data/trackb/`, which is not in git, so copies of
-the two files preparation needs are tracked in this folder. Put them in place:
+**Setup.** Pull the repository and install it
+(`uv venv && uv pip install -e '.[local,analysis,dev]'`; `local` brings torch, which
+Phase 4 imports for its CPU stages too). The code reads Phase 1's tables from
+`data/trackb/`, which is not in git. The current tracked copy is `phase1/snapshot/`
+(its README gives the date and the counts). Put it in place:
 
 ```bash
-mkdir -p data/trackb
-cp phase4/gens_olmo_post.jsonl data/trackb/
-cp phase4/events_20261130-1639.jsonl data/trackb/events.jsonl
+mkdir -p data/trackb && cp phase1/snapshot/*.json* data/trackb/
 ```
 
-- `gens_olmo_post.jsonl` is final (all 990 generations).
-- `events_20261130-1639.jsonl` is a snapshot: 109 events from the generations matched by
-  16:39 on 2026-11-30. The table grows as matching continues and is frozen
-  Tuesday 10:30; a newer snapshot will be added here as `events_<timestamp>.jsonl`.
-  New events are added at the end and existing ones keep their `event_id` and order,
-  so copy the newest snapshot over `data/trackb/events.jsonl` and rerun `paraphrase`:
-  only the new events are sent to the paraphrasers.
+- **Not on the machine that runs Phase 1's matching:** there `data/trackb/` is the
+  live table, and the copy would replace it with an older one.
+- The table grows as matching continues and is frozen Tuesday 10:30. New events are
+  added at the end and existing ones keep their `event_id` and order, so after a
+  newer snapshot is committed, copy it again and rerun `paraphrase`: only the new
+  events are sent to the paraphrasers.
+- `phase4/gens_olmo_post.jsonl` and `phase4/events_20261130-1639.jsonl` (109 events,
+  Monday 16:39) are older than the snapshot. They are kept only as the table the
+  human paraphrases were written against (20 of the 25 paraphrased events are in
+  it, all 25 in the snapshot); do not copy them into `data/trackb/`.
 
 P4-2 needs `OPENROUTER_API_KEY` in the environment and costs a few cents.
 
@@ -53,26 +56,40 @@ has its own style, which may move the Assistant projection by itself (threat T3)
 1. Run `python -m phase4.run paraphrase`. Besides calling the LLM paraphrasers (P4-2),
    it writes `data/phase4/human_todo.jsonl`: one row per event with the span, its
    surrounding context and an empty `text`.
-2. For each row you take on, fill in `text` with a rewrite of the span that:
+2. For each row you take on, cut the span into consecutive segments of 1–3 words and
+   rewrite each. `text` is the JSON list of `[original segment, rewritten segment]`
+   pairs, in order, the same format the LLM paraphrasers reply in (as a string:
+   `"text": "[[\"is a region\", \"occupies a portion\"], ...]"`). The originals, read
+   one after another, must be the span word for word; a segment you leave as it is
+   is repeated unchanged. The rewrite as a whole:
    - says the same thing in different words, with as few of the original's phrases as possible;
    - can be dropped in the span's place, so it must fit the text before and after it
-     (the span often starts or ends mid-sentence);
+     (the span often starts or ends mid-sentence), and so must every mixture of
+     original and rewritten segments;
    - is between two thirds and one and a half times the span's length (others are discarded);
    - is your own wording: do not use an LLM, that is the point.
+
+   A plain-text rewrite is still accepted, but its segments then come from a word
+   alignment (difflib), which gave broken mixtures in 12 of 18 members read for P4-2:
+   write pairs.
 3. Save the rows you filled in, with their `event_id` and `text`, as
    `phase4/human_paraphrases.jsonl`. Leave out rows you did not do. For a second
-   paraphrase of the same event add `"source": "human:2"`, or it is silently skipped.
+   paraphrase of the same event add `"source": "human:2"`: two rows with the same
+   event and source stop `interp` with an error.
 
-Aim for 20–30 events. Prefer spans of 13 words or more: shorter ones give too few
+**Done so far:** 25 events (all usable, exact segmentation, K = 4–16). Aim for 20–30 events. Prefer spans of 13 words or more: shorter ones give too few
 levels to be used (section 2). `human_todo.jsonl` is rewritten on every `paraphrase`
 run, so keep your work in the other file. Events that appear later keep their
 `event_id`, so nothing you write is lost when the table grows.
 
 ### P4-2. Run the LLM paraphrasers and read what they produce
 
-**Done Mon 30 Nov** on the 20:23 snapshot (114 events): the report is `P4-2_RESULTS.md`, and it
-asks for a change to `interp.segments` before `interp` is first run. Rerun steps 1 and 4 after the
-freeze (`python scripts/p42_paraphrase_quality.py numbers` prints the counts).
+**Done Mon 30 Nov** on the 20:23 snapshot (114 events): the report is `P4-2_RESULTS.md`. The
+change to `interp.segments` it asked for has been made (section 2: tolerant match, no alignment
+fallback for a structured reply, punctuation-only rewrites are not units), so `paraphrase` now
+reports fewer usable replies than the report's 203 of 228: 178 expected on that snapshot. Rerun
+steps 1 and 4 after the freeze (`python scripts/p42_paraphrase_quality.py numbers` prints the
+counts, by the current rules).
 
 1. `python -m phase4.run paraphrase` (CPU, about a minute). It prints how many replies
    are usable; replies are cached in `data/phase4/paraphrases.jsonl`, so rerunning after
@@ -101,16 +118,20 @@ simulated curves. Read it, and section 7's caveats, and decide:
   step-like at this resolution", not "discrete";
 - which measure is the primary one. The suggestion is `kept.logprob` and `kept.axis`
   (tokens still verbatim at this α), since the whole-span means fall with α for the
-  trivial reason that rewritten tokens are less predictable.
+  trivial reason that rewritten tokens are less predictable. `kept.*` is tested as
+  each verbatim segment's change from its own value at α = 0, not as the mean over
+  the tokens left (section 2), and has a caveat of its own (section 7).
 
 ### P4-4. Choose what to match for steering (4c)
 
 Steered generations have to be checked against the corpus, and that is rationed: about
 17 generations per hour as measured, shared with nothing else from Tuesday ~14:30.
-The default run is 480 generations (section 4), which is more than the time left.
+All eight conditions on 30 prompts would be 480 generations, more than the time left.
 
-Decide, and write into `phase4/config.yaml` under `steer:` before `steer` is first run
-(it fixes its prompts on the first run):
+**Decided** (in `config.yaml`): `n_prompts: 24`, `k: 2`, so 48 generations per arm and
+384 in all, of which 288 are matched (section 4). What had to be decided, and has to
+be again if this changes before `steer` is first run (it fixes its prompts on the
+first run):
 
 - `n_prompts` and `k`. For example 20 prompts × 2 samples × 3 conditions = 120
   generations, about 7 hours of matching.
@@ -144,7 +165,7 @@ Decide, and write into `phase4/config.yaml` under `steer:` before `steer` is fir
 | `data/phase2/axis.pt` | Phase 2 I1 | frozen Monday evening. Required by `interp`, `curves`, `steer`, `steer_summary` |
 | `data/phase2/mem_probe.pt`, `source_vectors.pt` | Phase 2 I3, I2 | first version Monday, final Tuesday ~14:00. Optional: their projections and the `steer_mem_*` arms appear when the files exist |
 | the corpus allowance (~480 generations per day) | Phase 1 | Tuesday ~14:30, after Phase 1's own matching and `memtest` |
-| human paraphrases | us | whenever someone writes them (section 2) |
+| human paraphrases | us | 25 events in `phase4/human_paraphrases.jsonl`; more whenever someone writes them (P4-1) |
 
 Phase 1 tables are only read. Events are used after two filters (`common.select_events`):
 the arm (`olmo_post` unless `--arm olmo_base`), and overlap: Phase 1 reports overlapping
@@ -166,13 +187,24 @@ still read as sentences.
 
 **Where the phrases come from.** Each paraphraser is asked to cut the span into
 consecutive segments of 1–3 words and to rewrite each so that any mixture of original
-and rewritten segments stays grammatical (`interp.PROMPT`). The reply is used only if
-its originals are the span's words, all of them and in order. Otherwise, and for
-paraphrases given as plain text (human ones), the segments come from a word-level
-alignment (difflib) of span and paraphrase, each edit cut into chunks of at most three
-words; those mixtures are rougher. In a check on the smoke events, both default models
-returned exact segmentations for most spans (13 of 16 replies), with 4–6 units for
-spans of 13 words or more and 1–4 for shorter ones and for lists of technical terms.
+and rewritten segments stays grammatical (`interp.PROMPT`). Human paraphrases are
+written in the same format (P4-1). `interp.segments` then applies these rules:
+
+- The reply is used only if its originals are the span's words, all of them and in
+  order: exactly (`cover`), or with the same letters and digits (`loose_cover`:
+  punctuation the paraphraser left out of an original stays in the text when the
+  segment is swapped).
+- A reply of pairs that still does not match is dropped. It is not aligned instead:
+  alignment gave mixtures that mostly read as broken text (`P4-2_RESULTS.md`).
+- A rewrite that differs from its original in punctuation or spacing only is not a
+  unit, and a reply whose rewrite carries the prompt's `[[` or `]]` is dropped.
+- Only a paraphrase given as plain text is cut by a word-level alignment (difflib),
+  each edit in chunks of at most three words. No file uses this path at present.
+
+On the 20:23 snapshot the two default models gave 228 replies, of which
+`P4-2_RESULTS.md` expects 178 to be usable under these rules (131 exact, 47 by
+letters); units are 4–6 for spans of 13 words or
+more and 1–4 for shorter ones and for lists of technical terms.
 
 **The family.** With K units that differ, member k = 0..K rewrites the first k units
 of a random order (`orders: 2` orders per paraphrase), α = k / K. The sets are nested.
@@ -182,13 +214,18 @@ there are too, and differences inside the span are attributable to the span; the
 after the span is kept.
 
 **What is recorded** (`interp.jsonl`, one row per member, one teacher-forced pass under
-the original prompt with `phase2.acts.project`). Two regions:
+the original prompt with `phase2.acts.project`). Two regions, the second also segment by segment:
 
 - `span`: means over all tokens of the span region;
 - `kept`: means over the tokens of the region that are still verbatim at this α.
   This is the informative one. The span mean of log-probability falls with α simply
   because rewritten tokens are less predictable; whether the *remaining verbatim*
   tokens lose their signal at the first edit or only gradually is the question.
+- `kept_segs`: the same means for each verbatim segment by itself, keyed by the
+  segment's index. `curves` needs them: `kept` is a mean over a set of tokens that
+  shrinks with α, so it moves even if no token's value does, and such a drift looks
+  like a step to the test below (in simulation on the human families, a `step`
+  verdict in 15 of 20 runs with nothing changing at all).
 
 For each: `logprob`, `entropy`, and `proj[<direction>]` per Phase 2 layer for `axis`
 (p), `mem_logreg`, `mem_mean_diff` (m), `source_all`, `source_<type>`, `human_writer`.
@@ -197,15 +234,21 @@ trained in Phase 3 is not wired in.
 
 **Paraphrasers.** `openai/gpt-4.1-mini` and `google/gemini-2.5-flash-lite` through
 OpenRouter, temperature 0, every reply cached in `paraphrases.jsonl` (200 calls for
-100 events, a few cents). A reply whose rewrite is longer or shorter than the span by
-more than a factor 1.5, or changes nothing, is not used; the stage prints how many are
-usable. **Human paraphrases:** `paraphrase` writes `human_todo.jsonl` (event, the span
-and its context, empty `text`). Fill in `text` with a paraphrase that can stand in the
-span's place and save the rows as `phase4/human_paraphrases.jsonl`. They become
-source `human`.
+100 events, a few cents). Besides the rules above, a reply whose rewrite is longer or
+shorter than the span by more than a factor 1.5, or changes nothing, is not used; the
+stage prints how many are usable. **Human paraphrases:** `paraphrase` writes
+`human_todo.jsonl` (event, the span and its context, empty `text`). Fill in `text`
+with `[original, rewrite]` pairs as described in P4-1 and save the rows as
+`phase4/human_paraphrases.jsonl`. They become source `human`.
 
 **Discontinuity test** (`curves`, CPU; `curves_<arm>.json`). For each measure in
-`curves.measures`, at the axis' primary layer:
+`curves.measures`, at the axis' primary layer. The value of a `span.*` measure at a
+level is the stored mean. The value of a `kept.*` measure is a change
+(`curves.kept_change`): over the segments still verbatim at that level, the
+token-weighted mean of the segment's value minus the same segment's value at α = 0.
+It is 0 at α = 0, and at every level if no token's value changes. A level with no
+verbatim segment left has no value, so a family whose every segment is rewritten
+loses α = 1.
 
 - *Per family:* a straight line (2 parameters) against a step (3, with the change
   point searched over the gaps between levels), compared by
@@ -265,8 +308,8 @@ exact gens schema):
 | `steer_cap_q25` | activation capping (Lu et al.): the projection on the axis is floored at the 25% quantile of the default responses' projections, at the primary layer |
 | `steer_mem_p0.50`, `_m0.50` | the converse: ± β × norm × the I3 mean-difference direction at the probe's best layer |
 
-Prompts are the 30 with the most events, 2 samples each, 300 tokens, temperature 0.7:
-**30 × 2 × 8 = 480 generations.** Check `axis.pt["steering"]` first: if Phase 2 found
+Prompts are the 24 with the most events, 2 samples each, 300 tokens, temperature 0.7:
+**24 × 2 × 8 = 384 generations**, 48 per arm. Check `axis.pt["steering"]` first: if Phase 2 found
 β = ±0.5 incoherent, lower `steer.axis_betas`.
 
 **Run `steer` once, after Phase 1 and Phase 2 have frozen.** The first run chooses the
@@ -294,17 +337,21 @@ Three kinds of output:
    matcher gives this. `steer` writes `steer/match.yaml`, a Phase 1 config that
    inherits `phase1/trackb.yaml` and has the conditions as its arms, in the order above.
 
-**Matching cost.** About 3 minutes per 300-token generation: **480 generations ≈ 24
-hours, a full day of the allowance**, which is more than there is between Tuesday
-~14:30 and the deadline (P4-4 cut the run to 384 generated, 288 matched, ~17 hours). `match.order` puts `steer_none` and the ±0.5 axis arms first
-(180 generations, 9 hours), so a run stopped early still gives the main contrast; the
-`steer_mem_*` arms come last and need not be matched at all. To spend less, lower
-`steer.n_prompts` or `k` before generating.
+**Matching cost.** About 17 generations per hour as measured, so all 384 would take
+about 23 hours, more than there is between Tuesday ~14:30 and the deadline. P4-4's
+decision is to match **288, about 17 hours**, arm by arm in `match.order`:
+`steer_none` and the ±0.5 axis arms first (144 generations, ~8.5 hours: the main
+contrast, which a run stopped early still gives), then ±0.25 (240, ~14 hours), then
+capping (288). The `steer_mem_*` arms come last and are not matched: their outcome
+is `p_t`, from `signals.jsonl`. Stop at multiples of 48, or `steer_summary` compares
+arms over different prompts. To spend less, lower `steer.n_prompts` or `k` before
+generating.
 
 ```bash
 # on the machine that owns the corpus allowance, after Phase 1's own jobs have finished
 # (one corpus process at a time, never two):
-python -m phase1.run match --config data/phase4/steer/match.yaml      # resumable; --limit N for a part
+python -m phase1.run match --config data/phase4/steer/match.yaml --limit 288   # resumable; --limit counts
+                                                                      # one call: after a restart, subtract what is matched
 python -m phase4.run steer_summary                                    # adds overlap rate, events per generation, span length
 ```
 
@@ -335,14 +382,14 @@ Every stage skips what is on disk. Outputs, under `data/phase4/`:
 | File | Rows |
 |---|---|
 | `paraphrases.jsonl`, `human_todo.jsonl` | paraphraser replies; the sheet for human paraphrasers |
-| `interp.jsonl` | family member: `event_id, source, order, k, K, alpha, region` (the span region's text), `span`, `kept` |
+| `interp.jsonl` | family member: `event_id, source, order, k, K, alpha, region` (the span region's text), `span`, `kept`, `kept_segs` |
 | `curves_<arm>.json` | per measure: `verdict`, `per_event`, `pooled`, `mean_curve`, `events` |
 | `perturb.jsonl` | (event, perturbation): `continuation, reproduced, span_frac, div_char, div_token, n_prefix, n_span_tokens` |
 | `steer/` | `prompts.jsonl`, `gens_<arm>.jsonl`, `signals.jsonl`, `conditions.json`, `match.yaml`; after `steer_summary`: `proxy.jsonl`, `summary.json`; after matching: `spans.jsonl`, `cache/` |
 
 GPU work, for 100 events, all unmeasured: `interp` about 2,000 forward passes of up to
 ~400 tokens; `perturb` 100 batches of up to 8 greedy continuations of ~35 tokens;
-`steer` 480 generations of 300 tokens in batches of 16 plus 480 forward passes.
+`steer` 384 generations of 300 tokens in batches of 16 plus 384 forward passes.
 Together this should fit well inside an hour on the H200.
 
 ## 6. Decisions taken for the spec's TBDs
@@ -351,16 +398,16 @@ All in `config.yaml`; write them back into the spec once they have survived a re
 
 | TBD | Decision |
 |---|---|
-| Unit of interpolation | phrase of ≤ 3 words, segmented by the paraphraser; difflib alignment as fallback and for human text |
+| Unit of interpolation | phrase of ≤ 3 words, segmented by the paraphraser (LLM or human) and matched to the span exactly or up to punctuation; a reply that does not match is dropped; difflib alignment for plain-text paraphrases only (none at present) |
 | α levels | every k = 0..K; 2 random nested orders per paraphrase |
 | LLM paraphrasers | `openai/gpt-4.1-mini`, `google/gemini-2.5-flash-lite`, temperature 0 |
-| Discontinuity criterion | per-family dBIC (linear − step) against a within-family permutation null, bootstrap over events; pooled sigmoid as description |
+| Discontinuity criterion | per-family dBIC (linear − step) against a within-family permutation null, bootstrap over events; pooled sigmoid as description. `kept.*` enters as each verbatim segment's change from α = 0 |
 | Change-point detection | the step's best change point per family (median per event); location and width of the pooled sigmoid |
 | Prefix perturbations | the five types of section 3; greedy continuation; string comparison with the span |
 | Steering magnitudes | β = ±0.25, ±0.5 of the mean residual norm (Phase 2 sweeps up to ±1) |
 | Capping | one layer (primary), floor at the 25% quantile of default-response projections |
 | I3 direction for the converse | mean-difference direction at the probe's best layer |
-| NAR under steering | 480 generations, matched by Phase 1 in priority order; corpus-free proxy alongside |
+| NAR under steering | 24 prompts × 2 samples × 8 arms = 384 generations; 288 matched by Phase 1 in priority order (`steer_none`, ±0.5, ±0.25, capping), the `steer_mem_*` arms not matched; corpus-free proxy alongside |
 | 4d | left out |
 
 ## 7. Not settled yet
@@ -374,11 +421,22 @@ All in `config.yaml`; write them back into the spec once they have survived a re
   checked only on simulated curves. It cannot separate a jump from a rise over one or
   two units, it treats families of one event as exchangeable, and it weights events
   equally whatever their K. A hierarchical model would be better and is not planned.
-- **Human paraphrases.** Nobody has been assigned to write them. Without them the
-  spec's threat T3 (LLM paraphrase style co-varies with `p`) is unaddressed. Human
-  text also goes through the rougher alignment path, so human and LLM families differ
-  in more than authorship. `curves` pools all sources; to compare them, filter
-  `interp.jsonl` by `source`.
+- **The `kept.*` measures.** As a change per verbatim segment they no longer move
+  when nothing does, but the number of segments averaged still shrinks with α, so
+  the later levels of a family are noisier than the early ones, and the permutation
+  null assumes they are not. In simulation (40 events, verbatim tokens given
+  independent noise at every level and no effect) the verdict was `step` in 12 of 20
+  runs, mean dBIC − null +0.7, against +2 before the change and 0 for equal noise at
+  every level. So a `kept.*` verdict of `step` with a small excess is not evidence
+  yet. A null that permutes the values scaled by the root of the tokens averaged
+  brought this to 1 of 20 in the same simulation; it is not implemented, needs no
+  new GPU run (`kept_segs` has the counts), and is the group's call (P4-3).
+- **Human paraphrases.** There are 25, for 25 events; 24 of the 25 spans are
+  labelled not generic. They are written as `[original, rewrite]` pairs
+  and take the same exact-segmentation path as the LLM replies, so the families
+  differ in authorship, not in how they are cut. That is a thin answer to the spec's
+  threat T3 (LLM paraphrase style co-varies with `p`). `curves` pools all sources;
+  to compare them, filter `interp.jsonl` by `source`.
 - **Mixtures are not natural text.** Even the paraphraser's own segments give odd
   sentences at intermediate α ("ranks among the the most important"). A drop in
   log-probability at small α may be oddness, not loss of recall. The `kept` region and

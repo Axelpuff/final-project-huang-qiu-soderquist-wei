@@ -19,7 +19,8 @@ python -m phase2.run mem_probe --config phase2/config.yaml
   (bootstrap interval 0.7211--0.7760).
 - Mean-difference AUROC was highest at layer 45: 0.7598
   (bootstrap interval 0.7323--0.7857).
-- Base log-probability AUROC: 0.6579 (0.6342--0.6815).
+- M_post token log-probability AUROC (the baseline the probe has to beat): 0.6579
+  (0.6342--0.6815). The M_base log-probability was not evaluated in I3.
 - Negative-entropy AUROC: 0.6649 (0.6413--0.6893).
 - The selected memorization statistic is the probe at layer 38.
 

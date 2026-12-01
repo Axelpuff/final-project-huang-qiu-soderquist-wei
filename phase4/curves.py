@@ -17,6 +17,13 @@ positive when the jump model is preferred:
                smooth, so read it as a description and the per-family test as the
                test.
 
+`kept.*` (tokens still verbatim) is not read as the mean over those tokens: that
+set shrinks with alpha, so its mean drifts even when no token's value changes,
+and a step fits such a drift much better than it fits the drift's shuffle. It is
+the change of each verbatim segment from its own value at alpha = 0, averaged
+over the segments still verbatim (`kept_change`): 0 at every level when nothing
+changes.
+
 Confidence intervals resample events. BIC under-counts the freedom of a searched
 change point, so on pure noise dBIC is not centred exactly on its nominal value;
 `null_dbic` gives the reference: the same fits on the same alphas with the values
@@ -73,11 +80,8 @@ def dbic_step(alpha, v) -> tuple[float, float]:
     return fit_linear(alpha, v)["bic"] - step["bic"], step["c"]
 
 
-def value(row: dict, measure: str, li: int) -> float:
-    """`<region>.<name>` of an interp.jsonl row: region is span or kept, name is
-    logprob, entropy or a direction (read at layer index li)."""
-    region, name = measure.split(".", 1)
-    r = row[region]
+def _read(r: dict | None, name: str, li: int) -> float:
+    """logprob, entropy or a direction (at layer index li) of one region's means."""
     if r is None:
         return np.nan
     if name in r:
@@ -85,15 +89,42 @@ def value(row: dict, measure: str, li: int) -> float:
     return r["proj"][name][li] if name in r["proj"] else np.nan      # a row written before that Phase 2 file existed
 
 
+def value(row: dict, measure: str, li: int) -> float:
+    """`<region>.<name>` of an interp.jsonl row as stored: region is span or kept,
+    name is logprob, entropy or a direction (read at layer index li). For kept this
+    is the plain mean over the verbatim tokens: a description, not what is tested."""
+    region, name = measure.split(".", 1)
+    return _read(row[region], name, li)
+
+
+def kept_change(row: dict, base: dict | None, name: str, li: int) -> float:
+    """`kept.<name>` as tested: the mean, over the segments still verbatim in `row`
+    and weighted by their tokens, of the segment's value minus the same segment's
+    value in `base`, its family's alpha = 0 row. A segment whose token count is not
+    the one it had at alpha = 0 (a token shared with a rewritten neighbour) is left
+    out. NaN when no segment is left, or for rows without `kept_segs`."""
+    segs, segs0 = row.get("kept_segs") or {}, (base or {}).get("kept_segs") or {}
+    num = den = 0.0
+    for i, s in segs.items():
+        s0 = segs0.get(i)
+        d = _read(s, name, li) - _read(s0, name, li) if s0 and s0["n"] == s["n"] else np.nan
+        if np.isfinite(d):
+            num, den = num + s["n"] * d, den + s["n"]
+    return num / den if den else np.nan
+
+
 def families(rows: list[dict], measure: str, li: int, min_levels: int) -> list[dict]:
     """{event_id, alpha, v} per family, levels sorted, levels where the measure is
     undefined dropped. Families without alpha = 0 or with fewer than min_levels
-    levels are left out."""
-    fams: dict[tuple, list] = {}
+    levels are left out. v is `value` for span.* and `kept_change` for kept.*."""
+    region, name = measure.split(".", 1)
+    by_fam: dict[tuple, list] = {}
     for r in rows:
-        fams.setdefault((r["event_id"], r["source"], r["order"]), []).append((r["alpha"], value(r, measure, li)))
+        by_fam.setdefault((r["event_id"], r["source"], r["order"]), []).append(r)
     out = []
-    for (event_id, _, _), pts in sorted(fams.items()):
+    for (event_id, _, _), rs in sorted(by_fam.items()):
+        base = next((r for r in rs if r["alpha"] == 0), None)
+        pts = [(r["alpha"], kept_change(r, base, name, li) if region == "kept" else value(r, measure, li)) for r in rs]
         a, v = np.array(sorted(p for p in pts if np.isfinite(p[1]))).reshape(-1, 2).T
         if len(a) >= min_levels and a[0] == 0:
             out.append({"event_id": event_id, "alpha": a, "v": v})
