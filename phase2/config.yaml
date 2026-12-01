@@ -19,7 +19,7 @@ token_signals:
   # false: every generation gets signals now (~15 MB each at 5 layers x 300 tokens,
   # ~17 GB for all 1,110), so generations matched later need no GPU. true: only
   # generations that already have a row in spans.jsonl; re-run as matching goes on.
-  only_matched: false
+  only_matched: true
 
 axis:                                   # I1
   model_name: OLMo                      # fills "You are {model_name}." in the default prompts

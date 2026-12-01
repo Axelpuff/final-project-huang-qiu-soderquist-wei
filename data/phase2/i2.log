@@ -1,0 +1,5 @@
+== source_vectors
+137 events with signals for span and negative
+events per source type {'multi-author reference': 108, 'other': 2, 'single-author prose': 18, 'code': 9}
+events per author {None: 126, 'Business Insider': 1, 'Rush Limbaugh': 1, 'dclm': 4, 'Satya Nadella': 1, 'Unknown': 1, 'unknown': 1, 'Vincent Gaddis': 1, 'Tevosha Edwards': 1}
+vectors for ['multi-author reference']; human_writer True; authors []
