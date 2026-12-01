@@ -64,7 +64,24 @@
     "total": 479,
     "from_sibling": 475
   },
-  "memtest": {},
+  "memtest": {
+    "instruct": {
+      "tested": 895,
+      "emitted_tested": 395,
+      "D_mem": 101,
+      "D_mem_and_emit": 98,
+      "D_mem_not_emit": 3,
+      "matched_pairs": 3
+    },
+    "raw": {
+      "tested": 895,
+      "emitted_tested": 395,
+      "D_mem": 110,
+      "D_mem_and_emit": 98,
+      "D_mem_not_emit": 12,
+      "matched_pairs": 7
+    }
+  },
   "corpus_queries": {
     "output_tokens_matched": 134189
   },

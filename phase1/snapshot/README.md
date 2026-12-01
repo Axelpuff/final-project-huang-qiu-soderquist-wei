@@ -1,4 +1,4 @@
-# Phase 1 tables, snapshot of Tue 2026-12-01 10:49 EST
+# Phase 1 tables, snapshot of Tue 2026-12-01 15:12 EST
 
 386 generations matched, 484 events. Not final until the header says FROZEN
 (planned Tue 2026-12-01 10:30); later snapshots only add rows, and `event_id`s do not change.
