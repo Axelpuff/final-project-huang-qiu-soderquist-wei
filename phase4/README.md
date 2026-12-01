@@ -60,7 +60,7 @@ has its own style, which may move the Assistant projection by itself (threat T3)
    - is between two thirds and one and a half times the span's length (others are discarded);
    - is your own wording: do not use an LLM, that is the point.
 3. Save the rows you filled in, with their `event_id` and `text`, as
-   `data/phase4/human_paraphrases.jsonl`. Leave out rows you did not do. For a second
+   `phase4/human_paraphrases.jsonl`. Leave out rows you did not do. For a second
    paraphrase of the same event add `"source": "human:2"`, or it is silently skipped.
 
 Aim for 20–30 events. Prefer spans of 13 words or more: shorter ones give too few
@@ -119,7 +119,7 @@ Decide, and write into `phase4/config.yaml` under `steer:` before `steer` is fir
 
 ### What to hand back
 
-- `data/phase4/human_paraphrases.jsonl`
+- `phase4/human_paraphrases.jsonl`
 - a short note on paraphrase quality from P4-2 (numbers, and whether the prompt or
   unit should change)
 - the agreed criterion and wording from P4-3, written into the spec
@@ -197,7 +197,7 @@ OpenRouter, temperature 0, every reply cached in `paraphrases.jsonl` (200 calls 
 more than a factor 1.5, or changes nothing, is not used; the stage prints how many are
 usable. **Human paraphrases:** `paraphrase` writes `human_todo.jsonl` (event, the span
 and its context, empty `text`). Fill in `text` with a paraphrase that can stand in the
-span's place and save the rows as `data/phase4/human_paraphrases.jsonl`. They become
+span's place and save the rows as `phase4/human_paraphrases.jsonl`. They become
 source `human`.
 
 **Discontinuity test** (`curves`, CPU; `curves_<arm>.json`). For each measure in
