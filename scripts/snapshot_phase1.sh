@@ -15,7 +15,7 @@ cat > "$dst/README.md" <<EOF
 # Phase 1 tables, snapshot of $(date '+%a %Y-%m-%d %H:%M %Z')
 
 $n generations matched, $(wc -l < "$dst/events.jsonl") events. Not final until the header says FROZEN
-(planned Tue 2026-12-01 08:00); later snapshots only add rows, and \`event_id\`s do not change.
+(planned Tue 2026-12-01 10:30); later snapshots only add rows, and \`event_id\`s do not change.
 
 To use, from the repo root:
 

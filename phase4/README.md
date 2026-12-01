@@ -35,7 +35,7 @@ cp phase4/events_20261130-1639.jsonl data/trackb/events.jsonl
 - `gens_olmo_post.jsonl` is final (all 990 generations).
 - `events_20261130-1639.jsonl` is a snapshot: 109 events from the generations matched by
   16:39 on 2026-11-30. The table grows as matching continues and is frozen
-  Tuesday 08:00; a newer snapshot will be added here as `events_<timestamp>.jsonl`.
+  Tuesday 10:30; a newer snapshot will be added here as `events_<timestamp>.jsonl`.
   New events are added at the end and existing ones keep their `event_id` and order,
   so copy the newest snapshot over `data/trackb/events.jsonl` and rerun `paraphrase`:
   only the new events are sent to the paraphrasers.
@@ -102,7 +102,7 @@ simulated curves. Read it, and section 7's caveats, and decide:
 ### P4-4. Choose what to match for steering (4c)
 
 Steered generations have to be checked against the corpus, and that is rationed: about
-17 generations per hour as measured, shared with nothing else from Tuesday midday.
+17 generations per hour as measured, shared with nothing else from Tuesday ~14:30.
 The default run is 480 generations (section 4), which is more than the time left.
 
 Decide, and write into `phase4/config.yaml` under `steer:` before `steer` is first run
@@ -136,10 +136,10 @@ Decide, and write into `phase4/config.yaml` under `steer:` before `steer` is fir
 
 | Input | From | When (`phase1/README.md` §0.3, `phase2/README.md` §2) |
 |---|---|---|
-| `data/trackb/events.jsonl`, `gens_olmo_post.jsonl` (and `gens_olmo_base.jsonl`) | Phase 1 | first ~50 events Monday morning; frozen Tuesday 08:00 |
+| `data/trackb/events.jsonl`, `gens_olmo_post.jsonl` (and `gens_olmo_base.jsonl`) | Phase 1 | first ~50 events Monday morning; frozen Tuesday 10:30 (interim snapshot in `phase1/snapshot/` at 08:00) |
 | `data/phase2/axis.pt` | Phase 2 I1 | frozen Monday evening. Required by `interp`, `curves`, `steer`, `steer_summary` |
-| `data/phase2/mem_probe.pt`, `source_vectors.pt` | Phase 2 I3, I2 | first version Monday, final Tuesday midday. Optional: their projections and the `steer_mem_*` arms appear when the files exist |
-| the corpus allowance (~480 generations per day) | Phase 1 | Tuesday ~12:00, after Phase 1's own matching and `memtest` |
+| `data/phase2/mem_probe.pt`, `source_vectors.pt` | Phase 2 I3, I2 | first version Monday, final Tuesday ~14:00. Optional: their projections and the `steer_mem_*` arms appear when the files exist |
+| the corpus allowance (~480 generations per day) | Phase 1 | Tuesday ~14:30, after Phase 1's own matching and `memtest` |
 | human paraphrases | us | whenever someone writes them (section 2) |
 
 Phase 1 tables are only read. Events are used after two filters (`common.select_events`):
@@ -291,8 +291,8 @@ Three kinds of output:
    inherits `phase1/trackb.yaml` and has the conditions as its arms, in the order above.
 
 **Matching cost.** About 3 minutes per 300-token generation: **480 generations ≈ 24
-hours, a full day of the allowance**, which is all the time there is between Tuesday
-midday and the deadline. `match.order` puts `steer_none` and the ±0.5 axis arms first
+hours, a full day of the allowance**, which is more than there is between Tuesday
+~14:30 and the deadline (P4-4 cut the run to 384 generated, 288 matched, ~17 hours). `match.order` puts `steer_none` and the ±0.5 axis arms first
 (180 generations, 9 hours), so a run stopped early still gives the main contrast; the
 `steer_mem_*` arms come last and need not be matched at all. To spend less, lower
 `steer.n_prompts` or `k` before generating.

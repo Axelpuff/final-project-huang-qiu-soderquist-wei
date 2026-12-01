@@ -46,7 +46,7 @@ generations were matched in that window. The order as it actually runs:
 |---|---|---|---|---|
 | 1 | M_post : encyclopedia, tutorial (P1) | 119 | 119 | done Mon 18:46 |
 | 2 | M_base : encyclopedia, tutorial (part) | 25 | 144 | done Mon 20:20 |
-| 3 | M_post : tutorial (the last one), topic article (P2) | 301 | 445 | ~220 of them by the Tue 08:00 freeze |
+| 3 | M_post : tutorial (the last one), topic article (P2) | 301 | 445 | ~280 of them by the Tue 10:30 freeze |
 | 4 | M_base : encyclopedia, tutorial (rest) | 95 | 540 | not reached before the freeze |
 | 5 | M_post : recommendation letter, news | 80 | 620 | not reached |
 | 6 | M_post : WildChat (P3) | 100 | 720 | not reached |
@@ -56,7 +56,7 @@ Measured yield on the first 100 M_post generations: **121 events** (32 of ≥ 10
 characters, 2 of ≥ 250), 7.3% of characters covered; 94 of the events are multi-author
 reference text. This replaces the earlier transfer estimate of 60–120 events from 720
 generations. The 25 M_base generations gave 48 events (11 of ≥ 250 characters), 15.9% of
-characters covered. Expect about 365 generations matched at the freeze (25 M_base, ~340 M_post).
+characters covered. Expect about 425 generations matched at the freeze (25 M_base, ~400 M_post).
 
 ### 0.3 Schedule and handoffs
 
@@ -67,9 +67,9 @@ The dates assume T0 ≈ Sunday 23:00; every hour of delay moves them by an hour.
 |---|---|---|---|
 | H0 | model ids, `data/trackb/prompts.jsonl`, file schemas, the smoke tables in `data/smoke` as fixtures | now | Phase 2 Assistant axis and controls (needs only M_post); Phase 3 and 4 code written against the fixtures |
 | H1 | first ~50 events, with negatives and labels | T0 + ~8 h (Mon morning) | memorization-signal probes (I3); first paraphrase families (4a) |
-| H2 | E, E⁻, labels frozen | Tue 08:00 | Phase 3 analyses; author vectors (I2); 4a, 4b |
-| H3 | D_mem, D_emit (`memtest.jsonl`) | Tue ~12:00 (needs M_post served again) | RQ5 |
-| after H3 | the API allowance (~480 generations per day) | Tue 12:00 → Wed | Phase 4c: every steered generation has to be matched |
+| H2 | E, E⁻, labels frozen | **Tue 10:30** (moved from 08:00 on Mon evening for ~50 more events; an interim snapshot is pushed at 08:00 so nobody waits) | Phase 3 analyses; author vectors (I2); 4a, 4b |
+| H3 | D_mem, D_emit (`memtest.jsonl`) | Tue ~14:30 (needs M_post served again) | RQ5 |
+| after H3 | the API allowance (~480 generations per day) | Tue 14:30 → Wed ~07:30 | Phase 4c: every steered generation has to be matched |
 
 `events.jsonl`, `negatives.jsonl`, `labels.jsonl` and `report.json` are rewritten after
 every 25 matched generations (about every 75 minutes), so H1 is whatever is on disk
@@ -90,7 +90,7 @@ scripts/serve_olmo.sh post              ssh -N -L 8000:localhost:8000 -L 8011:lo
 scripts/serve_olmo.sh base              python -m phase1.run generate --config phase1/trackb.yaml --arm olmo_base
 # (cycle picks the base generations up at its next batch)
 
-# Tue 08:00: stop cycle (Ctrl-C). Serve post again, then:
+# Tue 10:30: stop cycle (Ctrl-C). Serve post again, then:
                                         python -m phase1.run memtest  --config phase1/trackb.yaml
                                         python -m phase1.run report   --config phase1/trackb.yaml
 ```

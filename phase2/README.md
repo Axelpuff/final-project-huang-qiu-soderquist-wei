@@ -35,8 +35,9 @@ Phase 2 builds four instruments on the model's residual stream:
 | Sunday night | model ids, `data/trackb/prompts.jsonl`, smoke tables | I1 generation and extraction; activation-extraction code tested on the smoke tables; I4 |
 | Monday morning | first ~50 events (tables refresh about every 75 minutes after that) | I1 validation; I3 cheap signals on real events; first I3 probe |
 | Monday evening | | **freeze I1 and the layer choice**, hand `axis.pt` to Phase 3 and Phase 4c |
-| Tuesday 08:00 | E, E⁻, labels frozen | final I2 vectors and I3 probe; hand over by Tuesday midday |
-| Tuesday ~12:00 | `memtest.jsonl` (D_mem, D_emit) | nothing new for Phase 2; Phase 3 uses your `p_t` code on these documents |
+| Tuesday 08:00 | interim snapshot of E, E⁻, labels (`phase1/snapshot/`) | run signals and probes on it, so the final run is a repeat |
+| Tuesday 10:30 | E, E⁻, labels frozen (moved from 08:00) | final I2 vectors and I3 probe; hand over by ~14:00 |
+| Tuesday ~14:30 | `memtest.jsonl` (D_mem, D_emit) | nothing new for Phase 2; Phase 3 uses your `p_t` code on these documents |
 
 Phase 3 and Phase 4c cannot start their real runs without I1, so I1 is the one thing
 that must not slip. Phase 1 expects on the order of 60–120 events in total; plan I2

@@ -185,8 +185,8 @@ phases cannot disagree about them. Phase 3 only reads them.
 | `data/phase2/axis.pt`, `controls.pt` | Phase 2 `axis`, `controls` | axis frozen Monday evening; the register probe exists only once conversational prompts are matched |
 | `data/phase2/token_signals_base/` | Phase 2 `base_logprob` | optional |
 | `data/phase2/source_vectors.pt` | Phase 2 `source_vectors` | optional; only its human-writer vector is used |
-| `events.jsonl`, `negatives.jsonl`, `labels.jsonl`, `spans.jsonl` | Phase 1 | refreshed about every 75 minutes; frozen Tuesday 08:00 |
-| `memtest.jsonl` | Phase 1 | Tuesday ~12:00 |
+| `events.jsonl`, `negatives.jsonl`, `labels.jsonl`, `spans.jsonl` | Phase 1 | refreshed about every 75 minutes; frozen Tuesday 10:30 (interim snapshot in `phase1/snapshot/` at 08:00) |
+| `memtest.jsonl` | Phase 1 | Tuesday ~14:30 |
 
 Every CPU stage recomputes from scratch, so rerun it whenever the tables or the
 instruments change. Events without token signals for both their span and their
@@ -197,7 +197,7 @@ negative are skipped, and the event count is printed.
 ```bash
 P="python -m phase3.run"                # --config phase3/config.yaml by default
 $P collect locked decode                # CPU; rerun after every Phase 1 refresh
-$P doc_signals                          # GPU, M_post, a few minutes; resumable. Tuesday midday
+$P doc_signals                          # GPU, M_post, a few minutes; resumable. Tuesday ~14:30
 $P docs                                 # CPU
 ```
 

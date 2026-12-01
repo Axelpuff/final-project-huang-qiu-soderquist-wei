@@ -17,7 +17,7 @@ The plan below was cut to fit three days. Changes from the original design, each
 
 | Area | Original | As executed |
 |---|---|---|
-| Phase 1 size | every generation matched; 300 events | about 365 of 1,110 generations matched by the freeze (the corpus API allows ~17–21 per hour); exit criterion reduced (§5.1) |
+| Phase 1 size | every generation matched; 300 events | about 425 of 1,110 generations matched by the freeze (the corpus API allows ~17–21 per hour); exit criterion reduced (§5.1) |
 | Prompt coverage | P1, P2, P3 | events come from encyclopedia, tutorial and topic-article prompts only; WildChat (P3), essay, letter, news, SOP and ELI5 generations exist but are not matched |
 | M_base | full comparison arm | 25 generations matched; M_post vs. M_base is descriptive only |
 | Source type and author (RQ3, I2, RQ6) | labelled source type; per-author vectors | dropped as measured variables: neither an LLM nor a human could label source type reliably on ~80-character spans. Replaced by code vs. prose, duplication count and hand-labelled generic vs. specific (§5.3) |
@@ -100,7 +100,7 @@ Prompt sources:
 
 Procedure:
 
-1. Sample K completions (3 for P1 encyclopedia and tutorial; 2 for other multi-seed P1 tasks and for P2; 1 for ELI5 and P3) for each of N_prompts = 550 prompts, giving 990 generations from M_post and, under a matched non-chat format, 120 from M_base (encyclopedia and tutorial prompts). Corpus lookups are rate-limited (about 56 queries, 3 minutes, per generation), so generations are matched in order of expected yield: about 365 by the freeze, of which 25 are from M_base (`phase1/README.md` §0). Measured yield on the first 100 M_post generations: 121 events, 32 of them ≥ 100 characters.
+1. Sample K completions (3 for P1 encyclopedia and tutorial; 2 for other multi-seed P1 tasks and for P2; 1 for ELI5 and P3) for each of N_prompts = 550 prompts, giving 990 generations from M_post and, under a matched non-chat format, 120 from M_base (encyclopedia and tutorial prompts). Corpus lookups are rate-limited (about 56 queries, 3 minutes, per generation), so generations are matched in order of expected yield: about 425 by the freeze (Tue 10:30), of which 25 are from M_base (`phase1/README.md` §0). Measured yield on the first 100 M_post generations: 121 events, 32 of them ≥ 100 characters.
 2. Detect spans with \|s\| ≥ L against D.
 3. Filter out spans with corpus frequency above f_max = 1,000 (boilerplate, idioms) and spans copied from the prompt.
 4. Label each event: source type ∈ {single-author prose, multi-author reference, quotation, legal/boilerplate, code, other}; author where identifiable. Labels are LLM judgements. A hand check of 50 events found them unreliable except for code (agreement on 35 of 50; 24 of 50 judged generic phrasing, of which the labeller had flagged none), so later phases do not rely on them (§5.3).
@@ -110,7 +110,7 @@ Procedure:
 Exit criterion: ≥ N_min = 150 events in total (≥ 40 of them ≥ 100 characters), ≥ 30 per source type analysed (≥ 2 types), and ≥ 10 matched pairs for RQ5. These are reduced from 300 / 75 / 3 types / 30 pairs to fit the deadline; RQ5 is expected to be underpowered. With source type dropped (§5.3), the per-type condition is read as ≥ 30 events in each half of the duplication split.
 Output: event table E, negative table E⁻, document sets D_mem and D_emit.
 
-Execution plan, handoff times to the other phases and the runbook: `phase1/README.md` §0. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue midday).
+Execution plan, handoff times to the other phases and the runbook: `phase1/README.md` §0. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue ~14:30).
 
 ### 5.2 Phase 2: Instruments
 
@@ -169,7 +169,7 @@ Fill in before Phase 3.
 - **T9. Memorization test (RQ5).** The prefix-completion test measures capability under one prompt format; a document absent from D_mem may still be memorized.
 - **T10. Source labels.** Source type and author cannot be established for most events (§5.3); the splits that replace them (duplication, code vs. prose) are coarser than the accounts A1a and A1b call for, so those two are weakly tested.
 - **T11. Generic phrasing.** About half of the hand-checked events were judged stock phrasing rather than reproduction of a specific source. Exact-match detection at ≈ 80 characters does not separate the two.
-- **T12. Coverage.** One third of the generations are matched, from three expository prompt types; the index omits the model's mid-training and post-training data. Rates are lower bounds and do not describe conversational prompts.
+- **T12. Coverage.** About 40% of the generations are matched, from three expository prompt types; the index omits the model's mid-training and post-training data. Rates are lower bounds and do not describe conversational prompts.
 - **T13. Power.** Events sharing a prompt or source document are not independent; the number of independent groups, not of events, sets the width of every interval.
 
 ## 8. Deliverables
@@ -183,10 +183,10 @@ Fill in before Phase 3.
 
 | Phase | Duration | Compute | Stop condition |
 |---|---|---|---|
-| 1. Elicitation | Sun 11-29 evening → Tue 12-01 midday. First ~50 events Mon morning; E, E⁻ frozen Tue 08:00; D_mem, D_emit Tue ~12:00 | ~3 h of one 80 GB GPU; ~36 h of rate-limited corpus queries | RQ1 exit criterion unmet → change M or prompt source |
-| 2. Instruments | Mon 11-30 → Tue 12-01 midday. I1 done Mon evening (passed); signals and probes on a Monday snapshot of E, repeated on the frozen tables Tue | ~1 day of one H200 | I1 validation fails |
+| 1. Elicitation | Sun 11-29 evening → Tue 12-01 afternoon. First ~50 events Mon morning; interim snapshot Tue 08:00; E, E⁻ frozen Tue 10:30 (moved from 08:00 for ~50 more events); D_mem, D_emit Tue ~14:30 | ~3 h of one 80 GB GPU; ~36 h of rate-limited corpus queries | RQ1 exit criterion unmet → change M or prompt source |
+| 2. Instruments | Mon 11-30 → Tue 12-01 afternoon. I1 done Mon evening (passed); signals and probes on a Monday snapshot of E, repeated on the frozen tables Tue | ~1 day of one H200 | I1 validation fails |
 | 3. Observational | Predictions (§6) before any trajectory is seen; dry run Mon night or Tue morning; real run Tue afternoon → Wed | CPU, plus ~1 h of GPU for the RQ5/RQ6 passages | Fewer than ~30 independent event groups → report intervals only, no tests |
-| 4. Interventions | Preparation (paraphrases, criterion) by Tue midday; GPU runs Tue; steering matching Tue midday → Wed ~05:00; analysis Wed | a few hours of one H200; ~17 h of rate-limited corpus queries | Fewer than ~30 events qualify for 4a → curves are descriptive, no verdict on discontinuity |
+| 4. Interventions | Preparation (paraphrases, criterion) by Tue midday; GPU runs Tue; steering matching Tue ~14:30 → Wed ~07:30; analysis Wed | a few hours of one H200; ~17 h of rate-limited corpus queries | Fewer than ~30 events qualify for 4a → curves are descriptive, no verdict on discontinuity |
 
 ## 10. Extensions
 
