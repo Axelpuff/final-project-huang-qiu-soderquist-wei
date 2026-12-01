@@ -32,6 +32,12 @@ IP and Phase 1's matching uses all of it. Nothing below does.
 
 ### P3-1. Write the predictions (spec §6) before anyone sees a result
 
+**Done Tue 1 Dec:** spec §6 is filled in from `predictions.csv`, with what would count
+against each account and where the accounts overlap. A1b is removed and the other three
+are called H1 (A1a), H2 (A2) and H3 (A3) there. The headline rows are Δp at onset and the
+effect of Assistant steering on NAR rate; every other row is exploratory. The
+instructions are kept as they were written.
+
 The spec's §6 is an empty table: six measurements against four accounts (A1a simulator
 of the author, A1b simulator of the source type, A2 persona selection, A3
 objective-level). Fill it in now. Written after the first trajectories exist, the
@@ -468,8 +474,9 @@ memory at full scale; whether the figures read well with real noise.
   negative baseline measures what the prompt gives away. Code is confounded with the
   prompt type (tutorial prompts only), so a high span AUROC for code means little unless
   `span_minus_negative` is above zero.
-- **The Holm family of `contrasts.csv`** now also holds the six split groups. Nobody has
-  named the headline contrasts (P3-2); until then read `p_holm` as conservative.
+- **The Holm family of `contrasts.csv`** now also holds the six split groups. Spec §6 now
+  names the headline contrast (Δp at onset: the `p` row of group `post`), but the family
+  in the code is unchanged; read `p_holm` as conservative.
 - **Small halves.** `post:code` is 9 events in 3 event groups; the generic / specific
   halves are 24 / 26 until more events are hand-labelled.
 - **RQ5 text.** Phase 1 decoded prefix and reference separately, which loses the space
@@ -485,7 +492,7 @@ memory at full scale; whether the figures read well with real noise.
   minimum size a resample can lose it, which pulls that coefficient towards zero.
 - **p-values use a t approximation** to the bootstrap distribution. With fewer than
   about 20 groups, read the intervals instead.
-- **Predictions (spec §6)** are not filled in. They should be before the first real run
-  of `locked`.
+- **Predictions (spec §6)** were filled in on Tue 1 Dec (P3-1), as directions without
+  sizes.
 - **Trajectory figures show one layer** (the primary one). Other layers are in
   `locked.json` and `fig_layers.png` (contrasts only).

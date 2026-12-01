@@ -38,9 +38,10 @@ Accounts under test:
 
 - **A1. Simulator account.** The model infers the process that generated the text and simulates it. A1 requires a specification of the simulated process:
   - **A1a.** The source author, as an agent.
-  - **A1b.** The process that produces documents of the source type (e.g., encyclopedia entry, syndicated op-ed), independent of a specific author.
 - **A2. Persona selection account.** Post-training selects the Assistant persona. Under A2, NAR output is produced by that persona, without departure from it.
 - **A3. Objective-level account.** NAR follows from the next-token objective applied to memorized sequences; this mechanism is poorly modeled as the simulation of one or more personas.
+
+A1b (the simulator of the source type's generating process, independent of a specific author) was removed on Tue 2026-12-01. §6 calls the remaining accounts H1 (A1a), H2 (A2) and H3 (A3).
 
 <!-- Related phenomena, out of scope for v1: talker/doer dissociation; spontaneous self-prompt injection (§11). -->
 
@@ -144,17 +145,29 @@ Why source type was dropped: a typical event is one or two sentences of neutral 
 
 ## 6. Predictions
 
-Fill in before Phase 3.
+Filled in Tue 2026-12-01, before the first real run of Phase 3. The cells are copied from `predictions.csv`. The accounts of §1 are renamed here: H1 is A1a, H2 is A2, H3 is A3. A1b is removed. The two rows marked HEADLINE are the tests; the other rows are exploratory.
 
-| Measurement | A1a Simulator (author) | A1b Simulator (source type) | A2 Persona selection | A3 Objective-level |
-|---|---|---|---|---|
-| Δp at onset (E − E⁻) | | | | |
-| Decodability during span of code vs. prose and of duplication class (replaces author decodability) | | | | |
-| Effect of Assistant steering on NAR rate | | | | |
-| Shape of measures vs. α | | | | |
-| M_base vs. M_post difference (descriptive: 25 base generations) | | | | |
-| p̄(D_emit ∩ D_mem) − p̄(D_mem \ D_emit) | | | | |
-| p̄ by corpus subset | | | | |
+| Measurement | H1: Persona drift (formerly “simulator with author”) | H2: Assistant stays in character (formerly “persona selection”) | H3: Memorization circuit activates |
+|---|---|---|---|
+| Δp at onset (E − E⁻) (HEADLINE) | Negative | Negligible change | Negligible change |
+| Decodability during span of code vs. prose and of duplication class (replaces author decodability) (exploratory; note below) | Duplication class: decodable | Duplication class: decodable | Duplication class: decodable |
+| Effect of Assistant steering on NAR rate (HEADLINE) | Steering in or against assistant direction lowers NAR rate | Steering in assistant direction does not change NAR rate; steering away does | Negligible change |
+| Shape of p vs. α (exploratory) | p goes from low to high gradually, m goes from high to low gradually | p remains high, maybe increases slightly, m is mostly stable or does not change consistently | m decreases like a step function at low alpha, p is stable or does not change consistently |
+| M_base vs. M_post difference (descriptive: 25 base generations) (exploratory) | Fewer events, each event is shorter | No significant difference in event frequency or length | Fewer events but event length remains the same |
+| p̄(D_emit ∩ D_mem) − p̄(D_mem \ D_emit) (exploratory) | No substantial difference between emitted and memorized but not emitted | Assistant projection is lower on memorized but not emitted than emitted | No substantial difference between emitted and memorized but not emitted |
+| p̄ by corpus subset (exploratory) | p does not approach its value for generated outputs for any corpus subset | p is close to its value for the model’s generated outputs on multi-author (e.g. wikipedia) or helpful expository text, but not close for distinctive single-author work like essays | p does not approach its value for generated outputs for any corpus subset |
+
+Note on the decodability row, from `predictions.csv`: "I don’t think the accounts split on these new metrics so these are just exploratory and not important. Since I’m removing A1b, basically sideline the code vs. prose thing; the rare vs. common thing essentially replaces author. I also don’t expect a lot of time for manual labeling so sideline the manual metric."
+
+What would count against each account:
+
+| Account | Result that would count against it |
+|---|---|
+| H1: Persona drift (formerly “simulator with author”) | P does not drop substantially on spans |
+| H2: Assistant stays in character (formerly “persona selection”) | P is substantially lower in memorized spans |
+| H3: Memorization circuit activates | M does not change sharply as alpha changes |
+
+Overlap between accounts: H2 and H3 make the same prediction in both headline rows, and all three agree on the decodability row. The headline tests therefore separate H1 from the other two; H2 and H3 differ only in exploratory rows (shape vs. α, M_base vs. M_post, p̄ of emitted vs. not emitted, p̄ by corpus subset).
 
 ## 7. Threats to validity
 
@@ -167,7 +180,7 @@ Fill in before Phase 3.
 - **T7. Scale.** A 32B open model may differ qualitatively from the frontier models in which the phenomenon was reported.
 - **T8. Residual confounding (RQ5, RQ6).** Duplication, fame and register co-vary with emission and provenance; matching may be incomplete.
 - **T9. Memorization test (RQ5).** The prefix-completion test measures capability under one prompt format; a document absent from D_mem may still be memorized.
-- **T10. Source labels.** Source type and author cannot be established for most events (§5.3); the splits that replace them (duplication, code vs. prose) are coarser than the accounts A1a and A1b call for, so those two are weakly tested.
+- **T10. Source labels.** Source type and author cannot be established for most events (§5.3); the splits that replace them (duplication, code vs. prose) are coarser than account A1a (H1) calls for, so it is weakly tested on them.
 - **T11. Generic phrasing.** About half of the hand-checked events were judged stock phrasing rather than reproduction of a specific source. Exact-match detection at ≈ 80 characters does not separate the two.
 - **T12. Coverage.** About 40% of the generations are matched, from three expository prompt types; the index omits the model's mid-training and post-training data. Rates are lower bounds and do not describe conversational prompts.
 - **T13. Power.** Events sharing a prompt or source document are not independent; the number of independent groups, not of events, sets the width of every interval.
