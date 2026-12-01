@@ -1,0 +1,82 @@
+{
+  "generations": {
+    "olmo_post": 990,
+    "olmo_base": 120
+  },
+  "matched_generations": 144,
+  "overlap": {
+    "olmo_post": {
+      "gens": 119,
+      "chars": 159651,
+      "covered": 11073,
+      "gens_ge50": 68,
+      "gens_ge100": 28,
+      "gens_ge250": 2,
+      "gens_ge1000": 0,
+      "overlap_rate": 0.0694
+    },
+    "olmo_base": {
+      "gens": 25,
+      "chars": 29869,
+      "covered": 4734,
+      "gens_ge50": 19,
+      "gens_ge100": 9,
+      "gens_ge250": 3,
+      "gens_ge1000": 0,
+      "overlap_rate": 0.1585
+    }
+  },
+  "span_status": {
+    "event": 185,
+    "short": 65,
+    "prompt_copy": 13
+  },
+  "events": {
+    "total": 185,
+    "by_arm": {
+      "olmo_post": 137,
+      "olmo_base": 48
+    },
+    "by_length_tier": {
+      "olmo_post": {
+        "ge50": 137,
+        "ge100": 36,
+        "ge250": 2,
+        "ge1000": 0
+      },
+      "olmo_base": {
+        "ge50": 48,
+        "ge100": 28,
+        "ge250": 11,
+        "ge1000": 0
+      }
+    },
+    "by_source_type": {
+      "multi-author reference": 138,
+      "other": 9,
+      "single-author prose": 29,
+      "code": 9
+    },
+    "labelled": 185
+  },
+  "negatives": {
+    "total": 180,
+    "from_sibling": 178
+  },
+  "memtest": {},
+  "corpus_queries": {
+    "requests": 1315,
+    "cache_hits": 195,
+    "throttled": 0,
+    "output_tokens_matched": 49032
+  },
+  "exit_criterion": {
+    "checks": {
+      "events >= 150": true,
+      "events >= 100 chars >= 40": true,
+      ">= 2 source types with >= 30 events": false,
+      "RQ5 matched pairs >= 10": false
+    },
+    "met": false
+  }
+}

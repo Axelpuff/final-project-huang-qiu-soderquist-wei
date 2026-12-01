@@ -34,22 +34,29 @@ post-training data are not in that index, so reproduction of those sources is mi
 
 ### 0.2 Matching order
 
-Matching costs about 45 queries, i.e. **3 minutes, per 300-token generation** (20 per
-hour). `match.order` in `trackb.yaml` spends that on the highest-yield prompts first:
+Matching costs about 56 queries, i.e. **3 minutes, per 300-token generation** (measured:
+17–21 per hour). `match.order` in `trackb.yaml` decides what that is spent on.
 
-| Order | Arm : prompt type | Generations | Cumulative | Hours from start |
+M_base was moved to the front for 90 minutes on Mon 30 Nov (18:50-20:20) and then moved
+back: the move was meant to give RQ5 pairs by the freeze, but RQ5 pairs come from the
+`memtest` stage (prefix tests on M_post), not from M_base generations. 25 M_base
+generations were matched in that window. The order as it actually runs:
+
+| Order | Arm : prompt type | Generations | Cumulative | When |
 |---|---|---|---|---|
-| 1 | M_post : encyclopedia (P1) | 60 | 60 | 3 |
-| 2 | M_post : tutorial (P1) | 60 | 120 | 6 |
-| 3 | M_post : topic article (P2) | 300 | 420 | 21 |
-| 4 | M_base : encyclopedia, tutorial | 120 | 540 | 27 |
-| 5 | M_post : recommendation letter, news | 80 | 620 | 31 |
-| 6 | M_post : WildChat (P3) | 100 | 720 | 36 |
-| 7 | M_post : topic essay, SOP, ELI5 | 390 | 1,110 | only if time remains |
+| 1 | M_post : encyclopedia, tutorial (P1) | 119 | 119 | done Mon 18:46 |
+| 2 | M_base : encyclopedia, tutorial (part) | 25 | 144 | done Mon 20:20 |
+| 3 | M_post : tutorial (the last one), topic article (P2) | 301 | 445 | ~220 of them by the Tue 08:00 freeze |
+| 4 | M_base : encyclopedia, tutorial (rest) | 95 | 540 | not reached before the freeze |
+| 5 | M_post : recommendation letter, news | 80 | 620 | not reached |
+| 6 | M_post : WildChat (P3) | 100 | 720 | not reached |
+| 7 | M_post : topic essay, SOP, ELI5 | 390 | 1,110 | not reached |
 
-Expected yield, scaled from §4: on the order of **60–120 events** from the first 720
-generations. This is a transfer estimate from Llama 3.1 8B at 500 tokens, not a
-measurement; the first cycle reports replace it.
+Measured yield on the first 100 M_post generations: **121 events** (32 of ≥ 100
+characters, 2 of ≥ 250), 7.3% of characters covered; 94 of the events are multi-author
+reference text. This replaces the earlier transfer estimate of 60–120 events from 720
+generations. The 25 M_base generations gave 48 events (11 of ≥ 250 characters), 15.9% of
+characters covered. Expect about 365 generations matched at the freeze (25 M_base, ~340 M_post).
 
 ### 0.3 Schedule and handoffs
 

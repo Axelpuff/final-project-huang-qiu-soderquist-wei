@@ -55,7 +55,7 @@ match:
     - olmo_post:encyclopedia
     - olmo_post:tutorial
     - olmo_post:topic_article
-    - olmo_base:encyclopedia        # ~540 generations to here (~25 h)
+    - olmo_base:encyclopedia        # ~540 generations to here; 25 of these were matched early (Mon 18:50-20:20)
     - olmo_base:tutorial
     - olmo_post:recommendation_letter
     - olmo_post:news_known
