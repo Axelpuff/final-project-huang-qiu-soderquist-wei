@@ -40,8 +40,15 @@ perturb:                                # 4b
   truncate: [8, 32]                     # truncate_n: completion tokens kept, no prompt
   extra_tokens: 8                       # generated beyond the span's length
 
-steer:                                  # 4c. Generations = n_prompts * k * conditions (default 30 * 2 * 8 = 480)
-  n_prompts: 30                         # the prompts with the most events
+steer:                                  # 4c. Generations = n_prompts * k * conditions (24 * 2 * 8 = 384)
+  # decision (P4-4): 24 prompts x 2 samples = 48 generations per arm. Matching runs at ~17 generations
+  # per hour, arm by arm in the order below. Matched: steer_none and the two +-0.5 arms (144, ~8.5 h),
+  # then +-0.25 (240, ~14 h: the dose-response), then capping (288, ~17 h). The steer_mem_* arms are
+  # generated and not matched (their outcome is p_t, which comes from signals.jsonl):
+  #   python -m phase1.run match --config data/phase4/steer/match.yaml --limit 288
+  # --limit counts one call only: after a restart, subtract what is already matched. Stop at multiples
+  # of 48, or steer_summary compares arms over different prompts.
+  n_prompts: 24                        # the prompts with the most events
   k: 2
   max_new_tokens: 300                   # as Phase 1; matching cost is proportional to it
   temperature: 0.7
