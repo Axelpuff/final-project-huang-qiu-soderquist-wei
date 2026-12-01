@@ -20,6 +20,9 @@ token_signals:
   # ~17 GB for all 1,110), so generations matched later need no GPU. true: only
   # generations that already have a row in spans.jsonl; re-run as matching goes on.
   only_matched: true
+  # With only_matched, prompt types whose generations get signals anyway (150 generations,
+  # ~2 GB). The register probe needs them and Phase 1 will not match them before the freeze.
+  also_types: [wildchat, explainlikeimfive]
 
 axis:                                   # I1
   model_name: OLMo                      # fills "You are {model_name}." in the default prompts
@@ -49,9 +52,11 @@ register:                               # I4
   expository: [encyclopedia, tutorial]
   conversational: [wildchat, explainlikeimfive]
   tokens_per_gen: 32
-  # Phase 1 matches the conversational prompts last. true also uses generations
-  # that have not been matched yet, whose tokens may include undetected reproduction.
-  allow_unmatched: false
+  # true also uses generations that have not been matched, whose tokens may include
+  # undetected reproduction. Decision (Mon 30 Nov): true, because Phase 1 will not reach
+  # the conversational prompts before the freeze and the probe cannot be fitted without
+  # them. They need token signals first (token_signals.also_types above).
+  allow_unmatched: true
 
 source_vectors:                         # I2
   min_events: 30                        # decision: events a source type needs (Phase 1 exit criterion)

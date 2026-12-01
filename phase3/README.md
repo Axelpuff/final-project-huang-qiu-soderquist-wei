@@ -142,6 +142,27 @@ per type and the share you judged generic. If agreement is poor, or many events 
 generic, per-type contrasts should be dropped or the labels redone, and the generic
 events should be excluded from E: say so before the frozen table is analysed.
 
+### P3-3b. Label the remaining events generic or specific
+
+The decision under P3-2 needs a hand label for generic phrasing on as many events as
+possible; the LLM's flag is not usable. `phase3/generic_labels_<timestamp>.csv` holds
+every event without one (167 at 22:55 on Mon 30 Nov: 119 of M_post first, then 48 of
+M_base; a prompt's events are next to each other). One column to fill in, plus notes:
+
+- `YOUR_generic_phrasing (y/n)`: `y` if the span is ordinary wording that any writer
+  on the topic might produce, so the match is probably coincidence and not recall; `n`
+  if it reads as a specific text (a distinctive sentence, a quotation, a definition
+  copied word for word, a list in a fixed order). Use the same standard as in P3-3.
+- `span_in_output` shows the span in double brackets inside the model's output;
+  `corpus_count` is how often the span occurs in the corpus (once: unlikely to be
+  generic; hundreds of times: may be); `source_snippet` is one corpus document that
+  contains it, empty for 42 events.
+- `YOUR_notes`: anything odd (a list of names, code, a title).
+
+Aim for a few seconds per row and do not agonise: put `?` in the notes for the
+doubtful ones. Save under the same file name and commit it. After the freeze,
+`python scripts/generic_sheet.py` writes a new sheet with only the events added since.
+
 ### P3-4. Dry run on real events (waits for Phase 2)
 
 Needs `data/phase2/axis.pt` and `data/phase2/token_signals/` from whoever runs Phase 2

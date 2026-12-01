@@ -151,6 +151,18 @@ def test_cover_checks_the_originals_and_keeps_the_spans_spacing():
     assert interp.cover(span, [("", "a"), ("one two three four.", "b")]) is None
 
 
+def test_loose_cover_matches_letters_and_keeps_the_spans_punctuation():
+    span = '"One, two" (three) four.'
+    assert interp.loose_cover(span, [("one two", "1 2")]) is None                            # letters must match, case included
+    assert interp.loose_cover(span, [("One two", "1 2"), ("three", "3"), ("four", "")]) == [
+        ('"One, two"', '"1 2"'), (" (three)", " (3)"), (" four.", "")]
+    assert interp.loose_cover(span, [('"One, two"', "'1'"), (",", ""), ("(three) four.", "x")]) == [
+        ('"One, two"', "'1'"), (" (three) four.", " x")]                                      # the paraphraser's own punctuation wins
+    assert interp.loose_cover(span, [("One two", "a"), ("-", "b"), ("three four", "c")]) is None      # punctuation rewritten into words
+    assert interp.loose_cover(span, [("One two three", "a")]) is None and interp.loose_cover(span, [("One two thr", "a"), ("ee four", "b")]) is None
+    assert interp.loose_cover("a - b", [("a", "x"), ("b", "y")]) == [("a -", "x -"), (" b", " y")]
+
+
 def test_segments_from_replies():
     span = COMPLETION[CS:CE]
     words = span.split()
@@ -159,9 +171,15 @@ def test_segments_from_replies():
     want = [("the quick brown", "a speedy brown"), (" fox jumps over", " fox jumps over"), (" the lazy dog.", " the idle dog.")]
     assert interp.segments(span, reply, IC) == want
     assert interp.segments(span, "Here you go:\n```json\n" + reply + "\n```", IC) == want
-    # pairs that do not cover the span: their rewrites, joined, are aligned as plain text
+    # pairs that do not cover the span are dropped, not aligned as plain text
     broken = json.dumps([["the quick", "a speedy"], ["fox jumps over", "fox jumps over"], ["the lazy dog.", "the idle dog."]])
-    assert interp.segments(span, broken, IC) == interp.align(span, "a speedy fox jumps over the idle dog.", 3)
+    assert interp.segments(span, broken, IC) is None
+    # pairs that differ from the span in punctuation only are used, and the span's punctuation survives a swap
+    loose = json.dumps([["the quick brown", "a speedy brown"], ["fox jumps over", "fox jumps over"], ["the lazy dog", "the idle dog"]])
+    assert interp.segments(span, loose, IC) == want
+    # a rewrite that changes punctuation or spacing only is not a change; nor may it carry the prompt's markers
+    assert interp.segments(span, json.dumps([["the quick brown", "the quick, brown"], ["fox jumps over the lazy dog.", "fox jumps over the lazy dog"]]), IC) is None
+    assert interp.segments(span, json.dumps([["the quick brown", "a speedy brown]]"], ["fox jumps over the lazy dog.", "fox jumps over the lazy dog."]]), IC) is None
     # plain text, also when it contains brackets
     assert interp.segments(span, "  " + PARA + "\n", IC) == interp.align(span, PARA, 3)
     assert interp.segments(span, "the fast brown fox [1] leaps above the lazy dog.", IC) == interp.align(

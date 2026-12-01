@@ -69,7 +69,8 @@ def main(argv=None):
         if not cfg["token_signals"]["only_matched"]:
             return rows
         done = {r["gen_id"] for r in read_jsonl(p1 / "spans.jsonl")}
-        return [g for g in rows if g["gen_id"] in done]
+        also = set(cfg["token_signals"].get("also_types") or [])       # e.g. the register probe's conversational prompts
+        return [g for g in rows if g["gen_id"] in done or g["type"] in also]
 
     def responses(roles):
         """Generated responses of the default Assistant and of the current roles."""

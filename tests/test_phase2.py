@@ -442,6 +442,7 @@ def test_cli_stages_on_smoke_tables(model, tok, tmp_path, monkeypatch):
     cfg.update(out_dir=str(tmp_path / "out"), phase1_dir="data/smoke", phase1_config="phase1/smoke.yaml")
     cfg["probe"].update(folds=3, n_boot=50)
     cfg["token_signals"]["only_matched"] = True              # 8 of the 27 generations: keeps the test short
+    cfg["token_signals"]["also_types"] = []                  # the default adds the conversational prompt types
     cfg["source_vectors"]["min_events"] = 2
     (tmp_path / "cfg.yaml").write_text(yaml.safe_dump(cfg))
     before = {f.name: f.stat().st_mtime_ns for f in SMOKE.glob("*.jsonl")}

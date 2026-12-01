@@ -6,10 +6,13 @@ segments, each with a rewritten version, and the family y(alpha) mixes the two:
   unit    a segment whose rewrite differs from it: a phrase of a few words.
           Segments come from the paraphraser itself, which is asked to split the
           span into phrases and rewrite each so that any mixture of original and
-          rewritten phrases still reads as a sentence. For a paraphrase given as
-          plain text (human-written, or an LLM reply that does not cover the span
-          word for word) they come from a word-level alignment (difflib) instead:
-          every aligned edit, cut into chunks of at most `unit_words` words.
+          rewritten phrases still reads as a sentence. Its originals must be the
+          span's words in order, up to punctuation; a reply where they are not is
+          dropped (aligning it instead gave mixtures that mostly read as broken
+          text, P4-2_RESULTS.md). Only a paraphrase given as plain text is cut by
+          a word-level alignment (difflib): every aligned edit, in chunks of at
+          most `unit_words` words. A rewrite that differs from its original in
+          punctuation or spacing alone is not a unit.
   member  k = 0..K (K units): the first k units of a random order are rewritten,
           alpha = k / K. The sets are nested, so the verbatim part only shrinks
           with k. k = 0 is y itself; k = K has the whole paraphrase in the span's place.
@@ -91,12 +94,57 @@ def cover(span: str, pairs: list) -> list[tuple[str, str]] | None:
     return segs if i == len(a) else None
 
 
+def bare(s: str) -> str:
+    """Letters and digits only: strings equal under this differ in punctuation or spacing alone."""
+    return re.sub(r"[\W_]+", "", s)
+
+
+def edges(s: str) -> tuple[str, str]:
+    """The characters before the first and after the last letter or digit of s."""
+    m = re.search(r"[^\W_].*[^\W_]|[^\W_]", s, re.S)
+    return (s[:m.start()], s[m.end():]) if m else (s, "")
+
+
+def loose_cover(span: str, pairs: list) -> list[tuple[str, str]] | None:
+    """`cover`, but an original matches the span's words if their letters and digits
+    do. Punctuation at the edge of a cut that the paraphraser left out of its
+    original is carried over to the rewrite, so that a swap does not delete it; a
+    pair of punctuation only stays with its neighbour."""
+    a, i, segs = pieces(span), 0, []
+    for orig, new in pairs:
+        target = bare(orig)
+        if not target:
+            if bare(new):
+                return None
+            continue
+        j, acc = i, ""
+        while j < len(a) and len(acc) < len(target):
+            acc += bare(a[j])
+            j += 1
+        if acc != target:
+            return None
+        while j < len(a) and not bare(a[j]):
+            j += 1
+        old = "".join(a[i:j])
+        lead, text = old[:len(old) - len(old.lstrip())], " ".join(new.split())
+        if text:
+            (pre, post), (opre, opost) = edges(old.strip()), edges(orig.strip())
+            if pre and not opre and not text.startswith(pre):
+                text = pre + text
+            if post and not opost and not text.endswith(post):
+                text += post
+        segs.append((old, lead + text if text else ""))
+        i = j
+    return segs if i == len(a) else None
+
+
 def segments(span: str, text: str, ic: dict) -> list[tuple[str, str]] | None:
     """Segments of `span` (no surrounding whitespace) for a paraphraser's reply or
     a plain-text paraphrase. None if it is unusable: a structured reply that is not
-    a list of [string, string] pairs, nothing changed, or the rewrite's length is
-    off by more than a factor max_len_ratio (replies that run on into the
-    surrounding text)."""
+    a list of [string, string] pairs or whose originals are not the span, a rewrite
+    that carries the prompt's [[ ]] markers, nothing changed beyond punctuation, or
+    a rewrite whose length is off by more than a factor max_len_ratio (replies that
+    run on into the surrounding text)."""
     try:
         pairs = json.loads(re.search(r"\[.*\]", text, re.S).group(0))
     except (AttributeError, ValueError):
@@ -104,14 +152,18 @@ def segments(span: str, text: str, ic: dict) -> list[tuple[str, str]] | None:
     if pairs and all(isinstance(p, (list, dict)) for p in pairs):       # a structured reply, not text with brackets
         if not all(isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) for x in p) for p in pairs):
             return None                        # e.g. dicts, whose keys would unpack as if they were a pair
-        segs = cover(span, pairs) or align(span, " ".join(n for _, n in pairs).strip(), ic["unit_words"])
+        segs = cover(span, pairs) or loose_cover(span, pairs)
+        if segs is None:
+            return None                        # no alignment fallback for a structured reply
     elif "[[" in text:
         return None                            # pairs cut short or malformed: JSON markup is not a paraphrase
     else:
         segs = align(span, text.strip(), ic["unit_words"])
-    ratio = len("".join(n for _, n in segs)) / len(span)
-    changed = any(o != n for o, n in segs)
-    return segs if changed and 1 / ic["max_len_ratio"] <= ratio <= ic["max_len_ratio"] else None
+    segs = [(o, o if bare(o) == bare(n) else n) for o, n in segs]
+    rewrite = "".join(n for _, n in segs)
+    if "[[" in rewrite or "]]" in rewrite or not any(o != n for o, n in segs):
+        return None
+    return segs if 1 / ic["max_len_ratio"] <= len(rewrite) / len(span) <= ic["max_len_ratio"] else None
 
 
 def family(completion: str, char_start: int, char_end: int, segs: list[tuple[str, str]],
