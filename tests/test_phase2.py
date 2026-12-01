@@ -26,6 +26,43 @@ TEXT = "  Hello wörld 😀!\n\nNew"
 OFFSETS = [(0, 1), (1, 7), (7, 9), (9, 11), (11, 13), (13, 15), (15, 16), (16, 17), (17, 18), (18, 21)]
 
 
+def test_deadline_config_preserves_signals_for_later_register_matches():
+    """The bounded GPU pass must include I4's conversational generations.
+
+    Phase 1 will not match them before the freeze, so both the signal collector and
+    register probe must explicitly admit the unmatched conversational prompt types.
+    """
+    cfg = yaml.safe_load((ROOT / "phase2" / "config.yaml").read_text())
+    assert cfg["token_signals"]["only_matched"] is True
+    assert set(cfg["token_signals"]["also_types"]) == set(cfg["register"]["conversational"])
+    assert cfg["register"]["allow_unmatched"] is True
+
+
+def test_token_signals_selects_matched_and_configured_prompt_types(tmp_path, monkeypatch):
+    p1 = tmp_path / "p1"
+    p1.mkdir()
+    rows = [
+        {"gen_id": "matched", "type": "encyclopedia", "prompt": "p", "completion": "a"},
+        {"gen_id": "register", "type": "wildchat", "prompt": "p", "completion": "b"},
+        {"gen_id": "other", "type": "sop", "prompt": "p", "completion": "c"},
+    ]
+    write_jsonl(p1 / "gens_olmo_post.jsonl", rows)
+    write_jsonl(p1 / "spans.jsonl", [{"gen_id": "matched", "spans": []}])
+    cfg = yaml.safe_load((ROOT / "phase2" / "config.yaml").read_text())
+    cfg.update(out_dir=str(tmp_path / "out"), phase1_dir=str(p1))
+    cfg["token_signals"].update(only_matched=True, also_types=["wildchat"])
+    cfg_path = tmp_path / "cfg.yaml"
+    cfg_path.write_text(yaml.safe_dump(cfg))
+    seen = []
+    monkeypatch.setattr(acts, "load_model", lambda name, device=None: (object(), object()))
+    monkeypatch.setattr(acts, "pick_layers", lambda model, fracs: [1])
+    monkeypatch.setattr(signals, "run_token_signals",
+                        lambda model, tok, selected, layers, out, template=None:
+                        seen.extend(g["gen_id"] for g in selected) or 0)
+    run.main(["token_signals", "--arm", "olmo_post", "--config", str(cfg_path)])
+    assert seen == ["matched", "register"]
+
+
 @pytest.fixture(scope="module")
 def tok():
     from transformers import AutoTokenizer

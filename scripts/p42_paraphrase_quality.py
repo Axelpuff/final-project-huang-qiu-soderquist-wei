@@ -14,6 +14,11 @@ it calls neither OpenRouter nor the corpus API. Rerun `numbers` after a Phase 1 
               interp will teacher-force at k = K // 2 and k = K
     mixtures  half-swapped members (k = K // 2, order 0) of families with K >= 4, by
               path; --rescued: only those the tolerant match admits (no code spans)
+
+The report's own counts were made at commit d0a1cee, when interp.segments fell back to
+difflib for a reply that did not match the span word for word; this file now follows the
+current interp.segments. The replies the report read are phase4/P4-2_paraphrases.jsonl
+(--paras phase4/P4-2_paraphrases.jsonl).
 """
 from __future__ import annotations
 

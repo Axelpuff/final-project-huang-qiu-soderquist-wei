@@ -1,5 +1,14 @@
 # I4 control-vector dry-run results
 
+> **Superseded pending rerun.** This artifact was produced while the deadline
+> configuration incorrectly restricted `token_signals` to generations already
+> matched in the interim Phase 1 snapshot. That snapshot contained 40 expository
+> prompt groups and no conversational groups, so `controls.pt` has no register
+> probe. The configuration now collects matched generations plus every
+> conversational generation needed by I4. After copying the latest Phase 1
+> snapshot, rerun the post-model token signals and then `controls` before using
+> register-adjusted Phase 3 results.
+
 Run completed on 2026-11-30 from the Phase 1 snapshot dated
 2026-11-30 20:23 EST. The snapshot is **not FROZEN**, so this is the requested
 dry run and must be repeated after the frozen snapshot is available.
