@@ -5,6 +5,18 @@ How to carry out §5.4 of `experiment-plan-regurgitation-persona.md` by the dead
 tests with a tiny random model and mocked paraphrasers (`tests/test_phase4.py`);
 **nothing has been run on the 32B model**, and every time below is an estimate.
 
+**Status, Tue 1 Dec evening.** Preparation (section 0, P4-1 to P4-4) is done and Phase 1 is
+frozen (`phase1/snapshot/`: 484 events, memtest included). What remains is the real run,
+split so that it does not wait on one pod:
+
+| Track | Stages | Where | Instructions |
+|---|---|---|---|
+| A | `steer` (4c), once; then matching of 288 generations and `steer_summary` | one pod for the generations; matching only on the laptop that owns the corpus allowance (~17 h) | section 4 |
+| B | `paraphrase`, `interp`, `perturb`, `curves` (4a, 4b) | any pod of your own; nothing from another machine is needed | **section 0b** |
+
+Track C is Phase 3's RQ5/RQ6 (`phase3/README.md` §0b). Sections 1 to 7 are the reference
+for both tracks; where a date in them has passed, the status above is what holds.
+
 Phase 4 changes something and watches what the Phase 2 instruments do:
 
 | | Intervention | What it tests | Needs | Corpus queries |
@@ -143,7 +155,8 @@ first run):
 ### Not part of preparation
 
 `interp`, `perturb`, `steer` (GPU, need `axis.pt` from Phase 2) and `curves`,
-`steer_summary`. Whoever has the pod runs those once the axis is frozen.
+`steer_summary`. These are the real run: `interp`, `perturb` and `curves` are track B
+(section 0b, next); `steer` and `steer_summary` are track A (section 4).
 
 `/\/\/\ PHASE 4 PREPARATION /\/\/\`
 
@@ -224,10 +237,10 @@ and why in the commit message.
 
 | Input | From | When (`phase1/README.md` §0.3, `phase2/README.md` §2) |
 |---|---|---|
-| `data/trackb/events.jsonl`, `negatives.jsonl`, `gens_olmo_post.jsonl` (and `gens_olmo_base.jsonl`) | Phase 1 | first ~50 events Monday morning; frozen Tuesday 10:30 (interim snapshot in `phase1/snapshot/` at 08:00) |
+| `data/trackb/events.jsonl`, `negatives.jsonl`, `gens_olmo_post.jsonl` (and `gens_olmo_base.jsonl`) | Phase 1 | first ~50 events Monday morning; frozen Tuesday 10:43; the final copy is `phase1/snapshot/` (484 events) |
 | `data/phase2/axis.pt` | Phase 2 I1 | frozen Monday evening. Required by `interp`, `curves`, `steer`, `steer_summary` |
 | `data/phase2/mem_probe.pt`, `source_vectors.pt` | Phase 2 I3, I2 | first version Monday, final Tuesday ~14:00. The first-edit estimate requires the I3 selection. Their projections and the `steer_mem_*` arms appear when the files exist |
-| the corpus allowance (~480 generations per day) | Phase 1 | Tuesday ~14:30, after Phase 1's own matching and `memtest` |
+| the corpus allowance (~480 generations per day) | Phase 1 | free since Tuesday 15:12, when `memtest` finished; track A's matching has all of it |
 | human paraphrases | us | 25 events in `phase4/human_paraphrases.jsonl`; more whenever someone writes them (P4-1) |
 
 Phase 1 tables are only read. Events are used after two filters (`common.select_events`):
@@ -445,7 +458,9 @@ queries per event.
 P="python -m phase4.run"                 # --config phase4/config.yaml by default
 # CPU; needs OPENROUTER_API_KEY. Rerun after each Phase 1 refresh.
 $P paraphrase
-# GPU (M_post loaded once for all three); rerun after a stop or a refresh
+# GPU (M_post loaded once for all three); rerun after a stop or a refresh.
+# With the work split (top of this file): track B runs `interp perturb`, track A runs `steer`, on
+# different pods. `steer` is run by one person only: its generations are sampled.
 $P interp perturb steer
 # CPU
 $P curves steer_summary
