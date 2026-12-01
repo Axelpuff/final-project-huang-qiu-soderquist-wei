@@ -20,8 +20,10 @@ interp:                                 # 4a
   max_tokens: 800
   context_chars: 300                    # text shown before and after the span
   concurrency: 8
-  # Human paraphrases: rows {event_id, text}. `paraphrase` writes human_todo.jsonl to fill in.
-  human_file: data/phase4/human_paraphrases.jsonl
+  # Human paraphrases: rows {event_id, text, generic}. `text` is a JSON list of [original, rewrite]
+  # pairs, as the LLM paraphrasers reply, so human rows take the exact-segmentation path; `generic` is
+  # the label checker's y/n for the span ("" where he made none). Tracked, not under data/.
+  human_file: phase4/human_paraphrases.jsonl
   unit_words: 3                         # decision: a unit is a phrase of at most 3 words
   max_len_ratio: 1.5                    # a paraphrase longer or shorter than the span by more than this is not used
   orders: 2                             # random replacement orders per (event, paraphrase)
