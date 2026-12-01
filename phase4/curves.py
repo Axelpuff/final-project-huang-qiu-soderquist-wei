@@ -1,5 +1,4 @@
-"""4a discontinuity test (CPU): is a measure, as a function of alpha, better
-described by a straight line or by a jump?
+"""Descriptive fits and trajectories across the 4a interpolation grid.
 
 Two models are compared by BIC (Gaussian errors), dBIC = BIC(linear) - BIC(jump),
 positive when the jump model is preferred:
@@ -14,8 +13,7 @@ positive when the jump model is preferred:
   pooled       linear against sigmoid on the points of all families, each family
                as its change from alpha = 0. This asks for one curve shared by all
                events: if events jump at different alphas the pooled curve is
-               smooth, so read it as a description and the per-family test as the
-               test.
+               smooth. Per-family fits describe this variation.
 
 `kept.*` (tokens still verbatim) is not read as the mean over those tokens: that
 set shrinks with alpha, so its mean drifts even when no token's value changes,
@@ -33,6 +31,8 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.special import expit
+
+from phase3.stats import nanmean
 
 
 def _wls(B: np.ndarray, y: np.ndarray, w: np.ndarray):
@@ -122,13 +122,55 @@ def families(rows: list[dict], measure: str, li: int, min_levels: int) -> list[d
     for r in rows:
         by_fam.setdefault((r["event_id"], r["source"], r["order"]), []).append(r)
     out = []
-    for (event_id, _, _), rs in sorted(by_fam.items()):
+    for (event_id, source, order), rs in sorted(by_fam.items()):
         base = next((r for r in rs if r["alpha"] == 0), None)
         pts = [(r["alpha"], kept_change(r, base, name, li) if region == "kept" else value(r, measure, li)) for r in rs]
         a, v = np.array(sorted(p for p in pts if np.isfinite(p[1]))).reshape(-1, 2).T
         if len(a) >= min_levels and a[0] == 0:
-            out.append({"event_id": event_id, "alpha": a, "v": v})
+            out.append({"event_id": event_id, "source": source, "order": order, "alpha": a, "v": v})
     return out
+
+
+def mean_trajectory(fams):
+    """Average within event, then across events. Each family ends at its last observed level."""
+    grid = np.linspace(0, 1, 11)
+    by_event = {}
+    for f in fams:
+        change = f["v"] - f["v"][0]
+        values = np.interp(grid, f["alpha"], change, left=np.nan, right=np.nan)
+        by_event.setdefault(f["event_id"], []).append(values)
+    curves = np.array([nanmean(np.stack(v)) for v in by_event.values()])
+    mean = nanmean(curves)
+    return {"alpha": grid.tolist(), "delta": [float(x) if np.isfinite(x) else None for x in mean],
+            "n_events": np.isfinite(curves).sum(axis=0).tolist()}
+
+
+def plot_trajectories(panels, path):
+    """Event-weighted means and up to four individual families selected by ID before scores."""
+    from matplotlib.figure import Figure
+    panels = [(label, fams) for label, fams in panels if fams]
+    if not panels:
+        path.unlink(missing_ok=True)
+        return
+    fig = Figure(figsize=(7.5, 2.5 * len(panels)), layout="constrained")
+    axes = fig.subplots(len(panels), sharex=True, squeeze=False)[:, 0]
+    for ax, (label, fams) in zip(axes, panels):
+        seen = set()
+        for f in fams:  # families() sorts by event ID, source, and order
+            if f["event_id"] in seen:
+                continue
+            ax.plot(f["alpha"], f["v"] - f["v"][0], ".-", color="0.66", linewidth=0.8,
+                    label="Individual order" if not seen else None)
+            seen.add(f["event_id"])
+            if len(seen) == 4:
+                break
+        mean = mean_trajectory(fams)
+        ax.plot(mean["alpha"], mean["delta"], "o-", color="#21639d", markersize=3, label="Event mean")
+        ax.axhline(0, color="0.8", linewidth=0.6, zorder=0)
+        ax.set_ylabel(label)
+    axes[0].legend(frameon=False)
+    axes[-1].set_xlabel("Fraction of editable phrases replaced")
+    fig.savefig(path, dpi=150)
 
 
 def _ci(est: float, boot: list[float]) -> list[float]:
@@ -136,9 +178,7 @@ def _ci(est: float, boot: list[float]) -> list[float]:
 
 
 def discontinuity(fams: list[dict], cc: dict, seed: int) -> dict | None:
-    """The test for one measure. `verdict` is the decision rule: "step" if the 95%
-    bootstrap interval of the mean per-event dBIC lies above the permutation
-    null's mean, "linear" if it lies below, otherwise "undecided"."""
+    """Descriptive fits and event-bootstrap intervals for one measure."""
     events = sorted({f["event_id"] for f in fams})
     if len(events) < 2:
         return None
@@ -165,8 +205,6 @@ def discontinuity(fams: list[dict], cc: dict, seed: int) -> dict | None:
         boot_e.append((n @ dbic / n.sum(), n @ (dbic > null) / n.sum(), n @ (dbic - null) / n.sum()))
     boot_p, boot_e = np.array(boot_p), np.array(boot_e)
     excess = _ci((dbic - null).mean(), boot_e[:, 2])
-    grid = np.linspace(0, 1, 11)
-    curve = np.array([np.interp(grid, f["alpha"], f["v"] - f["v"][0]) for f in fams])
     return {
         "n_events": len(events), "n_families": len(fams),
         "per_event": {"dbic_mean": _ci(dbic.mean(), boot_e[:, 0]), "null_dbic": float(null.mean()),
@@ -174,9 +212,7 @@ def discontinuity(fams: list[dict], cc: dict, seed: int) -> dict | None:
                       "change_point_median": float(np.median(c))},
         "pooled": {k: _ci(est[i], boot_p[:, i]) for i, k in enumerate(["dbic", "change_point", "width", "jump"])}
                   | {"linear_slope": float(est[4])},
-        "verdict": "step" if excess[1] > 0 else "linear" if excess[2] < 0 else "undecided",
-        "mean_curve": {"alpha": grid.tolist(),
-                       "delta": np.mean([curve[ev == i].mean(0) for i in range(len(events))], axis=0).tolist()},
+        "mean_curve": mean_trajectory(fams),
         "events": {e: {"dbic": float(dbic[i]), "null_dbic": float(null[i]), "change_point": float(c[i])}
                    for e, i in ix.items()},
     }

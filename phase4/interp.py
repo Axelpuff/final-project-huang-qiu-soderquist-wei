@@ -257,6 +257,17 @@ def load_paraphrases(path: Path, human_file: Path | None) -> list[dict]:
 
 # ---------------------------------------------------------------- teacher forcing
 
+def member_signals(model, tok, prompt, chat_mode, text, layers, dirs, passes):
+    """Cache token-level signals within one generation and prompt."""
+    if passes is not None and text in passes:
+        return passes[text]
+    sig = project(model, tok, prompt, text, layers, chat_mode, directions=dirs)
+    sig.pop("acts", None)
+    if passes is not None:
+        passes[text] = sig
+    return sig
+
+
 def measure(model, tok, prompt: str, chat_mode: bool, member: dict, layers: list[int], dirs: dict,
             passes: dict | None = None) -> dict:
     """Signals of one member: `span` = means over the tokens of its span region,
@@ -267,11 +278,7 @@ def measure(model, tok, prompt: str, chat_mode: bool, member: dict, layers: list
     token's value changes; curves compares each segment of `kept_segs` with itself
     at alpha = 0 instead. `passes` (text -> signals) saves the forward pass for a
     text already seen: k = 0 is the same text in every family of an event."""
-    sig = (passes or {}).get(member["text"])
-    if sig is None:
-        sig = project(model, tok, prompt, member["text"], layers, chat_mode, directions=dirs)
-        if passes is not None:
-            passes[member["text"]] = {k: v for k, v in sig.items() if k != "acts"}      # (L, T, d): not needed again
+    sig = member_signals(model, tok, prompt, chat_mode, member["text"], layers, dirs, passes)
     span = span_mask(sig["offsets"], member["char_start"], member["char_end"])
     new = np.zeros_like(span)
     for a, b in member["replaced"]:
@@ -286,7 +293,7 @@ def measure(model, tok, prompt: str, chat_mode: bool, member: dict, layers: list
 
 
 def run_interp(model, tok, events: list[dict], gens: dict[str, dict], paraphrases: list[dict], layers: list[int],
-               dirs: dict, path: Path, ic: dict) -> int:
+               dirs: dict, path: Path, ic: dict, after_event=None) -> int:
     """Teacher-force every member of every (event, paraphrase, order) family and
     append one row per member to `path`. Resumable by member_id; of two paraphrases
     with the same (event, source) only the first is used. Events are taken without
@@ -315,6 +322,8 @@ def run_interp(model, tok, events: list[dict], gens: dict[str, dict], paraphrase
                                  "region": m["text"][m["char_start"]:m["char_end"]],
                                  **measure(model, tok, prompt, chat_mode, m, layers, dirs, passes)})
                         n += 1
+            if after_event is not None:
+                after_event(e, passes)
     finally:
         w.close()
     return n

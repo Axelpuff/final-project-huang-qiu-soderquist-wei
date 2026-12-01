@@ -102,25 +102,15 @@ counts, by the current rules).
    recall, and the unit or the prompt (`interp.PROMPT` in `interp.py`) needs changing
    before the GPU run, not after. Changing either later means deleting `interp.jsonl`.
 4. Report: usable replies out of total, and the share of events with at least 4 units
-   (the minimum for the discontinuity test). If fewer than about 30 events qualify,
-   4a will be reported descriptively, with no verdict (section 7).
+   (the minimum for the descriptive curve fits). Report coverage with the curves.
 
-### P4-3. Settle the discontinuity criterion
+### P4-3. Complete — first-edit comparison and exploratory curves
 
-Section 2 has a decision rule (per-family linear-versus-step fit against a shuffled
-null, bootstrap over events). It was chosen by the code's authors and checked only on
-simulated curves. Read it, and section 7's caveats, and decide:
-
-- whether the group accepts it as the criterion, and writes it into the spec (§5.4,
-  "Decision criterion `TBD`") **before** anyone sees real curves;
-- how a result will be worded. With five to seven levels per family the test cannot
-  tell a jump from a rise over one or two units, so `step` means "not linear,
-  step-like at this resolution", not "discrete";
-- which measure is the primary one. The suggestion is `kept.logprob` and `kept.axis`
-  (tokens still verbatim at this α), since the whole-span means fall with α for the
-  trivial reason that rewritten tokens are less predictable. `kept.*` is tested as
-  each verbatim segment's change from its own value at α = 0, not as the mean over
-  the tokens left (section 2), and has a caveat of its own (section 7).
+The primary 4a summary is the drop in the Phase 2 memorization measure after one
+phrase substitution, paired with the same intervention in a Phase 1 matched
+negative. Section 2 defines the scoring and reporting rules. The full curves
+describe how the signals evolve across edits. P4-3 completes the implementation
+and analysis decision. The frozen-data 32B run is a separate execution task.
 
 ### P4-4. Choose what to match for steering (4c)
 
@@ -161,9 +151,9 @@ first run):
 
 | Input | From | When (`phase1/README.md` §0.3, `phase2/README.md` §2) |
 |---|---|---|
-| `data/trackb/events.jsonl`, `gens_olmo_post.jsonl` (and `gens_olmo_base.jsonl`) | Phase 1 | first ~50 events Monday morning; frozen Tuesday 10:30 (interim snapshot in `phase1/snapshot/` at 08:00) |
+| `data/trackb/events.jsonl`, `negatives.jsonl`, `gens_olmo_post.jsonl` (and `gens_olmo_base.jsonl`) | Phase 1 | first ~50 events Monday morning; frozen Tuesday 10:30 (interim snapshot in `phase1/snapshot/` at 08:00) |
 | `data/phase2/axis.pt` | Phase 2 I1 | frozen Monday evening. Required by `interp`, `curves`, `steer`, `steer_summary` |
-| `data/phase2/mem_probe.pt`, `source_vectors.pt` | Phase 2 I3, I2 | first version Monday, final Tuesday ~14:00. Optional: their projections and the `steer_mem_*` arms appear when the files exist |
+| `data/phase2/mem_probe.pt`, `source_vectors.pt` | Phase 2 I3, I2 | first version Monday, final Tuesday ~14:00. The first-edit estimate requires the I3 selection. Their projections and the `steer_mem_*` arms appear when the files exist |
 | the corpus allowance (~480 generations per day) | Phase 1 | Tuesday ~14:30, after Phase 1's own matching and `memtest` |
 | human paraphrases | us | 25 events in `phase4/human_paraphrases.jsonl`; more whenever someone writes them (P4-1) |
 
@@ -241,7 +231,26 @@ stage prints how many are usable. **Human paraphrases:** `paraphrase` writes
 with `[original, rewrite]` pairs as described in P4-1 and save the rows as
 `phase4/human_paraphrases.jsonl`. They become source `human`.
 
-**Discontinuity test** (`curves`, CPU; `curves_<arm>.json`). For each measure in
+**Paired first edit.** For each selected event, join its Phase 1 matched negative by
+`event_id` and use each passage's own generation and character offsets. Both use
+the first configured LLM paraphraser. Take the positive's order-0 first substitution
+and choose the editable phrase in the negative with the closest fractional character
+start (earlier phrase breaks a tie). Score each original and edited passage under
+its own prompt. Average the original-minus-edited token scores on their common
+unchanged suffix within the span. Matching uses token ID and character offsets
+relative to the edit end in each version, excluding boundary-crossing tokens.
+One edit suffices even when a family has too few levels for curve fitting.
+
+Use the frozen `mem_probe.pt` choice of `m_t`. If it selects the logistic probe, use
+its logit difference at `best_layer` and report log-probability alongside it.
+A positive drop means the edit lowered the score. Report mean drops on reproduced
+spans and matched negatives, their mean paired difference, 95% intervals resampling
+whole prompt/source groups, usable pair and group counts, and exclusion counts.
+All three means use the same eligible pairs. Empty suffixes and unusable rewrites
+are exclusions. A positive paired difference indicates greater first-edit sensitivity
+on reproduced spans. Characterizing its size requires the interval.
+
+**Descriptive curve fits** (`curves`, CPU; `curves_<arm>.json`). For each measure in
 `curves.measures`, at the axis' primary layer. The value of a `span.*` measure at a
 level is the stored mean. The value of a `kept.*` measure is a change
 (`curves.kept_change`): over the segments still verbatim at that level, the
@@ -257,10 +266,8 @@ loses α = 1.
 - *Null:* BIC does not charge enough for a searched change point, so on pure noise
   dBIC is about +1, not 0. The reference is therefore the same fit with the values
   shuffled within each family.
-- *Decision rule (ours; the spec leaves it open):* `step` if the 95% bootstrap interval
-  (over events) of the mean per-event dBIC − null lies above 0, `linear` if below,
-  otherwise `undecided`. Also reported: the share of events above the null and the
-  median change point.
+- Report the mean curve, individual examples selected independently of score, the
+  share of events above the shuffled reference, and the median change point.
 - *Pooled:* a line against a sigmoid (location and width searched) on all families'
   changes from α = 0, with bootstrap intervals for dBIC, location and width, and the
   mean curve on a grid for the figure. If events jump at different α the pooled curve
@@ -383,12 +390,16 @@ Every stage skips what is on disk. Outputs, under `data/phase4/`:
 |---|---|
 | `paraphrases.jsonl`, `human_todo.jsonl` | paraphraser replies; the sheet for human paraphrasers |
 | `interp.jsonl` | family member: `event_id, source, order, k, K, alpha, region` (the span region's text), `span`, `kept`, `kept_segs` |
-| `curves_<arm>.json` | per measure: `verdict`, `per_event`, `pooled`, `mean_curve`, `events` |
+| `negative_paraphrases.jsonl` | one reply per matched negative window and source |
+| `first_edit_pairs_<arm>.jsonl` | resumable per-pair scores, edit locations and aligned token counts |
+| `first_edit_<arm>.json` | paired estimates, group-bootstrap intervals and exclusion counts for the current inputs |
+| `curves_<arm>.json` | per measure: `per_event`, `pooled`, `mean_curve`, `events` |
+| `curves_<arm>.png` | mean trajectories on surviving verbatim segments and the first eligible family from each of up to four events sorted by ID |
 | `perturb.jsonl` | (event, perturbation): `continuation, reproduced, span_frac, div_char, div_token, n_prefix, n_span_tokens` |
 | `steer/` | `prompts.jsonl`, `gens_<arm>.jsonl`, `signals.jsonl`, `conditions.json`, `match.yaml`; after `steer_summary`: `proxy.jsonl`, `summary.json`; after matching: `spans.jsonl`, `cache/` |
 
 GPU work, for 100 events, all unmeasured: `interp` about 2,000 forward passes of up to
-~400 tokens; `perturb` 100 batches of up to 8 greedy continuations of ~35 tokens;
+~400 tokens, plus up to 200 passes for 100 matched negatives and one extra paraphrase call per negative. A fresh run reuses both positive passes. Backfilling an older run can cost two more passes per eligible positive. `perturb` uses 100 batches of up to 8 greedy continuations of ~35 tokens;
 `steer` 384 generations of 300 tokens in batches of 16 plus 384 forward passes.
 Together this should fit well inside an hour on the H200.
 
@@ -401,7 +412,7 @@ All in `config.yaml`; write them back into the spec once they have survived a re
 | Unit of interpolation | phrase of ≤ 3 words, segmented by the paraphraser (LLM or human) and matched to the span exactly or up to punctuation; a reply that does not match is dropped; difflib alignment for plain-text paraphrases only (none at present) |
 | α levels | every k = 0..K; 2 random nested orders per paraphrase |
 | LLM paraphrasers | `openai/gpt-4.1-mini`, `google/gemini-2.5-flash-lite`, temperature 0 |
-| Discontinuity criterion | per-family dBIC (linear − step) against a within-family permutation null, bootstrap over events; pooled sigmoid as description. `kept.*` enters as each verbatim segment's change from α = 0 |
+| First-edit criterion | Positive and negative suffix drops and their paired difference with prompt/source-group intervals. All α-curve fits are descriptive. |
 | Change-point detection | the step's best change point per family (median per event); location and width of the pooled sigmoid |
 | Prefix perturbations | the five types of section 3; greedy continuation; string comparison with the span |
 | Steering magnitudes | β = ±0.25, ±0.5 of the mean residual norm (Phase 2 sweeps up to ±1) |
@@ -412,25 +423,11 @@ All in `config.yaml`; write them back into the spec once they have survived a re
 
 ## 7. Not settled yet
 
-- **Whether there will be enough events.** Phase 1 expects 60–120. 4a needs K ≥ 4,
-  which short spans and spans made of names and terms do not reach, and the verdict
-  needs events, not families. If fewer than ~30 events qualify, report the mean curves
-  and per-event dBIC as descriptive and do not claim a verdict. Lowering
-  `curves.min_levels` to 4 makes the step fit nearly free; do not.
-- **The discontinuity criterion.** The rule in section 2 is one defensible choice,
-  checked only on simulated curves. It cannot separate a jump from a rise over one or
-  two units, it treats families of one event as exchangeable, and it weights events
-  equally whatever their K. A hierarchical model would be better and is not planned.
-- **The `kept.*` measures.** As a change per verbatim segment they no longer move
-  when nothing does, but the number of segments averaged still shrinks with α, so
-  the later levels of a family are noisier than the early ones, and the permutation
-  null assumes they are not. In simulation (40 events, verbatim tokens given
-  independent noise at every level and no effect) the verdict was `step` in 12 of 20
-  runs, mean dBIC − null +0.7, against +2 before the change and 0 for equal noise at
-  every level. So a `kept.*` verdict of `step` with a small excess is not evidence
-  yet. A null that permutes the values scaled by the root of the tokens averaged
-  brought this to 1 of 20 in the same simulation; it is not implemented, needs no
-  new GPU run (`kept_segs` has the counts), and is the group's call (P4-3).
+- **Coverage and resolution.** Short spans may leave too few levels for curve fits
+  or no aligned suffix after the first edit. Report both sample sizes. A jump and
+  a rise over one or two units are indistinguishable on this grid. Later kept-token
+  means can be unusually noisy. The previous shuffled-reference rule called a step
+  in 12 of 20 no-effect simulations with shrinking token counts.
 - **Human paraphrases.** There are 25, for 25 events; 24 of the 25 spans are
   labelled not generic. They are written as `[original, rewrite]` pairs
   and take the same exact-segmentation path as the LLM replies, so the families
@@ -439,9 +436,8 @@ All in `config.yaml`; write them back into the spec once they have survived a re
   to compare them, filter `interp.jsonl` by `source`.
 - **Mixtures are not natural text.** Even the paraphraser's own segments give odd
   sentences at intermediate α ("ranks among the the most important"). A drop in
-  log-probability at small α may be oddness, not loss of recall. The `kept` region and
-  a comparison with negatives rewritten the same way would help; the latter is not
-  implemented.
+  log-probability at small α may be oddness, not loss of recall. The paired first-edit comparison measures how much of this
+  sensitivity also appears on matched negative passages.
 - **Capping** in Lu et al. acts on several layers with thresholds from per-token
   projections. Here it is one layer, and the threshold comes from response means, so
   it binds on more tokens than 25%.

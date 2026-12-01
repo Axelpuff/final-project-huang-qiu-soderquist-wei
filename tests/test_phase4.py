@@ -61,7 +61,7 @@ def write_instruments(p2, mem=True):
                 "primary_layer": 1}, p2 / "axis.pt")
     if mem:
         probe = lambda: {"direction": unit(t(2, D))}
-        torch.save({"layers": LAYERS, "logreg": probe(), "mean_diff": probe(), "best_layer": 2}, p2 / "mem_probe.pt")
+        torch.save({"layers": LAYERS, "logreg": probe(), "mean_diff": probe(), "best_layer": 2, "m_t": "logprob"}, p2 / "mem_probe.pt")
         torch.save({"layers": LAYERS, "all": t(2, D), "source_type": {"multi-author reference": t(2, D)},
                     "human_writer": None}, p2 / "source_vectors.pt")
 
@@ -395,13 +395,13 @@ def test_planted_step_is_recovered():
     # every event jumps by -2 at its own alpha in (0.3, 0.7)
     res = curves.discontinuity(planted(lambda a, r: -2.0 * (a >= r.uniform(0.3, 0.7))), CC, 0)
     pe = res["per_event"]
-    assert res["verdict"] == "step" and res["n_events"] == 12 and res["n_families"] == 24
+    assert res["n_events"] == 12 and res["n_families"] == 24
     assert pe["dbic_minus_null"][1] > 0 and pe["dbic_mean"][0] > 5 and pe["share_above_null"][0] == 1
     assert 0.3 < pe["change_point_median"] < 0.7
     # a shared change point is found by the pooled fit too, with a narrow width
     res = curves.discontinuity(planted(lambda a, r: -2.0 * (a >= 0.55)), CC, 0)
     po = res["pooled"]
-    assert res["verdict"] == "step" and po["dbic"][1] > 0 and po["width"][0] == 0.02
+    assert po["dbic"][1] > 0 and po["width"][0] == 0.02
     assert 0.45 < po["change_point"][0] < 0.65 and po["jump"][0] == pytest.approx(-2, abs=0.2)
     assert res["mean_curve"]["delta"][0] == pytest.approx(0) and res["mean_curve"]["delta"][-1] == pytest.approx(-2, abs=0.1)
 
@@ -409,7 +409,7 @@ def test_planted_step_is_recovered():
 def test_planted_line_prefers_linear():
     res = curves.discontinuity(planted(lambda a, r: -2.0 * a), CC, 0)
     pe, po = res["per_event"], res["pooled"]
-    assert res["verdict"] == "linear" and pe["dbic_minus_null"][2] < 0 and pe["dbic_mean"][0] < -5
+    assert pe["dbic_minus_null"][2] < 0 and pe["dbic_mean"][0] < -5
     assert po["dbic"][2] < 0 and po["linear_slope"] == pytest.approx(-2, abs=0.1)
     assert set(res["events"]) == {f"e{i:02d}" for i in range(12)}
     for est, lo, hi in (pe["dbic_mean"], pe["dbic_minus_null"], pe["share_above_null"], po["dbic"]):
@@ -419,7 +419,9 @@ def test_planted_line_prefers_linear():
 def test_no_effect_is_not_called_a_step():
     # BIC alone favours the step on pure noise (searched change point); the permutation null absorbs that
     res = curves.discontinuity(planted(lambda a, r: 0 * a, n_events=40, noise=1.0), CC, 0)
-    assert res["per_event"]["dbic_mean"][0] > 0 and res["verdict"] == "undecided"
+    assert res["per_event"]["dbic_mean"][0] > 0
+    _, low, high = res["per_event"]["dbic_minus_null"]
+    assert low <= 0 <= high
     assert curves.discontinuity(planted(lambda a, r: a, n_events=1), CC, 0) is None
 
 
@@ -506,14 +508,14 @@ def test_kept_measure_is_flat_when_no_token_changes(tmp_path, monkeypatch):
     raw = [{**f, "v": np.array([curves.value(r, "kept.logprob", 0) for r in rows
                                 if (r["event_id"], r["order"]) == (f["event_id"], o)])}
            for f, o in zip(curves.families(rows, "span.logprob", 0, 5), [0, 1] * 40)]
-    assert all(np.ptp(f["v"]) > 0.05 for f in raw) and curves.discontinuity(raw, CC, 0)["verdict"] == "step"
+    assert all(np.ptp(f["v"]) > 0.05 for f in raw) and curves.discontinuity(raw, CC, 0)["per_event"]["dbic_minus_null"][1] > 0
     # as the change of each verbatim segment from alpha = 0 it is 0 at every level
     for m, li in (("kept.logprob", 0), ("kept.entropy", 0), ("kept.axis", 1)):
         fams = curves.families(rows, m, li, 5)
         assert len(fams) == 80 and all(len(f["v"]) == len(r["v"]) for f, r in zip(fams, raw))     # alpha = 1 included
         assert all(np.abs(f["v"]).max() < 1e-9 for f in fams)
         res = curves.discontinuity(fams, CC, 0)
-        assert res["verdict"] == "undecided" and np.abs(res["mean_curve"]["delta"]).max() < 1e-9
+        assert np.abs(res["mean_curve"]["delta"]).max() < 1e-9
         assert res["per_event"]["dbic_minus_null"][0] == pytest.approx(0) and np.abs(res["pooled"]["jump"]).max() < 1e-6
 
 
@@ -522,7 +524,7 @@ def test_kept_measure_still_finds_a_planted_jump(tmp_path, monkeypatch):
     at = np.random.default_rng(1).uniform(0.3, 0.7, 40)
     rows = word_families(tmp_path, monkeypatch, lambda e, new: -2.0 * (new >= at[e]))
     res = curves.discontinuity(curves.families(rows, "kept.logprob", 0, 5), CC, 0)
-    assert res["verdict"] == "step" and res["n_events"] == 40 and res["n_families"] == 80
+    assert res["n_events"] == 40 and res["n_families"] == 80
     assert res["per_event"]["share_above_null"][0] == 1 and 0.3 < res["per_event"]["change_point_median"] < 0.7
     assert res["mean_curve"]["delta"][0] == 0 and res["mean_curve"]["delta"][-1] == pytest.approx(-2)
     for f in curves.families(rows, "kept.axis", 1, 5):                   # layer index 1 holds twice the value
@@ -943,7 +945,7 @@ def test_cli_all_stages(model, tok, tmp_path, monkeypatch, capsys):
         assert mine[0]["span"] == next(r for r in rows if r["event_id"] == f[0] and r["k"] == 0)["span"]
     res = json.loads((out / "curves_olmo_post.json").read_text())
     assert set(res) == set(cfg["curves"]["measures"]) - {"span.human_writer"}
-    assert res["span.logprob"]["n_events"] == len(events) and res["span.logprob"]["verdict"] in ("step", "linear", "undecided")
+    assert res["span.logprob"]["n_events"] == len(events) and "verdict" not in res["span.logprob"]
     assert len(read_jsonl(out / "perturb.jsonl")) >= 4 * len(events)
     arms = ["steer_none", "steer_axis_m0.50", "steer_cap_q25", "steer_mem_p0.50"]
     assert list(json.loads((out / "steer" / "summary.json").read_text())) == arms
@@ -987,3 +989,100 @@ def test_steering_prompts_ignore_max_events_and_are_chosen_once(model, tok, tmp_
     go()
     assert [p["prompt_id"] for p in read_jsonl(steer / "prompts.jsonl")] == [e["prompt_id"] for e in events]
     assert read_jsonl(steer / "gens_steer_none.jsonl") == gens
+
+
+def test_first_edit_alignment_rejects_straddlers_and_changed_ids():
+    from phase4.first_edit import aligned_suffix
+    old = {"ids": [4, 5, 8, 8, 9, 1], "offsets": [(1, 3), (3, 4), (4, 5), (4, 5), (5, 6), (6, 8)]}
+    new = {"ids": [4, 3, 8, 8, 9, 1], "offsets": [(3, 5), (5, 6), (6, 7), (6, 7), (7, 8), (8, 10)]}
+    assert aligned_suffix(old, new, 2, 4, 7).tolist() == [[2, 3, 4], [2, 3, 4]]
+
+
+@pytest.mark.parametrize("selection", ["probe", "logprob"])
+def test_first_edit_cli_paired_drops_and_resume(tmp_path, monkeypatch, selection):
+    from phase4.first_edit import choose_edit
+    p1, p2, out = (tmp_path / name for name in ("p1", "p2", "out"))
+    p1.mkdir()
+    write_instruments(p2)
+    mem = torch.load(p2 / "mem_probe.pt")
+    mem.update(m_t=selection)
+    mem["logreg"]["w"] = 3 * mem["logreg"]["direction"]
+    torch.save(mem, p2 / "mem_probe.pt")
+    cfg = load_config(ROOT / "phase4/config.yaml")
+    cfg.update(out_dir=str(out), phase1_dir=str(p1), phase2_dir=str(p2))
+    cfg["interp"].update(models=["mock"], human_file=str(tmp_path / "no-human"))
+    cfg["curves"].update(n_boot=30)
+    config = tmp_path / "config.yaml"
+    config.write_text(yaml.safe_dump(cfg))
+
+    events, negs, gens = [], [], []
+    for n in range(4):
+        for side in ("positive", "negative"):
+            gid = f"{n}-{side}"
+            span = ("Green leaves" if side == "positive" else "Soft grass") + " in the summer"
+            text = f"Intro {span}."
+            start = text.index(span)
+            row = dict(event_id=str(n), arm="olmo_post", gen_id=gid, prompt_id=str(n),
+                       char_start=start, char_end=start + len(span), text=span, n_chars=len(span),
+                       source_docs=[{"doc_ix": n // 2}])
+            gens.append(dict(gen_id=gid, prompt=str(n), completion=text))
+            if side == "positive":
+                events.append(row)
+            elif n != 3:  # a missing matched negative is counted
+                negs.append({**row, "char_start": start - 1, "text": " " + span})
+    for file, rows in (("events", events), ("negatives", negs), ("gens_olmo_post", gens)):
+        write_jsonl(p1 / f"{file}.jsonl", rows)
+
+    def chat(prompts, model, ic):
+        for p in prompts:
+            span = p.split("TEXT: ...")[-1].split("[[")[1].split("]]")[0]
+            first, rest = span.split(" ", 1)
+            yield json.dumps([[first, "Changed"], [rest, rest]])
+    calls = []
+    def project(model, tok, prompt, text, layers, chat_mode, directions):
+        calls.append((prompt, text))
+        edited = "Changed" in text
+        positive = "leaves" in text
+        drop = (2 if positive else 0.5) * edited
+        ids = np.asarray([ord(c) for c in text])
+        v = np.full(len(ids), -drop)
+        return dict(ids=ids, offsets=np.array([(i, i+1) for i in range(len(ids))]), logprob=v,
+                    entropy=v*0, proj_mem_logreg=np.stack((v*0, v)))
+    monkeypatch.setattr(interp, "chat", chat)
+    monkeypatch.setattr(acts, "load_model", lambda _: (None, None))
+    monkeypatch.setattr(interp, "project", project)
+    def go():
+        run.main(["paraphrase", "interp", "--config", str(config)])
+        return json.loads((out / "first_edit_olmo_post.json").read_text())
+    result = go()
+    assert (result["n_events"], result["n_pairs"], result["n_groups"]) == (4, 3, 2)
+    assert result["exclusions"] == {"missing_negative": 1}
+    assert len(calls) == 4 * 2 + 3 * 2  # positives shared across curves and paired scoring
+    expected = {"positive": 2, "negative": 0.5, "paired_difference": 1.5}
+    for side, drop in expected.items():
+        assert result["measures"]["logprob"][side] == {k: drop for k in ("est", "lo", "hi")}
+        if selection == "probe":
+            assert result["measures"]["probe_logit"][side]["est"] == pytest.approx(3 * drop)
+    assert result["primary"] == ("probe_logit" if selection == "probe" else "logprob")
+    assert result["probe_layer"] == (2 if selection == "probe" else None)
+    assert len(read_jsonl(out / "negative_paraphrases.jsonl")) == 3
+    scored = read_jsonl(out / "first_edit_pairs_olmo_post.jsonl")[0]
+    assert scored["negative"]["gen_id"] == "0-negative"
+    assert scored["positive"]["n_tokens"] == len(" leaves in the summer")
+    assert scored["negative"]["n_tokens"] == len(" grass in the summer")
+    assert go() == result and len(calls) == 14
+
+    # Only the first and third phrases are editable. Match the nearest start.
+    window = {"event_id": "p", "text": "one two three", "char_start": 5}
+    reply = json.dumps([["one", "four"], ["two", "two"], ["three", "six"]])
+    assert choose_edit(window, reply, IC, "mock", 0.6)[1] == " three"
+
+
+def test_curve_figure_ends_at_last_observed_level(tmp_path):
+    fams = [{"event_id": "e", "alpha": np.array([0, 0.5]), "v": np.array([2, 1])}]
+    curve = curves.mean_trajectory(fams)
+    assert curve["delta"][5] == -1 and curve["delta"][6:] == [None] * 5
+    assert curve["n_events"] == [1] * 6 + [0] * 5
+    path = tmp_path / "curves.png"
+    curves.plot_trajectories([("Change in score", fams)], path)
+    assert path.read_bytes().startswith(b"\x89PNG")

@@ -15,7 +15,7 @@ max_events: null                        # cap on events for 4a and 4b, in table 
 interp:                                 # 4a
   base_url: https://openrouter.ai/api/v1
   api_key_env: OPENROUTER_API_KEY
-  models: [openai/gpt-4.1-mini, google/gemini-2.5-flash-lite]   # decision: two paraphrasers of different families
+  models: [openai/gpt-4.1-mini, google/gemini-2.5-flash-lite]   # first model also rewrites the paired negatives
   temperature: 0
   max_tokens: 800
   context_chars: 300                    # text shown before and after the span
@@ -28,7 +28,7 @@ interp:                                 # 4a
   max_len_ratio: 1.5                    # a paraphrase longer or shorter than the span by more than this is not used
   orders: 2                             # random replacement orders per (event, paraphrase)
 
-curves:                                 # 4a discontinuity test
+curves:                                 # 4a descriptive curve fits
   # span.*: the stored mean over the span region. kept.*: the change of each segment still verbatim
   # from its own value at alpha = 0 (curves.kept_change), not the mean over a set that shrinks.
   measures: [span.logprob, kept.logprob, span.entropy, span.axis, kept.axis, span.mem_logreg, span.source_all]
