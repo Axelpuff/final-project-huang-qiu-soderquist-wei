@@ -23,7 +23,8 @@ docs:                                   # RQ5, RQ6
     api_key_env: OPENROUTER_API_KEY
     model: openai/gpt-6-luna            # not Phase 2's judge gpt-4.1-mini: spec T14
     temperature: 0
-    max_tokens: 120
+    max_tokens: 1000                    # was 120: a model that reasons first can spend that before the reply and
+                                        # return nothing. The reply itself is one or two sentences
     concurrency: 8
     # what the model is asked; {passage} is the passage (prefix + reference of memtest.jsonl)
     request: |-

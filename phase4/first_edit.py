@@ -37,7 +37,11 @@ def negative_windows(events, gens, negatives):
 
 
 def choose_edit(window, reply, ic, source, relative_start=None):
-    """Return (absolute start, original phrase, rewrite, fractional start)."""
+    """Return (absolute start, original phrase, rewrite, fractional start).
+
+    The effect of an edit is scored on the unchanged text after it, so a phrase that
+    ends the window cannot be scored. Such a phrase is chosen only if no other
+    editable phrase exists (the pair is then excluded as an empty suffix)."""
     segs = interp.segments(window["text"], reply, ic) if reply else None
     if not segs:
         return None
@@ -47,11 +51,16 @@ def choose_edit(window, reply, ic, source, relative_start=None):
         if old != new:
             edits.append((window["char_start"] + offset, old, new, offset / len(window["text"])))
         offset += len(old)
+    n = len(window["text"])
+    scorable = [edit for edit in edits if edit[0] - window["char_start"] + len(edit[1]) < n]
     if relative_start is not None:
-        return min(edits, key=lambda edit: abs(edit[3] - relative_start))
-    # Same permutation of editable phrases as family(...), order 0.
+        return min(scorable or edits, key=lambda edit: abs(edit[3] - relative_start))
+    # Same permutation of editable phrases as family(...), order 0: its first phrase if text
+    # follows it (the edited passage is then the family's k = 1 member, already cached),
+    # otherwise the next phrase of the permutation that has text after it.
     rng = np.random.default_rng(int(sid(window["event_id"], source, 0), 16))
-    return edits[rng.permutation(len(edits))[0]]
+    ranked = [edits[i] for i in rng.permutation(len(edits))]
+    return next((edit for edit in ranked if edit in scorable), ranked[0])
 
 
 def aligned_suffix(original, edited, old_end, new_end, span_end):

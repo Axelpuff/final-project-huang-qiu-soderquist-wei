@@ -321,7 +321,13 @@ with `[original, rewrite]` pairs as described in P4-1 and save the rows as
 `event_id` and use each passage's own generation and character offsets. Both use
 the first configured LLM paraphraser. Take the positive's order-0 first substitution
 and choose the editable phrase in the negative with the closest fractional character
-start (earlier phrase breaks a tie). Score each original and edited passage under
+start (earlier phrase breaks a tie). A phrase that ends its passage has no text after
+it to score, so on both sides it is passed over: the positive takes the next phrase
+of the order-0 permutation, the negative the closest phrase that has a suffix. It is
+used only when it is the passage's one editable phrase, and the pair is then an
+exclusion (changed Tue 1 Dec, before the first real run: on the 96 events with a
+usable reply at the time, the first substitution ended the span for about a third,
+and 10 remain after the change). Score each original and edited passage under
 its own prompt. Average the original-minus-edited token scores on their common
 unchanged suffix within the span. Matching uses token ID and character offsets
 relative to the edit end in each version, excluding boundary-crossing tokens.
@@ -529,6 +535,16 @@ All in `config.yaml`; write them back into the spec once they have survived a re
 - **Capping** in Lu et al. acts on several layers with thresholds from per-token
   projections. Here it is one layer, and the threshold comes from response means, so
   it binds on more tokens than 25%.
+- **Backlog from the code review of Tue 1 Dec** (not fixed; state with the results):
+  - *Probe layer.* The refit of `mem_probe.pt` moved its best layer from 38 to 45. The
+    first-edit estimate and the probe panel of `curves_<arm>.png` use layer 45; the
+    `curves` fit of `span.mem_logreg` uses `curves.layer`, the axis' primary layer 38.
+    Give the layer next to every probe number.
+  - *End of the `kept.*` mean curve.* Families with no segment that stays verbatim end
+    at α = (K − 1)/K, so the last grid points of `mean_curve` and of the figure's event
+    mean average over fewer events than the rest. Do not read a change there.
+  - *Stale interpolation rows.* A member's id does not include the paraphrase text, so
+    `interp.jsonl` must be deleted if a paraphrase is replaced (section 1 says so).
 - **`steer` and `cap` act on prompt positions too** (a property of the Phase 2 hooks).
 - **Re-tokenization.** Steered outputs are stored as text; token counts and the
   signals come from re-tokenizing it, which can differ from the sampled tokens in rare

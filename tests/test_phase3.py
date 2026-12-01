@@ -675,8 +675,10 @@ def test_prompt_pool_is_one_prompt_per_paired_passage_asked_once(tmp_path, monke
                         "then carries on for a little while longer.")
     rows = read_jsonl(path)
     assert rows[0] == {"cand_id": asked, "prompt": "Tell me about a passage.", "reply": ' "Tell me about a passage."\n', "model": "m"}
-    assert docs.run_doc_prompts(mem, path, PC) == 0 and len(calls) == 8             # resumable: nobody is asked twice, the
-    pool = docs.load_pool(path)                                                     # passage with the empty reply included
+    pool = docs.load_pool(path)                                                     # the empty reply is not in the pool
+    assert docs.run_doc_prompts(mem, path, PC) == 1 and len(calls) == 9             # resumable: only the passage whose reply
+    assert docs.run_doc_prompts(mem, path, PC) == 0 and len(calls) == 9             # was empty is asked again, once
+    assert docs.load_pool(path) == pool                                             # (its new prompt repeats one: no new entry)
     assert pool == ["Tell me about a passage.", "Write a short passage."] + [f"Explain item {i}." for i in range(5)]
     with open(path, "a") as f:                                                      # rows by hand: a new prompt, a repeat
         f.write(json.dumps({"cand_id": None, "prompt": "Summarise this."}) + "\n" + json.dumps({"cand_id": None, "prompt": pool[0]}) + "\n")

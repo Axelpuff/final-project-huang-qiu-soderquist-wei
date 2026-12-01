@@ -1073,9 +1073,19 @@ def test_first_edit_cli_paired_drops_and_resume(tmp_path, monkeypatch, selection
     assert go() == result and len(calls) == 14
 
     # Only the first and third phrases are editable. Match the nearest start.
+    window = {"event_id": "p", "text": "one two three four", "char_start": 5}
+    reply = json.dumps([["one", "four"], ["two", "two"], ["three", "six"], ["four", "four"]])
+    assert choose_edit(window, reply, IC, "mock", 0.6)[1] == " three"
+    # A phrase that ends the window has no text after it to score: it is passed over, for the
+    # negative (nearest start) and for the positive (order-0 permutation), unless it is the only one.
     window = {"event_id": "p", "text": "one two three", "char_start": 5}
     reply = json.dumps([["one", "four"], ["two", "two"], ["three", "six"]])
-    assert choose_edit(window, reply, IC, "mock", 0.6)[1] == " three"
+    assert choose_edit(window, reply, IC, "mock", 0.6)[1] == "one"
+    for eid in "abcdefgh":                                   # whatever the permutation
+        assert choose_edit({**window, "event_id": eid}, reply, IC, "mock")[1] == "one"
+    only_last = json.dumps([["one", "one"], ["two", "two"], ["three", "six"]])
+    assert choose_edit(window, only_last, IC, "mock")[1] == " three"
+    assert choose_edit(window, only_last, IC, "mock", 0.0)[1] == " three"
 
 
 def test_curve_figure_ends_at_last_observed_level(tmp_path):

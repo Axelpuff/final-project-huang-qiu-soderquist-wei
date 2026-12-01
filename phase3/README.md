@@ -321,7 +321,10 @@ model.
    user requests. `doc_signals` is resumable, but it redoes every passage if the pool
    changes, so do not edit the file after starting it.
 4. What to expect, and what to check:
-   - `doc_prompts` prints "16 passages in matched pairs". Phase 1 found 7 matched pairs
+   - `doc_prompts` prints "16 passages in matched pairs" and "the pool has 16 prompts"
+     (fewer only if two passages got the same prompt). If prompts are missing, run
+     `doc_prompts` again before `doc_signals`: a passage whose reply came back empty is
+     asked again. Phase 1 found 7 matched pairs
      under the raw format and 3 under the instruction format (the target was 10).
    - `docs` prints the number of passages with activations: it should be 895.
    - `rq5.csv`: the `matched` rows have n = 7 (raw) and n = 3 (instruct); the `all` rows
@@ -355,8 +358,9 @@ Section 3 says how to read them. Before anyone interprets a number, check:
 
 Then write down, for the results table in spec §6: the headline `p` contrast (E − E⁻ at
 onset, primary layer 38) with its interval, again as `p_noreg`, against the
-random-direction range, and again without the hand-labelled generic events. 167 of the
-484 events have a hand label; say how many events each of those rows rests on.
+random-direction range, and again without the hand-labelled generic events. 217 of the
+484 events have a hand label (169 of the 436 M_post events: 110 specific, 59 generic); take
+the number each of those rows rests on from `n` in `contrasts.csv`.
 
 ### Rules
 
@@ -535,7 +539,8 @@ RQ5's assistant-turn context"). For each passage in a matched pair (below), unde
 memtest format, it sends `docs.prompts.request` to `docs.prompts.model`: which user
 message would most plausibly produce this passage as the reply? The answers go to
 `doc_prompts.jsonl`, and that file is the pool: empty replies and repeated prompts are
-left out, a passage is never asked about twice, and a row added by hand is part of the
+left out, a passage that has a prompt is never asked about again (one whose reply came back
+empty is asked again on the next run), and a row added by hand is part of the
 pool. If no passage is in a matched pair the pool is empty, `doc_prompts` says so, and
 `doc_signals` stops before loading the model. The only way on is then to write prompts
 into the file by hand; nobody has decided what they should be.
@@ -676,6 +681,18 @@ be changed before the real run.
   `prompt_min` and `prompt_max` in `rq5.csv` show how far single prompts move the result;
   RQ6 has no such range. A paired passage's own prompt is in its average; leaving it out
   is possible from the cache and not written.
+- **Backlog from the code review of Tue 1 Dec** (not fixed; state with the results):
+  - *RQ5, unmatched comparison in the chat context.* A paired passage's own prompt is in
+    the pool. Under the instruction format all 3 memorized passages that were not emitted
+    are paired, against 5 of the 98 emitted ones (raw format: 7 of 12 against 7 of 98),
+    so the `all` chat rows mix emission with "was this passage's own prompt in the
+    pool". Report the `matched` rows; give the `all` chat rows with this caveat or not
+    at all.
+  - *RQ5 intervals at n = 3 and n = 7 pairs* are too narrow: the bootstrap standard error
+    of a mean is smaller than the sample one by √((n − 1)/n) (18% at n = 3, 7% at n = 7).
+    Say so, and read the n = 3 interval as the range of the resampled means.
+  - *`docs/` cache and `docs.skip_tokens`.* The cache is keyed on the prompt pool only:
+    delete `data/phase3/docs/` if `skip_tokens` is ever changed.
 - **RQ6 is not a stratified sample of D.** The passages are those Phase 1 drew through
   seed n-grams from the model's own output, plus emitted documents. Class coefficients
   describe that sample.

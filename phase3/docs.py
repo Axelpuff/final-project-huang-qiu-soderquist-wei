@@ -89,9 +89,10 @@ def clean_prompt(reply: str) -> str:
 
 def run_doc_prompts(mem_rows: list[dict], path: Path, pc: dict) -> int:
     """Ask for one prompt per pool passage and append {cand_id, prompt, reply,
-    model} to `path`; passages already there are not asked again. A reply without
-    a prompt is stored as it came and not retried: `load_pool` leaves it out."""
-    done = {r["cand_id"] for r in read_jsonl(path)}
+    model} to `path`; passages that already have a prompt there are not asked
+    again. A reply without a prompt is stored as it came, `load_pool` leaves it
+    out, and the passage is asked again on the next run."""
+    done = {r["cand_id"] for r in read_jsonl(path) if (r.get("prompt") or "").strip()}
     todo = [r for r in pool_passages(mem_rows) if r["cand_id"] not in done]
     if not todo:
         return 0
