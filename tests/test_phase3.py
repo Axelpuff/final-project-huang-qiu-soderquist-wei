@@ -632,6 +632,52 @@ def test_rq5_and_rq6_recover_planted_effects(tmp_path):
     assert docs.rq6(rows, labels, proj, LAYERS, 2, {**cfg, "docs": {"min_class_docs": 21}}) == []
 
 
+
+def test_extra_prompt_is_its_own_context_and_not_in_the_pool(tmp_path):
+    """chat_generic: the extra prompt's mean, planted with an emitted effect of 3.0
+    (pool: 1.0). It must come out as a third context and leave raw, chat and the
+    prompt range of chat exactly as they are without it."""
+    mem, labels, dirs, rnd = doc_fixture(tmp_path)
+    cfg = {"n_boot": 300, "seed": 0, "docs": {"min_class_docs": 5}}
+    before = docs.doc_table(mem, tmp_path, dirs, rnd, LAYERS, "k")
+    r5_before = docs.rq5(mem, *before[:3], LAYERS, 2, cfg, before[3])
+    for r in mem:
+        z = dict(np.load(tmp_path / f"{r['cand_id']}.npz"))
+        g = z["mean_raw"].copy()
+        g[:, 0] += 2.0 * r["emitted"]                                               # emitted effect 1.0 + 2.0
+        np.savez(tmp_path / f"{r['cand_id']}.npz", **z, mean_chat_generic=g)
+    rows, proj, rand, each = docs.doc_table(mem, tmp_path, dirs, rnd, LAYERS, "k")
+    assert proj["p"].shape == (40, 3, 2) and rand.shape == (40, 3, 2, 50) and each["p"].shape == (40, 3, 2)
+    assert np.allclose(proj["p"][:, :2], before[1]["p"]) and np.allclose(each["p"], before[3]["p"])
+    r5 = docs.rq5(mem, rows, proj, rand, LAYERS, 2, cfg, each)
+    assert {r["context"] for r in r5} == {"raw", "chat", "chat_generic"}
+    key = lambda r: (r["comparison"], r["signal"], r["context"], r["layer"])
+    old = {key(r): r for r in r5_before}
+    for r in r5:                                                                    # raw and chat unchanged (p_holm aside:
+        if r["context"] != "chat_generic":                                          # it now covers more rows)
+            assert {k: v for k, v in r.items() if k not in ("p_holm",)} == {k: v for k, v in old[key(r)].items() if k != "p_holm"}
+    g = next(r for r in r5 if key(r) == ("matched", "p", "chat_generic", 2))
+    assert g["lo"] < 3.0 < g["hi"] and "prompt_min" not in g                       # no prompt range: not the pool
+    r6 = docs.rq6(rows, labels, proj, LAYERS, 2, cfg)
+    assert {r["context"] for r in r6} == {"raw", "chat", "chat_generic"}
+    z = dict(np.load(tmp_path / "c0.npz"))
+    np.savez(tmp_path / "c0.npz", **{k: v for k, v in z.items() if k != "mean_chat_generic"})
+    with pytest.raises(AssertionError, match="some passages have chat_generic"):
+        docs.doc_table(mem, tmp_path, dirs, rnd, LAYERS, "k")
+
+
+def test_load_extra_separates_marked_rows_from_the_pool(tmp_path):
+    path = tmp_path / "doc_prompts.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in [
+        {"cand_id": "a", "prompt": "Explain A."}, {"cand_id": "b", "prompt": "Explain B."},
+        {"cand_id": None, "prompt": "Write a short passage about a subject of your choice.", "extra": True}]) + "\n")
+    assert docs.load_pool(path) == ["Explain A.", "Explain B."]
+    assert docs.load_extra(path) == ["Write a short passage about a subject of your choice."]
+    pool, extra = docs.load_pool(path), docs.load_extra(path)
+    assert docs.pool_key(pool) == docs.pool_key(pool, []) != docs.pool_key(pool, extra)   # no extra: the key as before
+    assert docs.pool_key(pool, extra) != docs.pool_key(pool + extra)                       # extra is not a pool member
+    assert docs.load_extra(tmp_path / "none.jsonl") == []
+
 # ---------------------------------------------------------------- stages
 
 @pytest.fixture(scope="module")
@@ -708,6 +754,12 @@ def test_doc_signals_are_token_means_under_both_contexts_and_resumable(tiny, tmp
     assert z["mean_chat_each"].shape == (1, 2, D) and np.allclose(z["mean_chat"], chat[0], atol=1e-5)
     with pytest.raises(AssertionError, match="pool is empty"):
         docs.run_doc_signals(model, tok, rows, LAYERS, tmp_path, dc, [])
+    extra = ["Write a short passage about a subject of your choice."]          # an extra prompt: its own mean, pool unchanged
+    assert docs.run_doc_signals(model, tok, memtest_rows()[:6], LAYERS, tmp_path, dc, pool, extra) == 3
+    z = dict(np.load(tmp_path / "m0.npz"))
+    gen = acts.project(model, tok, extra[0], text, LAYERS, chat=True)["acts"].astype(np.float32)[:, 2:].mean(1)
+    assert str(z["pool"]) == docs.pool_key(pool, extra) and z["mean_chat_each"].shape == (2, 2, D)
+    assert np.allclose(z["mean_chat"], chat.mean(0), atol=1e-5) and np.allclose(z["mean_chat_generic"], gen, atol=1e-5)
 
 
 def test_cli_stops_before_the_model_without_memtest_or_cached_passages(fixture, tmp_path, monkeypatch, capsys):

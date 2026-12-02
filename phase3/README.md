@@ -170,6 +170,15 @@ match passages:
 Every passage is measured under the same prompts, so emitted and not-emitted passages
 are treated alike and no single wording decides the result.
 
+**Addition (Tue 1 Dec, after reading the 16 generated prompts and before `doc_signals`
+was run; no output had been seen):** one extra prompt, "Write a short passage about a
+subject of your choice.", in `doc_prompts.jsonl` as a row with `"extra": true`. Every
+passage is also teacher-forced after it, and it is reported as its own context,
+`chat_generic`, in `rq5.csv` and `rq6.csv`, whatever it shows. It is **not** part of the
+pool: `chat`, its `p̄` and `prompt_min`/`prompt_max` are computed from the generated
+prompts only, exactly as above. It is a comparison with a generic request, close to the
+single prompt the pool replaced, and it costs one more pass per passage.
+
 Consequences:
 
 - **Cost.** One forward pass per passage and pool prompt, plus one for the raw context:
@@ -607,6 +616,7 @@ All are in `config.yaml`. Agreed on Tue 1 Dec (P3-2).
 | RQ3 label shuffle | between event groups of equal size | labels are clustered by group |
 | Other spans inside a window | cut out if `event`, `boilerplate` or `prompt_copy`; `short` matches kept | a baseline should not contain reproduction; short matches are everywhere |
 | RQ5 "assistant turn" context | a pool of LLM-generated user prompts, one per passage in a matched pair (about 20); every passage after every pool prompt; `p̄` averaged over the pool | decided Tue 1 Dec (P3-2, "Decision on RQ5's assistant-turn context"); replaces the one user turn "Write a short passage." |
+| RQ5 extra context `chat_generic` | the passage after "Write a short passage about a subject of your choice."; reported next to `chat`, never averaged into it | added Tue 1 Dec before `doc_signals` ran (see the addition under "Decision on RQ5's assistant-turn context") |
 | Model that writes the prompts | `openai/gpt-6-luna`, temperature 0 | not `openai/gpt-4.1-mini`, Phase 2's judge: that choice was probably a mistake, and luna is used from now on (spec T14) |
 | Request to that model | `docs.prompts.request`: the everyday user message that would most plausibly produce the passage as the reply, in one or two sentences | written with the code; not checked against real passages |
 | `p̄` tokens | all tokens of prefix + reference except the first 4 | the first positions have atypical residuals |

@@ -123,9 +123,11 @@ def main(argv=None):
             path = out / "doc_prompts.jsonl"
             n = docs.run_doc_prompts(mem, path, cfg["docs"]["prompts"])
             rows, pool, paired = read_jsonl(path), docs.load_pool(path), {r["cand_id"] for r in docs.pool_passages(mem)}
-            print(f"{len(paired)} passages in matched pairs; {n} new prompts; the pool has {len(pool)} prompts")
-            if len(pool) < len(rows):
-                print(f"note: {len(rows) - len(pool)} of {len(rows)} rows of {path.name} are empty or repeat a prompt; not in the pool")
+            extra = docs.load_extra(path)
+            print(f"{len(paired)} passages in matched pairs; {n} new prompts; the pool has {len(pool)} prompts"
+                  + (f"; {len(extra)} extra prompt(s) for chat_generic" if extra else ""))
+            if len(pool) + len(extra) < len(rows):
+                print(f"note: {len(rows) - len(pool) - len(extra)} of {len(rows)} rows of {path.name} are empty or repeat a prompt; not in the pool")
             stale = sum(r["cand_id"] is not None and r["cand_id"] not in paired for r in rows)
             if stale:
                 print(f"WARNING: {stale} prompts in {path.name} are from passages that are in no matched pair of this "
@@ -142,9 +144,12 @@ def main(argv=None):
             pool = docs.load_pool(out / "doc_prompts.jsonl")
             if not pool:                                              # also before the model is loaded
                 raise SystemExit(f"doc_signals: {out / 'doc_prompts.jsonl'} has no prompt; nothing done. Run doc_prompts first.")
+            extra = docs.load_extra(out / "doc_prompts.jsonl")
             model, tok = acts.load_model(p2cfg["models"][decode.POST])
-            n = docs.run_doc_signals(model, tok, mem, acts.pick_layers(model, p2cfg["layer_fracs"]), out / "docs", cfg["docs"], pool)
-            print(f"{n} new passages, each as raw text and after {len(pool)} prompts")
+            n = docs.run_doc_signals(model, tok, mem, acts.pick_layers(model, p2cfg["layer_fracs"]), out / "docs", cfg["docs"],
+                                     pool, extra)
+            print(f"{n} new passages, each as raw text and after {len(pool)} prompts"
+                  + (f" and {len(extra)} extra prompt(s)" if extra else ""))
 
         elif stage == "docs":
             mem = read_jsonl(p1 / "memtest.jsonl")
@@ -153,9 +158,10 @@ def main(argv=None):
                                  "It is written by Phase 1's memorization test.")
             axis, controls = torch.load(p2 / "axis.pt"), torch.load(p2 / "controls.pt")
             pl, layers = axis["primary_layer"], axis["layers"]
-            pool = docs.load_pool(out / "doc_prompts.jsonl")
+            pool, extra = docs.load_pool(out / "doc_prompts.jsonl"), docs.load_extra(out / "doc_prompts.jsonl")
             rows, proj, rand, each = docs.doc_table(mem, out / "docs", locked.fixed_directions(axis, controls),
-                                                    controls["random"].numpy(), layers, docs.pool_key(pool) if pool else None)
+                                                    controls["random"].numpy(), layers,
+                                                    docs.pool_key(pool, extra) if pool else None)
             if not rows:
                 raise SystemExit(f"docs: no passage of memtest.jsonl has activations in {out / 'docs'}; nothing written. "
                                  "Run doc_signals first.")
@@ -164,17 +170,19 @@ def main(argv=None):
             r6 = docs.rq6(rows, labels, proj, layers, pl, cfg)
             write_csv(out / "rq5.csv", r5)
             write_csv(out / "rq6.csv", r6)
-            print(f"{len(rows)} passages with activations, chat context averaged over {each['p'].shape[1]} prompts; "
+            ctxs = docs.contexts(proj["p"].shape[1])
+            print(f"{len(rows)} passages with activations, chat context averaged over {each['p'].shape[1]} prompts"
+                  + ("; chat_generic context from the extra prompt(s)" if "chat_generic" in ctxs else "") + "; "
                   f"{len(r5)} RQ5 rows, {len(r6)} RQ6 rows")
             figures.forest(
                 [(f"RQ5: emitted minus not emitted, {what}, context {ctx}",
                   [{**r, "label": f"{r['signal']}, memorized in format {r['format']} (n={r['n']})"} for r in r5
                    if r["layer"] == pl and r["comparison"] == c and r["context"] == ctx])
-                 for c, what in (("matched", "matched pairs"), ("all", "all memorized passages")) for ctx in docs.CONTEXTS]
+                 for c, what in (("matched", "matched pairs"), ("all", "all memorized passages")) for ctx in ctxs]
                 + [(f"RQ6: p-bar by {s}, adjusted, context {ctx}",
                     [{**r, "label": r["term"]} for r in r6
                      if r["layer"] == pl and r["scheme"] == s and r["model"] == "adjusted" and r["context"] == ctx and " vs " in r["term"]])
-                   for s in ("subset", "source_type") for ctx in docs.CONTEXTS],
+                   for s in ("subset", "source_type") for ctx in ctxs],
                 out / "fig_docs.png", f"difference in mean projection, layer {pl}")
 
 

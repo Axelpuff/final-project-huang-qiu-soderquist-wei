@@ -15,6 +15,13 @@ user prompt for each passage that is in a matched pair of RQ5, asked for with
 cfg docs.prompts.request ("what prompt would produce this passage as a
 response?"). Every passage, paired or not, is teacher-forced after every prompt
 of the pool, so all passages are measured under the same prompts.
+
+Extra prompts (decided Tue 1 Dec, before doc_signals was run): a row of
+doc_prompts.jsonl with "extra": true is not part of the pool. Every passage is
+also teacher-forced after each extra prompt, and the mean over them is its own
+context, "chat_generic", reported next to "chat" and never averaged into it.
+The one extra prompt is "Write a short passage about a subject of your choice.",
+a generic comparison for the passage-matched pool.
 """
 from __future__ import annotations
 
@@ -33,6 +40,12 @@ from phase2.signals import save_npz
 from .stats import add_holm, bootstrap, nanmean, null_summary
 
 CONTEXTS = ("raw", "chat")
+ALL_CONTEXTS = CONTEXTS + ("chat_generic",)     # chat_generic only when there are extra prompts
+
+
+def contexts(n: int) -> tuple[str, ...]:
+    """The names of the first n contexts (2 without extra prompts, 3 with)."""
+    return ALL_CONTEXTS[:n]
 
 
 def doc_text(row: dict) -> str:
@@ -107,15 +120,24 @@ def run_doc_prompts(mem_rows: list[dict], path: Path, pc: dict) -> int:
 
 def load_pool(path: Path) -> list[str]:
     """The pool: every prompt in `path`, in file order, without empty ones and
-    repeats. The file is the pool: a row added by hand ({"cand_id": null,
-    "prompt": ...}) is part of it."""
-    return list(dict.fromkeys(s for s in ((r.get("prompt") or "").strip() for r in read_jsonl(path)) if s))
+    repeats, and without the rows marked "extra" (load_extra). A row added by
+    hand ({"cand_id": null, "prompt": ...}) without the mark is part of it."""
+    return list(dict.fromkeys(s for s in ((r.get("prompt") or "").strip() for r in read_jsonl(path)
+                                          if not r.get("extra")) if s))
 
 
-def pool_key(prompts: list[str]) -> str:
-    """Identifies a pool; stored in every cache file, so that activations made with
-    one pool are never averaged with those of another."""
-    return sid(*prompts)
+def load_extra(path: Path) -> list[str]:
+    """The extra prompts: rows of `path` with "extra": true, in file order. They form
+    the chat_generic context, separate from the pool."""
+    return list(dict.fromkeys(s for s in ((r.get("prompt") or "").strip() for r in read_jsonl(path)
+                                          if r.get("extra")) if s))
+
+
+def pool_key(prompts: list[str], extra: list[str] = ()) -> str:
+    """Identifies a pool and its extra prompts; stored in every cache file, so that
+    activations made with one set are never averaged with those of another. Without
+    extra prompts it is what it was before they existed."""
+    return sid(*prompts) if not extra else sid(*prompts, "\x00extra", *extra)
 
 
 def cached_pool(f: Path) -> str | None:
@@ -124,19 +146,22 @@ def cached_pool(f: Path) -> str | None:
         return str(z["pool"]) if "pool" in z.files else None
 
 
-def run_doc_signals(model, tok, mem_rows: list[dict], layers: list[int], out: Path, dc: dict, prompts: list[str]) -> int:
+def run_doc_signals(model, tok, mem_rows: list[dict], layers: list[int], out: Path, dc: dict, prompts: list[str],
+                    extra: list[str] = ()) -> int:
     """<out>/<cand_id>.npz for every passage: the mean residual over the passage's
     tokens, leaving out the first skip_tokens,
         mean_raw        (L, d)     as plain text
         mean_chat_each  (K, L, d)  as the reply to each of the K `prompts` (float16)
         mean_chat       (L, d)     the mean of those over the prompts
-    with n_raw, n_chat (tokens averaged), layers and pool (pool_key(prompts)).
+        mean_chat_generic (L, d)   the mean over the `extra` prompts (only if there are any)
+    with n_raw, n_chat (tokens averaged), layers and pool (pool_key(prompts, extra)).
     Resumable: a passage whose file was made with this pool is skipped; one made
     with another pool is made again. One forward pass per passage and context,
-    K + 1 per passage."""
+    K + 1 (+ extra) per passage."""
     assert prompts, "the prompt pool is empty"
     out.mkdir(parents=True, exist_ok=True)
-    key, n = pool_key(prompts), 0
+    extra = list(extra)
+    key, n = pool_key(prompts, extra), 0
     for cand, row in tqdm(passages(mem_rows).items(), desc="doc_signals"):
         f = out / f"{cand}.npz"
         if f.exists() and cached_pool(f) == key:
@@ -150,8 +175,11 @@ def run_doc_signals(model, tok, mem_rows: list[dict], layers: list[int], out: Pa
         raw, n_raw = mean("", False)
         each = [mean(p, True) for p in prompts]                   # the passage's tokens do not depend on the prompt
         stack = np.stack([m for m, _ in each])
+        more = {}
+        if extra:
+            more["mean_chat_generic"] = np.stack([mean(p, True)[0] for p in extra]).mean(0)
         save_npz(f, layers=np.array(layers), pool=np.array(key), mean_raw=raw, n_raw=n_raw, mean_chat=stack.mean(0),
-                 mean_chat_each=stack.astype(np.float16), n_chat=each[0][1])
+                 mean_chat_each=stack.astype(np.float16), n_chat=each[0][1], **more)
         n += 1
     return n
 
@@ -159,14 +187,15 @@ def run_doc_signals(model, tok, mem_rows: list[dict], layers: list[int], out: Pa
 def doc_table(mem_rows: list[dict], docs_dir: Path, dirs: dict, random: np.ndarray, layers: list[int],
               key: str | None = None):
     """Passages with cached activations -> (rows, proj, rand, each): one memtest row
-    per passage, proj[name] (n, 2 contexts, L) for each (L, d) direction in `dirs`,
-    rand (n, 2, L, R) for the random directions (L, R, d), and each[name]
+    per passage, proj[name] (n, C, L) for each (L, d) direction in `dirs`, with C
+    contexts (contexts(C): 2, or 3 if the cache has chat_generic for every passage),
+    rand (n, C, L, R) for the random directions (L, R, d), and each[name]
     (n, K, L), the chat-context projection under every single prompt of the pool
     (proj's chat entry is their mean). `layers` are those of the directions; the
     cache must have been made at the same ones, and with one prompt pool: the one
     with pool_key `key`, if given."""
     rows = [r for c, r in passages(mem_rows).items() if (docs_dir / f"{c}.npz").exists()]
-    means, each, pools = [], {k: [] for k in dirs}, set()
+    means, each, pools, generic = [], {k: [] for k in dirs}, set(), []
     for r in rows:
         with np.load(docs_dir / f"{r['cand_id']}.npz") as z:
             assert z["layers"].tolist() == list(layers), f"docs/{r['cand_id']}.npz was made at other layers than the axis"
@@ -175,24 +204,28 @@ def doc_table(mem_rows: list[dict], docs_dir: Path, dirs: dict, random: np.ndarr
                 f"docs/{r['cand_id']}.npz was made with another prompt pool than doc_prompts.jsonl holds now "
                 "(or before there was a pool); rerun doc_signals")
             pools.add(pool)
-            means.append([z[f"mean_{c}"] for c in CONTEXTS])
+            generic.append("mean_chat_generic" in z.files)
+            means.append([z[f"mean_{c}"] for c in CONTEXTS] + ([z["mean_chat_generic"]] if generic[-1] else []))
             e = z["mean_chat_each"].astype(np.float32)
             for k, v in dirs.items():
                 each[k].append(np.einsum("kld,ld->kl", e, v))
     assert len(pools) <= 1, f"the passages in {docs_dir} were made with {len(pools)} different prompt pools; rerun doc_signals"
-    means = np.array(means, dtype=np.float32).reshape(len(rows), len(CONTEXTS), *random.shape[::2])
+    assert len(set(generic)) <= 1, "some passages have chat_generic and some do not; rerun doc_signals"
+    n_ctx = len(CONTEXTS) + bool(generic and generic[0])
+    means = np.array(means, dtype=np.float32).reshape(len(rows), n_ctx, *random.shape[::2])
     return (rows, {k: np.einsum("ncld,ld->ncl", means, v) for k, v in dirs.items()},
             np.einsum("ncld,lrd->nclr", means, random), {k: np.array(v, dtype=np.float32) for k, v in each.items()})
 
 
 def _rows(head: dict, b: dict, layers: list[int], null: np.ndarray | None = None,
           per_prompt: np.ndarray | None = None) -> list[dict]:
-    """One output row per context and layer from a bootstrap result of shape (2, L);
-    null (2, L, R) is the same statistic for the random directions. per_prompt
+    """One output row per context and layer from a bootstrap result of shape (C, L);
+    null (C, L, R) is the same statistic for the random directions. per_prompt
     (K, L) is the statistic under each single prompt of the pool: its range goes
     on the chat rows as prompt_min, prompt_max."""
     out = []
-    for c, ctx in enumerate(CONTEXTS):
+    n_ctx = next(iter(b.values())).shape[0]
+    for c, ctx in enumerate(contexts(n_ctx)):
         for l, layer in enumerate(layers):
             row = {**head, "context": ctx, "layer": layer, **{k: float(v[c, l]) for k, v in b.items()}}
             if null is not None:
@@ -275,9 +308,9 @@ def rq6(rows: list[dict], labels: dict, proj: dict, layers: list[int], primary: 
             X = np.stack(cols, axis=1)
 
             def fit(ix):
-                """Coefficients (terms, 2 contexts, L), the intercept dropped."""
-                beta = np.empty((len(terms), len(CONTEXTS), len(layers)))
-                for c in range(len(CONTEXTS)):
+                """Coefficients (terms, C contexts, L), the intercept dropped."""
+                beta = np.empty((len(terms), y.shape[1], len(layers)))
+                for c in range(y.shape[1]):
                     for l in range(len(layers)):
                         Xi = X[ix] if reg is None else np.column_stack([X[ix], reg[ix, c, l]])
                         beta[:, c, l] = np.linalg.lstsq(Xi, y[ix, c, l], rcond=None)[0][1:]
