@@ -1,0 +1,42 @@
+== collect
+479 events, 33 signals at layers [19, 26, 32, 38, 45]
+== locked
+split code: post:prose 427 events, post:code 9 events
+split dup: post:dup_low 228 events, post:dup_high 208 events
+split generic: post:specific 110 events, post:generic 59 events
+groups: post 436, base 43, post:prose 427, post:code 9, post:dup_low 228, post:dup_high 208, post:specific 110, post:generic 59, post:multi-author reference 386, post:single-author prose 36
+no trajectory figure for post:code: fewer than min_count = 10 events (contrasts only)
+post       p             n= 436  +0.3365 [+0.2440, +0.4350]  p_holm=0.000  random null p=0.010
+post       register      n= 436  -0.0225 [-0.0567, +0.0108]  p_holm=1.000  random null p=0.495
+post       p_noreg       n= 436  +0.3468 [+0.2536, +0.4453]  p_holm=0.000  random null p=0.010
+post       human_writer  n= 436  -0.4409 [-0.5364, -0.3454]  p_holm=0.000  random null p=0.010
+post       mem_probe     n= 436  +3.3192 [+2.9537, +3.6643]  p_holm=0.000
+post       type_true     n= 422  +0.4394 [+0.3178, +0.5580]  p_holm=0.000
+post       logprob       n= 436  +0.2993 [+0.2667, +0.3338]  p_holm=0.000
+post       entropy       n= 436  -0.3857 [-0.4126, -0.3586]  p_holm=0.000
+post       logprob_base  n= 436  +0.8018 [+0.7148, +0.8859]  p_holm=0.000
+post-base  p             n= 142  +0.0518 [-0.2856, +0.3769]  p_holm=1.000  random null p=0.406
+post-base  register      n= 142  -0.0740 [-0.4663, +0.2864]  p_holm=1.000  random null p=0.238
+post-base  p_noreg       n= 142  +0.0667 [-0.2598, +0.3760]  p_holm=1.000  random null p=0.297
+post-base  human_writer  n= 142  -0.2088 [-0.5492, +0.1761]  p_holm=1.000  random null p=0.010
+post-base  logprob       n= 142  -0.2913 [-0.4976, -0.0923]  p_holm=0.342
+post-base  entropy       n= 142  +0.3403 [+0.0460, +0.5928]  p_holm=0.670
+== decode
+code: code (9 events) vs prose (427), 130 groups; held-out AUROC, chance 0.5
+  layer 19: span nan, negative nan, span - negative +nan [+nan, +nan]
+  layer 26: span nan, negative nan, span - negative +nan [+nan, +nan]
+  layer 32: span nan, negative nan, span - negative +nan [+nan, +nan]
+  layer 38: span nan, negative nan, span - negative +nan [+nan, +nan], shuffled 0.459 (p=0.010)
+  layer 45: span nan, negative nan, span - negative +nan [+nan, +nan]
+dup: dup_high (208 events) vs dup_low (228), 130 groups; held-out AUROC, chance 0.5
+  layer 19: span 0.534, negative 0.559, span - negative -0.025 [-0.097, +0.056]
+  layer 26: span 0.553, negative 0.533, span - negative +0.021 [-0.042, +0.092]
+  layer 32: span 0.585, negative 0.557, span - negative +0.028 [-0.054, +0.117]
+  layer 38: span 0.571, negative 0.571, span - negative +0.000 [-0.085, +0.088], shuffled 0.497 (p=0.050)
+  layer 45: span 0.532, negative 0.546, span - negative -0.013 [-0.087, +0.067]
+generic: generic (59 events) vs specific (110), 40 groups; held-out AUROC, chance 0.5
+  layer 19: span 0.689, negative 0.530, span - negative +0.159 [+0.024, +0.297]
+  layer 26: span 0.687, negative 0.642, span - negative +0.045 [-0.062, +0.167]
+  layer 32: span 0.740, negative 0.601, span - negative +0.139 [+0.018, +0.260]
+  layer 38: span 0.728, negative 0.567, span - negative +0.161 [+0.068, +0.253], shuffled 0.573 (p=0.010)
+  layer 45: span 0.696, negative 0.613, span - negative +0.084 [-0.047, +0.214]
