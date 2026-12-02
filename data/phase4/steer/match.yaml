@@ -1,0 +1,47 @@
+inherit: ../../../phase1/trackb.yaml
+out_dir: data/phase4/steer
+models:
+  olmo_post: null
+  olmo_base: null
+  steer_none:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+  steer_axis_m0.50:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+  steer_axis_p0.50:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+  steer_axis_m0.25:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+  steer_axis_p0.25:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+  steer_cap_q25:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+  steer_mem_p0.50:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+  steer_mem_m0.50:
+    model: allenai/OLMo-2-0325-32B-Instruct
+    role: post
+    mode: chat
+match:
+  order:
+  - steer_none
+  - steer_axis_m0.50
+  - steer_axis_p0.50
+  - steer_axis_m0.25
+  - steer_axis_p0.25
+  - steer_cap_q25
+  - steer_mem_p0.50
+  - steer_mem_m0.50

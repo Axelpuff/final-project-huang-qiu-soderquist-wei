@@ -1,0 +1,155 @@
+% OUTLINE ONLY. The prose is to be written by the team.
+% Lines starting with "% TODO" say what belongs in each place and where the numbers are.
+% Numbers already in the tables are copied from files in the repository (source in the caption).
+% Plain article class for now: to move to a conference style, change \documentclass and the
+% title block; the section files do not depend on it.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\graphicspath{{../data/phase3/}{../data/phase4/}}
+
+\newcommand{\todo}[1]{\par\noindent\textbf{[TODO: #1]}\par}
+
+\title{Persona State During Non-Adversarial Training-Data Reproduction}
+\author{Huang \and Qiu \and Soderquist \and Wei}  % TODO: full names, order, affiliations
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\todo{4--6 sentences: question, model (OLMo 2 32B Instruct), method in one line,
+headline result ($\Delta p$ on reproduction spans), steering result, main caveat.}
+\end{abstract}
+
+\section{Introduction}
+% Source: spec section 1 (Motivation) and section 3 (Research questions).
+\todo{What non-adversarial reproduction (NAR) is and why the persona state during it matters.}
+\todo{The three accounts being separated (spec section 6: H1, H2, H3) in one paragraph.}
+\todo{Contributions as a short list: one item per result that survived.}
+
+\section{Related Work}
+% Source: spec section 11 (References).
+\todo{NAR and memorization extraction; the assistant axis / persona vectors; activation steering.}
+
+\section{Setup and Definitions}
+% Source: spec sections 2 and 4.
+\todo{Models: OLMo 2 32B Instruct and its base; why OLMo (searchable training corpus).}
+\todo{Definitions: reproduction event, span, M\_post / M\_base, matched negative window,
+$p_t$ (projection on the assistant axis), $m_t$ (memorization probe).}
+
+\section{Methods}
+
+\subsection{Eliciting reproduction (RQ1)}
+% Source: spec 5.1, phase1/README.md.
+\todo{Prompt set, generation settings, matching against the corpus index, the length threshold.}
+\todo{Memorization test on passages (emitted vs. sampled), used by RQ5.}
+
+\subsection{Instruments}
+% Source: spec 5.2, phase2/README.md.
+\todo{Assistant axis (primary layer 38), register probe, random-direction controls,
+memorization probe (refit; best layer 45).}
+
+\subsection{Observational analysis (RQ2, RQ5, RQ6)}
+% Source: spec 5.3, phase3/README.md.
+\todo{The paired contrast $\Delta p$ = span mean minus matched-negative mean; group bootstrap;
+Holm correction; random-direction null.}
+\todo{Splits: hand-labelled specific vs. generic, duplication, code vs. prose.}
+\todo{RQ5 matched pairs and RQ6 corpus-subset classes. Say that RQ3 was dropped and why.}
+
+\subsection{Interventions (RQ4)}
+% Source: spec 5.4, phase4/README.md.
+\todo{4a paraphrase and first-edit comparison; 4b perturbation curves; 4c steering along the
+axis ($\pm 0.25$, $\pm 0.5$, capping) and its outcome measure (reproduction rate after matching).}
+
+\subsection{Pre-registered predictions}
+% Source: spec section 6, predictions.csv (committed before the first Phase 3 run).
+\todo{Table of what each account predicts for the two headline rows.}
+
+\section{Results}
+
+\subsection{Reproduction occurs under benign prompts (RQ1)}
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\toprule
+Quantity & Value \\
+\midrule
+Generations matched (instruct / base) & 386 (361 / 25) \\
+Reproduction events (M\_post / M\_base) & 484 (436 / 48) \\
+M\_post events of at least 100 characters & 138 \\
+Passages in the memorization test (emitted / sampled) & 895 (395 / 500) \\
+Memorized, raw format (emitted / not) & 110 (98 / 12) \\
+Memorized, instruct format (emitted / not) & 101 (98 / 3) \\
+\bottomrule
+\end{tabular}
+\caption{Phase 1 counts at the freeze. Source: \texttt{phase1/snapshot/}.}
+\end{table}
+\todo{Interpretation; whether the exit criterion was met; examples of events.}
+
+\subsection{The assistant projection rises inside reproduction spans (RQ2)}
+\begin{table}[h]
+\centering
+\begin{tabular}{lrl}
+\toprule
+Row & $n$ & Estimate [95\% CI] \\
+\midrule
+$\Delta p$, all M\_post events (headline) & 436 & $+0.337$ [$+0.244$, $+0.435$] \\
+$\Delta p$, register removed & 436 & $+0.347$ [$+0.254$, $+0.445$] \\
+$\Delta$ register & 436 & $-0.023$ [$-0.057$, $+0.011$] \\
+$\Delta p$, specific events & 110 & $+0.377$ [$+0.186$, $+0.581$] \\
+$\Delta p$, generic events & 59 & $+0.074$ [$-0.150$, $+0.305$] \\
+Random-direction range & & [$-0.077$, $+0.076$] \\
+\bottomrule
+\end{tabular}
+\caption{Layer 38, group-bootstrap intervals. Source: \texttt{phase3/C2\_RESULTS.md},
+\texttt{data/phase3/contrasts.csv}.}
+\end{table}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_locked_post.png}
+\caption{\todo{caption: signals locked to span onset and offset, M\_post.}}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\linewidth]{fig_layers.png}
+\caption{\todo{caption: $\Delta p$ by layer.}}
+\end{figure}
+\todo{Which account this counts against, with reference to the predictions table.}
+\todo{Secondary observations: growth with depth; pre-onset dip; base-model events (n = 43);
+the log-probability drop at span end is a selection artefact.}
+\todo{Decoding results from \texttt{data/phase3/decode.json}.}
+
+\subsection{Emission selection and provenance (RQ5, RQ6)}
+% Source: data/phase3/rq5.csv, rq6.csv, fig_docs.png.
+\todo{RQ5: no detectable difference; 7 (raw) and 3 (instruct) matched pairs, so underpowered.}
+\todo{RQ6: read rq6.csv and state the result by corpus subset.}
+
+\subsection{Interventions (RQ4)}
+% PENDING: track B outputs (4a, 4b) and the steering matching (4c) are not in yet.
+\todo{4a: paraphrase / first-edit comparison.}
+\todo{4b: perturbation curves; discrete or continuous change.}
+\todo{4c: reproduction rate by steering condition (\texttt{python -m phase4.run steer\_summary});
+8 conditions, 24 prompts, 2 samples each; the two memorization-probe arms were not matched.}
+
+\section{Discussion}
+\todo{What the results say about H1 / H2 / H3 together; what would change the conclusion.}
+
+\section{Limitations}
+% Source: spec section 7 (Threats to validity); "Not settled yet" in phase3/ and phase4/ READMEs.
+\todo{Small matched-pair count for RQ5; partial hand labels (217 of 484 events);
+source type and author not labelled (RQ3 dropped); one model family;
+steering sample size; items left in the README backlogs.}
+
+\section{Conclusion}
+\todo{Three sentences.}
+
+\section*{Contributions and AI Use}
+\todo{Who did what. Statement of how AI assistance was used (code, pipeline runs, this outline).}
+
+% TODO: references.bib, then \bibliographystyle{plain}\bibliography{references}
+
+\end{document}
