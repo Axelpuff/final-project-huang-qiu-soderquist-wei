@@ -1,0 +1,50 @@
+{
+  "source": "openai/gpt-4.1-mini",
+  "primary": "probe_logit",
+  "probe_layer": 45,
+  "n_events": 355,
+  "n_pairs": 182,
+  "n_groups": 103,
+  "exclusions": {
+    "missing_or_unusable_negative_paraphrase": 91,
+    "missing_or_unusable_positive_paraphrase": 54,
+    "empty_positive_suffix": 20,
+    "empty_negative_suffix": 8
+  },
+  "measures": {
+    "logprob": {
+      "positive": {
+        "est": 0.2342135776379619,
+        "lo": 0.17524247666192197,
+        "hi": 0.29610175566489355
+      },
+      "negative": {
+        "est": 0.19671555717266548,
+        "lo": 0.14435306766392855,
+        "hi": 0.2559046233464344
+      },
+      "paired_difference": {
+        "est": 0.03749802046529642,
+        "lo": -0.033767744991833416,
+        "hi": 0.1062815330297655
+      }
+    },
+    "probe_logit": {
+      "positive": {
+        "est": 0.5495913031093321,
+        "lo": 0.44606967897634753,
+        "hi": 0.6560853163306751
+      },
+      "negative": {
+        "est": 0.1227422476781962,
+        "lo": 0.04928918600339158,
+        "hi": 0.19265600476096126
+      },
+      "paired_difference": {
+        "est": 0.4268490554311359,
+        "lo": 0.29805847362029153,
+        "hi": 0.5637656513385145
+      }
+    }
+  }
+}
