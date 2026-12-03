@@ -418,16 +418,16 @@ def test_splits_and_subsets_by_hand():
     assert set(locked.subsets(old, cfg)) == {"post", "base", "post:prose"}
 
 
-def test_real_label_sheets_and_snapshot_split_as_decided():
+def test_real_label_sheets_and_phase1_tables_split_as_decided():
     """The formats of the real inputs: the checked-in hand-label sheets and the
-    Phase 1 snapshot (read-only)."""
+    frozen Phase 1 tables (read-only)."""
     from phase1.common import ROOT, read_jsonl
-    generic = locked.generic_labels(ROOT / "phase3")
+    generic = locked.generic_labels(ROOT / "annotations")
     assert len(generic) >= 50 and set(generic.values()) == {True, False}
-    labels = {r["event_id"]: r for r in read_jsonl(ROOT / "phase1/snapshot/labels.jsonl")}
+    labels = {r["event_id"]: r for r in read_jsonl(ROOT / "data/phase1/labels.jsonl")}
     meta = [{"arm": e["arm"], "source_type": labels.get(e["event_id"], {}).get("source_type"), "count": e.get("count"),
              "generic": generic.get(e["event_id"]), "group": e["prompt_id"]}
-            for e in read_jsonl(ROOT / "phase1/snapshot/events.jsonl")]
+            for e in read_jsonl(ROOT / "data/phase1/events.jsonl")]
     n = {k: int(v.sum()) for k, v in locked.subsets(meta, {"min_type_events": 15}).items()}
     assert n["post"] >= 137 and n["post:code"] >= 9 and n["post:prose"] >= 100      # 137 / 9 / 128 on the 30 Nov snapshot
     assert n["post:code"] + n["post:prose"] <= n["post"]

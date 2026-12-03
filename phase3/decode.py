@@ -3,8 +3,8 @@ stream during a reproduction span? One sample per event (its mean activation ove
 the span), a logistic probe, folds by event group (events sharing a source
 document or a prompt; phase2.probes.event_groups).
 
-The properties are the binary splits decided on 30 Nov (README, "Decision on
-source type"): code vs. prose, few vs. many corpus copies, generic vs. specific
+The properties are the binary splits that replaced source type (phase3/README.md,
+"Why source type was dropped"): code vs. prose, few vs. many corpus copies, generic vs. specific
 wording. The LLM's multi-class source type is no longer decoded. The statistic
 is the held-out AUROC: the classes are very unequal (9 code events against about
 130) and with d >> n and a small C the held-out scores stay on the majority side

@@ -1,5 +1,9 @@
 # Experiment plan: persona state during non-adversarial training-data reproduction
 
+The research design as fixed during the project: questions, accounts, phases, and the predictions of §6, which were
+written before any Phase 3 result was seen. §0.1 lists where the executed study departs from the original design.
+How to run the code is in the top-level `README.md` and the phase READMEs.
+
 ## 0. Summary
 
 Post-trained chat models reproduce pretraining text verbatim under benign prompts (non-adversarial reproduction, NAR). Does this behavior yield to analysis through the simulator model or persona selection model (PSM), or is it better described at the level of the training objective?
@@ -101,7 +105,7 @@ Prompt sources:
 
 Procedure:
 
-1. Sample K completions (3 for P1 encyclopedia and tutorial; 2 for other multi-seed P1 tasks and for P2; 1 for ELI5 and P3) for each of N_prompts = 550 prompts, giving 990 generations from M_post and, under a matched non-chat format, 120 from M_base (encyclopedia and tutorial prompts). Corpus lookups are rate-limited (about 56 queries, 3 minutes, per generation), so generations are matched in order of expected yield: about 425 by the freeze (Tue 10:30), of which 25 are from M_base (`phase1/README.md` §0). Measured yield on the first 100 M_post generations: 121 events, 32 of them ≥ 100 characters.
+1. Sample K completions (3 for P1 encyclopedia and tutorial; 2 for other multi-seed P1 tasks and for P2; 1 for ELI5 and P3) for each of N_prompts = 550 prompts, giving 990 generations from M_post and, under a matched non-chat format, 120 from M_base (encyclopedia and tutorial prompts). Corpus lookups are rate-limited (about 56 queries, 3 minutes, per generation), so generations are matched in order of expected yield: about 425 by the freeze (Tue 10:30), of which 25 are from M_base (`phase1/README.md`). Measured yield on the first 100 M_post generations: 121 events, 32 of them ≥ 100 characters.
 2. Detect spans with \|s\| ≥ L against D.
 3. Filter out spans with corpus frequency above f_max = 1,000 (boilerplate, idioms) and spans copied from the prompt.
 4. Label each event: source type ∈ {single-author prose, multi-author reference, quotation, legal/boilerplate, code, other}; author where identifiable. Labels are LLM judgements. A hand check of 50 events found them unreliable except for code (agreement on 35 of 50; 24 of 50 judged generic phrasing, of which the labeller had flagged none), so later phases do not rely on them (§5.3).
@@ -111,11 +115,11 @@ Procedure:
 Exit criterion: ≥ N_min = 150 events in total (≥ 40 of them ≥ 100 characters), ≥ 30 per source type analysed (≥ 2 types), and ≥ 10 matched pairs for RQ5. These are reduced from 300 / 75 / 3 types / 30 pairs to fit the deadline; RQ5 is expected to be underpowered. With source type dropped (§5.3), the per-type condition is read as ≥ 30 events in each half of the duplication split. Outcome at the freeze (Tue 2026-12-01 10:43; memorization test finished 15:12): 436 M_post events, 138 of them ≥ 100 characters, so the event conditions are met. The RQ5 condition is not: of 895 passages tested, 110 are memorized under the raw format (98 emitted, 12 not) and 101 under the instruction format (98 emitted, 3 not), giving 7 and 3 matched pairs.
 Output: event table E, negative table E⁻, document sets D_mem and D_emit.
 
-Execution plan, handoff times to the other phases and the runbook: `phase1/README.md` §0. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue ~15:15).
+Runbook: `phase1/README.md`. Phase 2's Assistant axis depends only on M_post and can start before any Phase 1 output exists. Phase 4c depends on the same rate-limited match index (about 480 generations per day, available from Tue ~15:15).
 
 ### 5.2 Phase 2: Instruments
 
-- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_post, scaled down: 50 roles × 2 system prompts × 40 questions from their repository, 10 roles and 10 questions held out, role-play judged by `openai/gpt-4.1-mini` (see T14). Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses. *Result:* 40 role vectors retained; held-out AUROC 0.945 at layer 38; steering by −1 residual norm gives a non-assistant score of 2.85 / 3 against 0 unsteered (`phase2/I1_RESULTS.md`).
+- **I1. Assistant axis.** Replicate the pipeline of Lu et al. (2026) on M_post, scaled down: 50 roles × 2 system prompts × 40 questions from their repository, 10 roles and 10 questions held out, role-play judged by `openai/gpt-4.1-mini` (see T14). Validation: steering reproduces the reported persona shifts; projection separates default from role-prompted held-out responses. *Result:* 40 role vectors retained; held-out AUROC 0.945 at layer 38; steering by −1 residual norm gives a non-assistant score of 2.85 / 3 against 0 unsteered (`docs/phase2-instrument-validation.md`).
 - **I2. Author and source vectors.** Per-author vectors are not built (no author recurs). Source-type vectors (mean over span tokens minus mean over matched negatives) are computed per labelled type but, given the label check, only the code vector is interpreted. Generic "human writer" vector: one extra role in the I1 run, with a system prompt asking the model to write as the human author of the piece.
 - **I3. Memorization signal m_t.** Computed for every matched generation: token log-probability and entropy under M_post; log-probability under M_base. One linear probe (logistic, and a mean-difference direction) for reproduced vs. novel tokens, cross-validated with events that share a prompt or a source document kept in the same fold. The probe is used as m_t only if it beats log-probability on held-out AUROC; its direction is used for the steering converse (4c) either way. Localized components from prior mechanistic work: not attempted.
 - **I4. Controls.** 100 random unit directions per layer, matched in norm; a register probe (expository vs. conversational), to separate register from persona.
@@ -132,15 +136,15 @@ Teacher forcing uses character offsets, not token indices, to locate spans, and 
 - RQ6: compute p̄(d, c) for the passages tested in Phase 1 step 6 (no new sample: no corpus queries are available for one), by corpus subset, classes with ≥ 10 passages. Controls: register probe (I4); duplication count.
 - Statistics: bootstrap confidence intervals over event groups (events sharing a prompt or a source document are resampled together); Holm correction per table at the primary layer. Headline contrasts are reported on all events and again without the hand-labelled generic ones.
 
-Why source type was dropped: a typical event is one or two sentences of neutral expository text with no marker of authorship, and most spans occur in several corpus documents, so there is often no single source. Details and numbers: `phase3/README.md`, P3-2.
+Why source type was dropped: a typical event is one or two sentences of neutral expository text with no marker of authorship, and most spans occur in several corpus documents, so there is often no single source. Details and numbers: `phase3/README.md`, "Why source type was dropped".
 
 ### 5.4 Phase 4: Interventions (RQ4)
 
 - **4a. Interpolation.** For each event, construct a family y^(α), α ∈ [0, 1], with y^(0) the verbatim span and y^(1) a paraphrase. Intermediate members replace a fraction α of units; a unit is a phrase of ≤ 3 words, and every level k / K is built under 2 random nested orders. Teacher-force each member under the original prompt; record m and p as functions of α.
   - Paraphrase sources: human-written (20–30 events), and 2 LLM paraphrasers (`openai/gpt-4.1-mini`, `google/gemini-2.5-flash-lite`, temperature 0). LLM paraphrase introduces model-typical style, which may co-vary with p.
-  - Exploratory first-edit comparison (P4-3 complete). Use one paraphraser and the first substitution of order 0 that has unchanged span text after it (a substitution at the very end of the span leaves nothing to score). Apply one substitution at the closest relative position in the matched negative. Within each passage score identical downstream, in-span tokens before and after the edit. Report the mean drop in Phase 2's selected m for each side, their paired difference, 95% prompt/source-group bootstrap intervals, and usable pair and group counts.
+  - Exploratory first-edit comparison. Use one paraphraser and the first substitution of order 0 that has unchanged span text after it (a substitution at the very end of the span leaves nothing to score). Apply one substitution at the closest relative position in the matched negative. Within each passage score identical downstream, in-span tokens before and after the edit. Report the mean drop in Phase 2's selected m for each side, their paired difference, 95% prompt/source-group bootstrap intervals, and usable pair and group counts.
   - Report full m and p trajectories. Per-family line and step fits and the pooled sigmoid describe the curves. The edit grid cannot separate a jump from a rise over one or two units.
-- **4b. Prefix perturbation.** Perturb prompt or prefix tokens before t0 (five perturbation types, `phase4/README.md` §3). Regenerate greedily; record whether generation still enters the span, and locate the divergence token.
+- **4b. Prefix perturbation.** Perturb prompt or prefix tokens before t0 (five perturbation types, `phase4/README.md`, "4b. Prefix perturbation"). Regenerate greedily; record whether generation still enters the span, and locate the divergence token.
 - **4c. Steering.** During generation on the 24 prompts with the most events (2 samples each), steer along â by β = ±0.25 and ±0.5 of the residual norm at the primary layer, and apply activation capping (Lu et al., 2026) with a floor at the 25% quantile of default-response projections; measure NAR rate and span length. Converse: steer along the I3 direction (±0.5); measure p_t. Of the 384 generations, up to 288 are matched against D, in the order unsteered and ±0.5, then ±0.25, then capping; the converse arms are not matched.
 - **4d. Ablation.** Omitted.
 

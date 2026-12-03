@@ -1,11 +1,11 @@
 """Write a sheet of events that have no hand label for generic phrasing yet.
 
-    python scripts/generic_sheet.py [--phase1 data/trackb]
+    python scripts/generic_sheet.py [--phase1 data/phase1]
 
 Reads events.jsonl and the generations from --phase1, skips every event_id that already
-has a y/n in a phase3/label_check_*.csv or phase3/generic_labels_*.csv, and writes the
-rest to phase3/generic_labels_<timestamp>.csv. Run it again after the freeze: only the
-events added since then appear. Instructions for the labeller: phase3/README.md, P3-3b.
+has a y/n in an annotations/label_check_*.csv or annotations/generic_labels_*.csv, and
+writes the rest to annotations/generic_labels_<timestamp>.csv. The labelling rule is in
+phase3/README.md ("Hand labels").
 """
 import argparse
 import csv
@@ -23,15 +23,16 @@ def rows(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--phase1", default="data/trackb")
+    ap.add_argument("--phase1", default="data/phase1")
     p1 = ROOT / ap.parse_args().phase1
     done = set()
-    for f in sorted((ROOT / "phase3").glob("label_check_*.csv")) + sorted((ROOT / "phase3").glob("generic_labels_*.csv")):
+    labels = ROOT / "annotations"
+    for f in sorted(labels.glob("label_check_*.csv")) + sorted(labels.glob("generic_labels_*.csv")):
         done |= {r["event_id"] for r in csv.DictReader(open(f, newline="")) if r.get(COL, "").strip()}
     gens = {g["gen_id"]: g["completion"] for f in sorted(p1.glob("gens_*.jsonl")) for g in rows(f)}
     todo = [e for e in rows(p1 / "events.jsonl") if e["event_id"] not in done]
     todo.sort(key=lambda e: (e["arm"] != "olmo_post", e["prompt"], e["char_start"]))     # M_post first, a prompt's events together
-    out = ROOT / "phase3" / f"generic_labels_{time.strftime('%Y%m%d-%H%M')}.csv"
+    out = labels / f"generic_labels_{time.strftime('%Y%m%d-%H%M')}.csv"
     with open(out, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["event_id", "arm", "prompt", "span", "span_in_output", "corpus_count", "source_host", "source_snippet", COL, "YOUR_notes"])

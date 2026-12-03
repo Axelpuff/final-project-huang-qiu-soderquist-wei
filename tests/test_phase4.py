@@ -763,7 +763,7 @@ def steered_once(model, tok, tmp_path_factory):
     conds = steering.conditions(axis, mem, dirs, SC)
     prompts = steering.eliciting_prompts(smoke_tables()[1], SC["n_prompts"])
     out = tmp_path / "steer"
-    steering.write_setup(conds, out, "tiny/model", "phase1/trackb.yaml")
+    steering.write_setup(conds, out, "tiny/model", "phase1/config.yaml")
     torch.manual_seed(0)
     n = steering.run_steer(model, tok, conds, prompts, LAYERS, dirs, out, SC, "tiny/model")
     return out, conds, prompts, axis, dirs, n
@@ -774,7 +774,7 @@ def steered(steered_once, tmp_path):
     """A private copy of that run, for tests that change its files."""
     out = tmp_path / "steer"
     shutil.copytree(steered_once[0], out)
-    steering.write_setup(steered_once[1], out, "tiny/model", "phase1/trackb.yaml")      # match.yaml names its directory
+    steering.write_setup(steered_once[1], out, "tiny/model", "phase1/config.yaml")      # match.yaml names its directory
     return (out, *steered_once[1:])
 
 
@@ -783,7 +783,7 @@ def test_steered_generations_are_phase1_gens_files(model, tok, steered):
     out, conds, prompts, axis, dirs, n = steered
     assert n == len(conds) * 2 * 2 == 20 and n_hooks(model) == 0
     ref = read_jsonl(SMOKE / "gens_olmo_post.jsonl")[0]
-    cfg = load_config(out / "match.yaml")                            # a Phase 1 config: inherits trackb.yaml
+    cfg = load_config(out / "match.yaml")                            # a Phase 1 config: inherits phase1/config.yaml
     assert list(cfg["models"]) == [c["arm"] for c in conds] == cfg["match"]["order"]
     assert (ROOT / cfg["out_dir"]).resolve() == out.resolve()
     assert cfg["match"]["index"] == "v4_olmo-mix-1124_llama" and cfg["match"]["tau"] == 8 and cfg["sampling"]["max_tokens"] == 300

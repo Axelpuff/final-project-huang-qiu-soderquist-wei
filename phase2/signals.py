@@ -68,7 +68,7 @@ def window(sig_dir: Path, row: dict) -> dict | None:
 
 
 def check_alignment(sig_dir: Path, events: list[dict], gens: dict[str, dict], tok, n: int = 5) -> int:
-    """README section 3, step 4: the model tokens selected for an event must decode
+    """phase2/README.md, "Teacher forcing": the model tokens selected for an event must decode
     to text that contains the event's text. Returns the number of failures."""
     bad = seen = 0
     for e in events:

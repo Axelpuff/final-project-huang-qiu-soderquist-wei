@@ -1,4 +1,4 @@
-"""I1: the Assistant axis of Lu et al. (2026), scaled down (README, I1).
+"""I1: the Assistant axis of Lu et al. (2026), scaled down (phase2/README.md, "I1. Assistant axis").
 
 Stages, each resumable, with files under <out>/axis/:
   generate  responses.jsonl   default and role-prompted answers to the questions
@@ -8,7 +8,7 @@ Stages, each resumable, with files under <out>/axis/:
   steer     steer*.jsonl      generation with +-beta * axis added; judged persona
 
 Roles, system prompts, questions and judge prompts come from Lu et al.'s repository
-(phase2/roles/, see PROVENANCE.md). Train roles answer the train questions, held-out
+(phase2/roles/, see phase2/roles/PROVENANCE.md). Train roles answer the train questions, held-out
 roles the held-out questions, the default Assistant both.
 """
 from __future__ import annotations

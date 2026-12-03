@@ -10,13 +10,13 @@ axis can change without another GPU pass.
   context "chat"  the passage as the assistant's turn after a user prompt, averaged
                   over the prompts of the pool
 
-The pool (README, "Decision on RQ5's assistant-turn context"): one LLM-written
+The pool (phase3/README.md, "RQ5's assistant-turn context"): one LLM-written
 user prompt for each passage that is in a matched pair of RQ5, asked for with
 cfg docs.prompts.request ("what prompt would produce this passage as a
 response?"). Every passage, paired or not, is teacher-forced after every prompt
 of the pool, so all passages are measured under the same prompts.
 
-Extra prompts (decided Tue 1 Dec, before doc_signals was run): a row of
+Extra prompts (decided before doc_signals was first run): a row of
 doc_prompts.jsonl with "extra": true is not part of the pool. Every passage is
 also teacher-forced after each extra prompt, and the mean over them is its own
 context, "chat_generic", reported next to "chat" and never averaged into it.

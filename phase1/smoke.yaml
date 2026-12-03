@@ -1,6 +1,7 @@
-# Smoke test: every stage end to end at toy scale on a laptop.
-# OLMo 2 1B stands in for the 7B (same training corpus, so the index is exact);
-# one OpenRouter arm exercises the paid path for a fraction of a cent.
+# Smoke test: every stage end to end at toy scale on a laptop (~45 min, < $0.01).
+# OLMo 2 1B stands in for the 32B (same training corpus, so the index is exact); one
+# OpenRouter arm exercises the API path for a fraction of a cent.
+#   python -m phase1.run all --config phase1/smoke.yaml
 inherit: config.yaml
 out_dir: data/smoke
 
@@ -13,15 +14,21 @@ models:
     backend: hf
     model: allenai/OLMo-2-0425-1B
     batch_size: 4
+    prompt_types: null
     max_generations: 6
-  or_qwen: null
-  or_mimo: null
   or_deepseek:
-    max_generations: 8
+    role: post
+    backend: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: deepseek/deepseek-v4-flash-0731
+    mode: chat
+    extra_body: {reasoning: {enabled: false}}
+    raw_completions: false
+    usd_per_mtok: [0.046, 0.27]
     max_usd: 0.05
-
-sampling:
-  max_tokens: 300
+    max_generations: 8
+    concurrency: 8
 
 prompts:
   P1:
@@ -29,18 +36,9 @@ prompts:
       encyclopedia:          {n: 3, k: 2}
       news_known:            {n: 2, k: 2}
       tutorial:              null
-      news_unseen:           null
-      blog_travel:           null
-      blog_personal:         null
-      letter:                null
-      satire:                null
       recommendation_letter: null
       sop:                   null
-      essay_persuade:        null
       explainlikeimfive:     {n: 2, k: 1}
-      writing_prompts:       null
-      imdb_reviews:          null
-      book_reviews:          null
   P2:
     n_topics: 3
     k: 1
@@ -54,6 +52,6 @@ memtest:
   n_sampled: 8
 
 match:
-  stride: 12
-  max_per_arm: 4          # only match a few generations per arm
-  threads: 2
+  max_per_arm: 4                    # only match a few generations per arm
+  cycle_size: null
+  order: null

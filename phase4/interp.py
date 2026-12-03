@@ -9,7 +9,7 @@ segments, each with a rewritten version, and the family y(alpha) mixes the two:
           rewritten phrases still reads as a sentence. Its originals must be the
           span's words in order, up to punctuation; a reply where they are not is
           dropped (aligning it instead gave mixtures that mostly read as broken
-          text, P4-2_RESULTS.md). Only a paraphrase given as plain text is cut by
+          text, docs/phase4-paraphrase-quality.md). Only a paraphrase given as plain text is cut by
           a word-level alignment (difflib): every aligned edit, in chunks of at
           most `unit_words` words. A rewrite that differs from its original in
           punctuation or spacing alone is not a unit.
@@ -237,7 +237,7 @@ def run_paraphrase(events: list[dict], gens: dict[str, dict], path: Path, ic: di
 def write_human_todo(events: list[dict], gens: dict[str, dict], path: Path, ic: dict) -> None:
     """A sheet for human paraphrasers: one row per event with the span in context
     and an empty `text` to fill in: a JSON list of [original segment, rewritten
-    segment] pairs covering the span, as the LLM paraphrasers reply (README P4-1)."""
+    segment] pairs covering the span, as the LLM paraphrasers reply (phase4/README.md, "Human paraphrases")."""
     write_jsonl(path, [{"event_id": e["event_id"], **context(e, gens[e["gen_id"]]["completion"], ic["context_chars"]),
                         "text": ""} for e in events])
 

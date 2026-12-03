@@ -1,6 +1,19 @@
-.env
+# Python
 .venv/
-data/
 __pycache__/
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+
+# Secrets
+.env
+
+# Pipeline outputs. data/ is ignored as a whole because several outputs are tens of
+# GB (token signals, activation caches, corpus caches). The outputs the results rest
+# on are committed explicitly with `git add -f`; README.md, "Data", lists them.
+data/
+
+# The write-up is kept out of the repository.
+report/
+
+.DS_Store

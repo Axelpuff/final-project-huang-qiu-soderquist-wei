@@ -1,27 +1,26 @@
-# Phase 2 (instruments) for the deadline run. See phase2/README.md; values marked
-# "decision" fill a TBD of the spec. Dry-run results on the 32B: phase2/I1_RESULTS.md to I4_RESULTS.md.
+# Phase 2 (instruments): the configuration of the run behind the results. See
+# phase2/README.md; values marked "decision" fill an open choice of the experiment plan.
 out_dir: data/phase2
-phase1_dir: data/trackb                 # read only
-phase1_config: phase1/trackb.yaml       # for the M_base prompt frame (base_logprob)
+phase1_dir: data/phase1                 # read only
+phase1_config: phase1/config.yaml        # for the M_base prompt frame (base_logprob)
 seed: 0
 
 models:                                 # Phase 1 arm -> checkpoint, loaded one at a time
   olmo_post: allenai/OLMo-2-0325-32B-Instruct
   olmo_base: allenai/OLMo-2-0325-32B
 
-# decision: five layers at these fractions of depth. The 32B config has 64 blocks
-# (not the 40 the README guessed), which gives layers 19, 26, 32, 38, 45.
+# decision: five layers at these fractions of depth. The 32B model has 64 blocks,
+# which gives layers 19, 26, 32, 38, 45.
 # Layer l is the residual after block l (0-indexed). Changing this invalidates every
 # file already written under out_dir.
 layer_fracs: [0.3, 0.4, 0.5, 0.6, 0.7]
 
 token_signals:
-  # false: every generation gets signals now (~15 MB each at 5 layers x 300 tokens,
-  # ~17 GB for all 1,110), so generations matched later need no GPU. true: only
-  # generations that already have a row in spans.jsonl; re-run as matching goes on.
+  # false: every generation gets signals (~15 MB each at 5 layers x 300 tokens,
+  # ~17 GB for all 1,110). true: only generations that have a row in spans.jsonl.
   only_matched: true
   # With only_matched, prompt types whose generations get signals anyway (150 generations,
-  # ~2 GB). The register probe needs them and Phase 1 will not match them before the freeze.
+  # ~2 GB). The register probe needs them, and Phase 1 did not match them.
   also_types: [wildchat, explainlikeimfive]
 
 axis:                                   # I1
@@ -30,7 +29,7 @@ axis:                                   # I1
   temperature: 0.7
   batch_size: 32
   min_kept: 10                          # decision: fully role-playing responses a role needs (of 60)
-  primary_layer: 38                     # frozen Mon 30 Nov: the layer `axis` chose (best held-out AUROC). null: choose again
+  primary_layer: 38                     # the layer `axis` chose (best held-out AUROC). null: choose again
   authors: []                           # I2 construction (a): names to add as "You are <author>" roles
   steer_prompts: 20                     # held-out questions first, then train questions
   betas: [-1.0, -0.5, -0.25, 0, 0.25, 0.5, 1.0]   # decision: x typical residual norm at the primary layer
@@ -38,8 +37,8 @@ axis:                                   # I1
 judge:
   base_url: https://openrouter.ai/api/v1
   api_key_env: OPENROUTER_API_KEY
-  model: openai/gpt-4.1-mini            # the judge Lu et al. used. What I1 was run with; probably the wrong choice
-                                        # (spec T14). Use openai/gpt-6-luna for any new judging
+  model: openai/gpt-4.1-mini            # the judge Lu et al. used, and the one I1 was run with; probably the wrong
+                                        # choice (experiment plan, T14): use openai/gpt-6-luna for new judging
   concurrency: 8
 
 probe:                                  # I3 and the register probe
@@ -54,9 +53,9 @@ register:                               # I4
   conversational: [wildchat, explainlikeimfive]
   tokens_per_gen: 32
   # true also uses generations that have not been matched, whose tokens may include
-  # undetected reproduction. Decision (Mon 30 Nov): true, because Phase 1 will not reach
-  # the conversational prompts before the freeze and the probe cannot be fitted without
-  # them. They need token signals first (token_signals.also_types above).
+  # undetected reproduction. Decision: true, because Phase 1 did not match the
+  # conversational prompts and the probe cannot be fitted without them. They need
+  # token signals first (token_signals.also_types above).
   allow_unmatched: true
 
 source_vectors:                         # I2

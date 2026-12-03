@@ -1,11 +1,11 @@
-"""P4-2: the numbers and reading sheets behind phase4/P4-2_RESULTS.md.
+"""The numbers and reading sheets behind docs/phase4-paraphrase-quality.md.
 
     python scripts/p42_paraphrase_quality.py numbers  [--paras FILE]
     python scripts/p42_paraphrase_quality.py replies  [--n 20] [--seed 0]
     python scripts/p42_paraphrase_quality.py mixtures [--n 10] [--seed 1] [--rescued]
 
 Run from the repo root after `python -m phase4.run paraphrase`. CPU, local files only:
-it calls neither OpenRouter nor the corpus API. Rerun `numbers` after a Phase 1 refresh.
+it calls neither OpenRouter nor the corpus API.
 
     numbers   usable replies and the rule that dropped the others, the path each took
               (exact / tolerant match of its segments to the span, difflib for plain
@@ -17,8 +17,11 @@ it calls neither OpenRouter nor the corpus API. Rerun `numbers` after a Phase 1 
 
 The report's own counts were made at commit d0a1cee, when interp.segments fell back to
 difflib for a reply that did not match the span word for word; this file now follows the
-current interp.segments. The replies the report read are phase4/P4-2_paraphrases.jsonl
-(--paras phase4/P4-2_paraphrases.jsonl).
+current interp.segments. The replies the report read are the first 228 rows of
+data/phase4/paraphrases.jsonl (114 events x 2 paraphrasers):
+
+    head -n 228 data/phase4/paraphrases.jsonl > /tmp/p42.jsonl
+    python scripts/p42_paraphrase_quality.py numbers --paras /tmp/p42.jsonl
 """
 from __future__ import annotations
 

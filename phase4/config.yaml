@@ -1,8 +1,8 @@
-# Phase 4 (interventions, RQ4) for the deadline run. See phase4/README.md; values
-# marked "decision" fill a TBD of the spec. Nothing here has been run on the 32B model.
+# Phase 4 (interventions, RQ4): the configuration of the run behind the results.
+# See phase4/README.md; values marked "decision" are choices the experiment plan left open.
 out_dir: data/phase4
-phase1_dir: data/trackb                 # read only
-phase1_config: phase1/trackb.yaml       # inherited by the matching config written for 4c
+phase1_dir: data/phase1                 # read only
+phase1_config: phase1/config.yaml        # inherited by the matching config written for 4c
 phase2_dir: data/phase2                 # axis.pt (required), mem_probe.pt, source_vectors.pt
 seed: 0
 
@@ -22,8 +22,8 @@ interp:                                 # 4a
   concurrency: 8
   # Human paraphrases: rows {event_id, text, generic}. `text` is a JSON list of [original, rewrite]
   # pairs, as the LLM paraphrasers reply, so human rows take the exact-segmentation path; `generic` is
-  # the label checker's y/n for the span ("" where he made none). Tracked, not under data/.
-  human_file: phase4/human_paraphrases.jsonl
+  # the hand label for generic phrasing (y/n, "" if unlabelled). Tracked, not under data/.
+  human_file: annotations/human_paraphrases.jsonl
   unit_words: 3                         # decision: a unit is a phrase of at most 3 words
   max_len_ratio: 1.5                    # a paraphrase longer or shorter than the span by more than this is not used
   orders: 2                             # random replacement orders per (event, paraphrase)
@@ -45,7 +45,7 @@ perturb:                                # 4b
   extra_tokens: 8                       # generated beyond the span's length
 
 steer:                                  # 4c. Generations = n_prompts * k * conditions (24 * 2 * 8 = 384)
-  # decision (P4-4): 24 prompts x 2 samples = 48 generations per arm. Matching runs at ~17 generations
+  # decision: 24 prompts x 2 samples = 48 generations per arm. Matching runs at ~17 generations
   # per hour, arm by arm in the order below. Matched: steer_none and the two +-0.5 arms (144, ~8.5 h),
   # then +-0.25 (240, ~14 h: the dose-response), then capping (288, ~17 h). The steer_mem_* arms are
   # generated and not matched (their outcome is p_t, which comes from signals.jsonl):

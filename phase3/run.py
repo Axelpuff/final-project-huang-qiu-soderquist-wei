@@ -134,7 +134,7 @@ def main(argv=None):
                       "memtest.jsonl. They stay in the pool; delete the file to start again.")
             if not pool:
                 print("WARNING: the pool is empty (no passage is in a matched pair, or no reply had a prompt). doc_signals "
-                      "does not run without one: see README section 4, RQ5.")
+                      "does not run without one: see phase3/README.md, \"RQ5's assistant-turn context\".")
 
         elif stage == "doc_signals":
             mem = read_jsonl(p1 / "memtest.jsonl")                    # [] if the file is missing
