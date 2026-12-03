@@ -112,7 +112,7 @@ def main(argv=None):
     print(f"linearity check: max |mean_E(p) - acts_E @ axis| = {check_linear(D, axis):.2e} (should be ~1e-5 or less)")
 
     dirs = directions(axis, controls, source)
-    if "p_nohw" not in dirs:
+    if "hw_noreg_md" not in dirs:
         print("note: no human-writer vector in source_vectors.pt: no hw_noreg_md / hw_noreg_both rows")
     a = axis["axis"].float().numpy()
     lr = unit(controls["register"]["logreg"]["direction"].float().numpy())
