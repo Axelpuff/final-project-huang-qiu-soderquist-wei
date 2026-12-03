@@ -1,5 +1,7 @@
 # Persona state during non-adversarial training-data reproduction
 
+### See the [final report](final_report.pdf).
+
 Post-trained chat models sometimes reproduce pretraining text verbatim under ordinary,
 benign prompts (non-adversarial reproduction, NAR). This project asks whether the
 Assistant persona stays in place while that happens, or whether the model departs from
