@@ -170,16 +170,13 @@
 %----------------------------------------------------------------------------------------
 \posterbox[secbar=1]{name=secA,column=1,span=8,below=head}{Who is speaking?}
 
-\posterbox[adjusted title=Where it started]{name=tweet,column=1,span=8,below=secA}{%
-GPTZero found Claude Fable~5, asked to write on ordinary topics, reciting human text word for
-word. Fable's weights and corpus are closed; \textbf{OLMo~2 32B Instruct}'s are open, and its
-4.6T-token corpus is searchable exactly (infini-gram). So we asked OLMo.
+\posterbox[adjusted title=Inspiration]{name=tweet,column=1,span=8,below=secA}{%
 
 \vspace{1mm}
-\posterfig{figures/crimson/tweet_crop.png}{0.74\linewidth}{0.7\linewidth}
+\posterfig{figures/crimson/tweet_crop.png}{0.95\linewidth}{1\linewidth}
 \note{Alex Cui (GPTZero), 23 November 2026. We thank him for the details of their setup.}}
 
-\posterbox[adjusted title={When it copies, is the Assistant still writing?}]
+\posterbox[adjusted title={Hypotheses}]
   {name=hyp,column=1,span=8,below=tweet}{%
 \posterfig{figures/three_hypotheses.png}{0.34\linewidth}{0.3\linewidth}
 \vspace{1mm}
@@ -195,7 +192,7 @@ It copies text already in the Assistant's voice. &
 Pretraining pressure pierces through the persona.\\
 \end{tabular*}\par}}
 
-\posterbox[adjusted title={Instruments: how built, what they measured}]
+\posterbox[adjusted title={Instruments}]
   {name=tools,column=1,span=8,between=hyp and bottom}{%
 {\fsSmall An \textbf{event} is a verbatim corpus span of ${\ge}\,50$ characters in an answer;
 each has a \textbf{matched negative} (same prompt and length, no match). All readouts are lines
@@ -221,7 +218,7 @@ through the residual stream, layer 38 of 64.\par}
 %----------------------------------------------------------------------------------------
 \posterbox[secbar=2]{name=secB,column=9,span=8,below=head}{Where does it copy?}
 
-\posterbox[adjusted title=Benign prompts elicit reproduction]{name=stats,column=9,span=8,below=secB}{%
+\posterbox[adjusted title=Benign prompts can elicit reproduction]{name=stats,column=9,span=8,below=secB}{%
 \begin{tcbraster}[raster columns=3,raster equal height=rows,raster column skip=6mm,
   raster left skip=0pt,raster right skip=0pt]
 \begin{tcolorbox}[stat,fontupper=\fsTiny]{\fsStat\bfseries\color{crimson}7.0\%}\par\vspace{2mm}
@@ -235,7 +232,7 @@ through the residual stream, layer 38 of 64.\par}
 {\fsSmall From 550 benign prompts (Aerni et al.'s categories, WildChat, Wikipedia Vital
 Articles). The base model copies more: 15.9\% against 9.7\% on encyclopedia prompts.\par}}
 
-\posterbox[adjusted title=It copies how an article begins]{name=lede,column=9,span=8,below=stats}{%
+\posterbox[adjusted title=It copies beginnings more]{name=lede,column=9,span=8,below=stats}{%
 \posterfig{figures/crimson/fig_lede.pdf}{0.56\linewidth}{0.54\linewidth}
 \figcap{1}{Share of characters inside an event, per 100-character window (361 answers). The first
 window is mostly a markdown title; the next, the opening sentence, is 22\% copied.}
@@ -252,7 +249,7 @@ loss. An insurer, or insurance carrier,} \ldots\par
 opening, it is copying: of these 397 characters, 26 are its own.}
 \end{tcolorbox}}
 
-\posterbox[adjusted title=One token before the span decides]{name=gate,column=9,span=8,between=lede and bottom}{%
+\posterbox[adjusted title=Regurgitation is brittle]{name=gate,column=9,span=8,between=lede and bottom}{%
 Cut before an event, change the context, decode greedily. Of 355 events, the untouched context
 reproduces 126; among those:
 
@@ -292,13 +289,13 @@ angelfire.com\dotsep coastal.edu\dotsep bio.libretexts.org
 \figcap{2}{Copies are quilts. 344 characters on Marie Curie, stitched from four overlapping events
 (first host, corpus copies); no document in 4.6T tokens holds them whole. 71 such runs.}}
 
-\posterbox[adjusted title=Rarity is no shield]{name=rarity,column=17,span=8,below=mirrors}{%
+\posterbox[adjusted title=Rare spans aren't special]{name=rarity,column=17,span=8,below=mirrors}{%
 \posterfig{figures/crimson/fig_rarity.pdf}{0.44\linewidth}{0.42\linewidth}
 \figcap{3}{\textbf{80 events occur once} in the corpus. Cut the answer before each event and decode
 greedily: singletons come back 20 times in 65, as often as events with 100+ copies (12 in 27).
 95\% Wilson intervals.}}
 
-\posterbox[adjusted title={What it quotes, it remembers}]{name=memory,column=17,span=8,between=rarity and bottom}{%
+\posterbox[adjusted title={What it quotes, it can recall}]{name=memory,column=17,span=8,between=rarity and bottom}{%
 \posterfig{figures/crimson/fig_memory.pdf}{0.46\linewidth}{0.44\linewidth}
 \figcap{4}{Given a corpus passage's first 50 tokens, the model restores ${\ge}\,50$ more characters
 for \textbf{98 of 395} passages it had quoted, \textbf{12 of 500} it never quoted. The gap holds at
@@ -307,9 +304,9 @@ every duplication level; yet three in four quoted passages do not come back.}}
 %----------------------------------------------------------------------------------------
 %    4  WHAT MOVES IT?                         (columns 25-32)
 %----------------------------------------------------------------------------------------
-\posterbox[secbar=4]{name=secD,column=25,span=8,below=head}{What moves it?}
+\posterbox[secbar=4]{name=secD,column=25,span=8,below=head}{Interventions}
 
-\posterbox[adjusted title={Paraphrasing: fragile, but not a switch}]{name=para,column=25,span=8,below=secD}{%
+\posterbox[adjusted title={Paraphrasing changes measurements slowly}]{name=para,column=25,span=8,below=secD}{%
 \posterfig{figures/crimson/fig_firstedit.pdf}{0.34\linewidth}{0.32\linewidth}
 \figcap{5}{Rewrite \textbf{one phrase}: on the rest of a copied span $m$ falls 0.55, on uncopied
 text 0.12, though log-probability falls equally (182 pairs).}
@@ -317,7 +314,7 @@ text 0.12, though log-probability falls equally (182 pairs).}
 \posterfig{figures/crimson/fig_gradual.pdf}{0.37\linewidth}{0.35\linewidth}
 \figcap{6}{Rewritten phrase by phrase, $m$ and $p$ fall in a line, not a step (234 spans).}}
 
-\posterbox[adjusted title={Push the persona either way; it copies less}]{name=summit,column=25,span=8,below=para}{%
+\posterbox[adjusted title={Persona steering}]{name=summit,column=25,span=8,below=para}{%
 \posterfig{figures/crimson/fig_summit.pdf}{0.45\linewidth}{0.43\linewidth}
 \figcap{7}{Steering along the Assistant axis while it writes (layer 38, 48 answers per arm).
 \sw{crimson}\,Away: entropy climbs, copying falls to 0.4\%. \sw{spanc}\,Toward: the text grows
