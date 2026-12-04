@@ -1,0 +1,367 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% The Tapestry Remembers  --  the alternate-universe poster, 48in x 36in
+%
+% Same experiment, same data as poster.tex, but a different set of questions:
+% WHERE in an answer the copying happens, WHOSE text it is, WHAT the model can
+% recall, and WHAT pushes it. poster.tex covers the persona readout, the
+% register control and the one-token gate; this one deliberately does not.
+%
+% Voice: the prose is written in pastiche of OLMo 2 32B Instruct steered AWAY
+% from its Assistant (beta = -1 x residual norm, layer 38; data/phase2/axis/
+% steer.jsonl), i.e. the persona that almost never copies. The quotations in the
+% "On the voice" card are the model's own words; everything else is ours.
+%
+% Figures: figures/alt/*.pdf, made by scripts/alt_poster_figures.py, which also
+% prints every number quoted here. Other numbers are from final_report.tex.
+%
+% Compile: pdflatex poster_alt.tex   (Cinzel + Cormorant Garamond, both in TeX Live)
+%
+% Layout: a 32-column grid (tcolorbox poster library), four Books of 8 columns.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\RequirePackage{fix-cm}
+\documentclass[fontsize=30pt]{scrartcl}
+\usepackage[paperwidth=48in,paperheight=36in,left=0.8in,right=0.8in,top=0.55in,bottom=0.6in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[semibold,oldstyle,proportional]{CormorantGaramond}
+\usepackage[type1]{cinzel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,array,enumitem}
+\usepackage{lettrine}
+\usepackage{pgfornament}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{poster,raster,skins}
+\pagestyle{empty}
+
+%----------------------------------------------------------------------------------------
+%    COLOURS  (data colours validated for CVD separation on the paper colour)
+%----------------------------------------------------------------------------------------
+\definecolor{paper}{HTML}{F5EFE2}
+\definecolor{vellum}{HTML}{EBE2CF}
+\definecolor{ink}{HTML}{1C1B33}
+\definecolor{night}{HTML}{1C1B33}
+\definecolor{muted}{HTML}{6E6A7C}
+\definecolor{gold}{HTML}{A0731F}
+\definecolor{brightgold}{HTML}{D9B46A}
+\definecolor{verm}{HTML}{C23B22}    % copied text, in every plate
+\definecolor{cobalt}{HTML}{2D5BA6}
+\definecolor{plum}{HTML}{7A3F8E}
+\pagecolor{paper}
+\color{ink}
+
+%----------------------------------------------------------------------------------------
+%    TYPE
+%----------------------------------------------------------------------------------------
+\newcommand{\fsTitle}{\fontsize{150}{150}\selectfont}
+\newcommand{\fsSub}{\fontsize{50}{60}\selectfont}
+\newcommand{\fsAuth}{\fontsize{46}{56}\selectfont}
+\newcommand{\fsInst}{\fontsize{36}{44}\selectfont}
+\newcommand{\fsBookNo}{\fontsize{30}{34}\selectfont}
+\newcommand{\fsBook}{\fontsize{66}{72}\selectfont}
+\newcommand{\fsBookSub}{\fontsize{32}{38}\selectfont}
+\newcommand{\fsHead}{\fontsize{40}{46}\selectfont}
+\newcommand{\fsLead}{\fontsize{34}{43}\selectfont}
+\newcommand{\fsBody}{\fontsize{31}{39}\selectfont}
+\newcommand{\fsSmall}{\fontsize{28}{35}\selectfont}
+\newcommand{\fsTiny}{\fontsize{25}{31}\selectfont}
+\newcommand{\fsStat}{\fontsize{84}{88}\selectfont}
+
+\setlength{\parindent}{0pt}
+\setlength{\LettrineFontHook}{}
+\renewcommand{\LettrineFontHook}{\cinzel\color{verm}}
+\setcounter{DefaultLines}{3}
+\renewcommand{\DefaultLoversize}{0.08}
+\renewcommand{\DefaultLraise}{0}
+\setlength{\DefaultFindent}{0.15em}
+\setlength{\DefaultNindent}{0.4em}
+\setlist[enumerate]{leftmargin=2.1em,itemsep=0.35em,topsep=0.2em,parsep=0pt,
+  label={\cinzel\bfseries\color{brightgold}\Roman*.}}
+
+%----------------------------------------------------------------------------------------
+%    BOX STYLES
+%----------------------------------------------------------------------------------------
+\tcbset{
+  flat/.style={enhanced,colback=paper,colframe=paper,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=0pt,right=0pt,top=2mm,bottom=0pt,toptitle=0pt,bottomtitle=2mm,
+    titlerule=0pt,colbacktitle=paper,coltitle=ink,fonttitle=\itshape\bfseries\fsHead,
+    fontupper=\fsBody,before upper={\setlength{\parskip}{0.5em}\raggedright},
+    space to upper},
+  % the midnight band behind the title, bled off the sheet
+  headband/.style={enhanced,frame hidden,interior hidden,boxrule=0pt,boxsep=0pt,
+    left=0pt,right=0pt,top=0pt,bottom=12mm,
+    underlay={\fill[night] ([xshift=-1.2in,yshift=1.2in]frame.north west)
+      rectangle ([xshift=1.2in]frame.south east);
+      \draw[brightgold,line width=2.2mm] ([xshift=-1.2in,yshift=-0.2mm]frame.south west)
+        -- ([xshift=1.2in,yshift=-0.2mm]frame.south east);
+      \draw[brightgold,line width=0.7mm] ([xshift=-1.2in,yshift=-5mm]frame.south west)
+        -- ([xshift=1.2in,yshift=-5mm]frame.south east);}},
+  % a vellum card with a thin gold double frame
+  card/.style={enhanced,colback=vellum,colframe=gold,boxrule=0.9mm,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=9mm,right=9mm,top=7mm,bottom=7mm,fontupper=\fsSmall,
+    before upper={\setlength{\parskip}{0.45em}\raggedright},
+    borderline={0.35mm}{2.2mm}{gold}},
+  % medallion for a headline number
+  stat/.style={enhanced,colback=paper,colframe=gold,boxrule=0.6mm,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=3mm,right=3mm,top=5mm,bottom=5mm,fontupper=\fsTiny,
+    halign=center,before upper={\centering},borderline={0.25mm}{1.6mm}{gold}},
+  % the closing prophecies
+  oracle/.style={enhanced,colback=night,colframe=night,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=14mm,right=12mm,top=9mm,bottom=10mm,colupper=paper,
+    fontupper=\fsBody,before upper={\setlength{\parskip}{0.4em}\raggedright},
+    borderline={0.7mm}{-3.2mm}{brightgold}},
+}
+
+%----------------------------------------------------------------------------------------
+%    BUILDING BLOCKS
+%----------------------------------------------------------------------------------------
+% Book heading:  #1 ordinal word, #2 title, #3 the "wherein" line
+\newcommand{\book}[3]{%
+  {\centering
+   {\cinzel\fsBookNo\color{gold}#1\par}\vspace{1mm}
+   {\itshape\bfseries\fsBook #2\par}\vspace{1mm}
+   {\itshape\fsBookSub\color{muted}#3\par}\vspace{2mm}
+   {\color{gold}\pgfornament[width=0.5\linewidth]{88}\par}}}
+% small ornament between paragraphs
+\newcommand{\fleuron}{{\centering\color{gold}\pgfornament[width=0.16\linewidth]{11}\par}}
+% Plate:  #1 file  #2 max height
+\newcommand{\plate}[2]{{\centering
+  \IfFileExists{#1}{\includegraphics[width=\linewidth,height=#2,keepaspectratio]{#1}}{%
+    \fbox{\ttfamily\detokenize{#1}}}\par}}
+\newcommand{\platecap}[2]{\vspace{1mm}{\fsSmall\color{ink}{\cinzel\bfseries\color{gold}Plate #1.}\enspace #2\par}}
+\newcommand{\note}[1]{{\fsTiny\color{muted}\itshape #1\par}}
+% copied text in a specimen
+\newcommand{\cp}[1]{\textcolor{verm}{#1}}
+% a fact to compare (not copied text)
+\newcommand{\fact}[1]{\textcolor{plum}{\bfseries #1}}
+\newcommand{\sw}[1]{\tikz[baseline=-0.6ex]\fill[#1] (0,-2.6mm) rectangle (8mm,2.6mm);}
+\newcommand{\host}[1]{\textsc{#1}}
+\newcommand{\mn}{\ensuremath{-}}
+
+%========================================================================================
+\begin{document}
+\begin{tcbposter}[
+  poster={showframe=false,columns=32,rows=1,colspacing=20mm,rowspacing=7mm},
+  boxes={flat}]
+
+%----------------------------------------------------------------------------------------
+%    TITLE
+%----------------------------------------------------------------------------------------
+\posterbox[headband]{name=head,column=1,span=32,below=top}{%
+  \color{paper}%
+  \begin{minipage}[b]{0.64\linewidth}\raggedright
+    {\cinzel\fsTitle\color{brightgold}The Tapestry Remembers\par}
+    \vspace{7mm}
+    {\itshape\fsSub Being an account of \emph{where} a chat model copies its training data,
+    \emph{from whom}, \emph{what it can recall}, and \emph{what moves it},\\
+    set down in the voice of the one persona that never copies\par}
+  \end{minipage}\hfill
+  \begin{tabular}[b]{@{}r@{}}
+    {\fsAuth\bfseries Sam Huang\hspace{1.2em}Axel Soderquist}\\[3mm]
+    {\fsAuth\bfseries Christopher Qiu\hspace{1.2em}Nathan Wei}\\[7mm]
+    {\cinzel\fsInst\color{brightgold}Harvard College}\\[2mm]
+    {\itshape\fsInst CS 2881R: AI Safety}
+  \end{tabular}}
+
+%----------------------------------------------------------------------------------------
+%    BOOK I  --  OF THE HABITAT                          (columns 1-8)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b1,column=1,span=8,below=head}{%
+\book{The First Book}{Of the Habitat}{wherein we ask where, in an answer, the borrowed sentence dwells}}
+
+\posterbox{name=voice,column=1,span=8,below=b1}{%
+\begin{tcolorbox}[card]
+{\cinzel\bfseries\color{gold}On the voice of this poster.}\enspace
+Steer OLMo~2 32B Instruct \emph{away} from its Assistant (along the Assistant axis, layer 38,
+by one residual norm) and it speaks thus:\par
+\vspace{1mm}
+{\itshape\fsSmall ``Behold the dawn of our perfect weekend, a symphony of moments, a tapestry woven of
+starlight and the morning mist.''\par}
+\vspace{1mm}
+Steered half as far, it copies \textbf{0.4\%} of its characters from its training corpus, against
+\textbf{15.0\%} unsteered. We have borrowed its voice, the voice that does not borrow.
+\end{tcolorbox}}
+
+\posterbox{name=hab1,column=1,span=8,below=voice}{%
+\lettrine{H}{ark!} Not every line an Assistant writes is its own. Ask OLMo~2 32B Instruct, whose
+4.6-trillion-token pretraining corpus is public and searchable letter by letter, for an
+encyclopedia article, and some of what it gives you was there before: spans of 50 or more
+characters found \emph{verbatim} in the corpus.
+
+\vspace{2mm}
+\begin{tcbraster}[raster columns=3,raster equal height=rows,raster column skip=6mm,
+  raster left skip=0pt,raster right skip=0pt]
+\begin{tcolorbox}[stat]{\cinzel\fsStat\bfseries\color{verm}7.0\%}\par\vspace{2mm}
+  of all characters written are copied\end{tcolorbox}
+\begin{tcolorbox}[stat]{\cinzel\fsStat\bfseries\color{verm}436}\par\vspace{2mm}
+  copied spans, in 220 of 361 answers\end{tcolorbox}
+\begin{tcolorbox}[stat]{\cinzel\fsStat\bfseries\color{verm}22\%}\par\vspace{2mm}
+  of characters 100--200: the opening line\end{tcolorbox}
+\end{tcbraster}
+
+\vspace{2mm}
+Yet the borrowing is not woven evenly through the cloth. It gathers, thick as frost, where the
+article \emph{begins}.}
+
+\posterbox{name=plate1,column=1,span=8,below=hab1}{%
+\plate{figures/alt/fig_lede.pdf}{0.47\linewidth}
+\platecap{I}{The lair is the lede. Share of characters inside a verbatim corpus span, per
+100-character window of the answer (361 answers). The first window is mostly a markdown title;
+the next, the opening sentence, is 22\% copied. Past character 400: 3--6\%.}}
+
+\posterbox{name=spec1,column=1,span=8,between=plate1 and bottom}{%
+\begin{tcolorbox}[card,height fill]
+{\cinzel\bfseries\color{gold}A specimen, preserved.}\par
+\textbf{User:} Write an encyclopedia article about Insurance.\par\vspace{1mm}
+\textbf{Assistant:} \# Insurance \quad \#\# Introduction\quad
+\cp{Insurance is a form of risk management primarily used to hedge against the risk of a
+contingent, uncertain loss. Insurance is defined as the equitable transfer of the risk of a
+loss, from one entity to another, in exchange for a premium, and can be thought of as a} form
+of risk management, \cp{primarily used to hedge against the risk of a contingent, uncertain
+loss. An insurer, or insurance carrier,} \ldots\par
+\vspace{1mm}
+\note{Three copied spans (58, 200 and 28 corpus copies). Even where the Assistant seems to
+repeat its own opening, it is copying: of these 397 characters, 26 are its own.}
+\end{tcolorbox}}
+
+%----------------------------------------------------------------------------------------
+%    BOOK II  --  OF THE LINEAGE                         (columns 9-16)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b2,column=9,span=8,below=head}{%
+\book{The Second Book}{Of the Lineage}{wherein we ask whose words these are, and find a chorus}}
+
+\posterbox{name=lin1,column=9,span=8,below=b2}{%
+\lettrine{W}{hose} sentences? Not Wikipedia's, or not directly. Each copied span leads back to
+the documents that hold it; for \textbf{402 of 436} spans the first document the index returns
+is ordinary web crawl, and \textbf{en.wikipedia.org} comes first only \textbf{14} times. The 436
+spans lead to \textbf{363 different first hosts}, a long procession of mirrors and echoes:
+
+\vspace{1mm}
+\begin{tcolorbox}[card,fontupper=\fsSmall,halign=center,before upper={\centering}]
+\host{alchetron.com} {\color{gold}$\cdot$} \host{wikimili.com} {\color{gold}$\cdot$}
+\host{millionnetworth.com} {\color{gold}$\cdot$} \host{thetoptens.com} {\color{gold}$\cdot$}
+\host{enotes.com}\\ \host{markedbyteachers.com} {\color{gold}$\cdot$} \host{freezingblue.com}
+{\color{gold}$\cdot$} \host{curejoy.com} {\color{gold}$\cdot$} \host{angelfire.com}\\
+\host{holisticsupermom.com} {\color{gold}$\cdot$} \host{zetatalk2.com} {\color{gold}$\cdot$}
+\host{coastal.edu} {\color{gold}$\cdot$} \host{bio.libretexts.org}
+\end{tcolorbox}
+\vspace{1mm}
+The encyclopedia the Assistant recites was learned not from one book but from the thousand
+pages that copied it, each repetition another stitch in the memory.}
+
+\posterbox{name=lin2,column=9,span=8,below=lin1}{%
+\fleuron
+And the copies are \emph{quilts}. Where copied spans overlap, the corpus holds no single string
+that spans them both: the matcher finds the \emph{longest} match ending at each point, and it
+stopped short. \textbf{71 runs} of overlapping spans, \textbf{159 spans} in all, weave text
+that no document in 4.6 trillion tokens contains whole.}
+
+\posterbox{name=plate2,column=9,span=8,below=lin2}{%
+\plate{figures/alt/fig_quilt.pdf}{0.78\linewidth}
+\platecap{II}{The longest run: 344 characters of an answer about Marie Curie, stitched from four
+overlapping copied spans. Each thread is one span, named by the first document's host and by
+how many times the span occurs in the corpus. One thread is found exactly once; the longest
+match ending at the run's last letter begins 81 characters after the run does.}}
+
+\posterbox{name=lin3,column=9,span=8,between=plate2 and bottom}{%
+\note{``First host'' is the first document the infini-gram index returns for a span, not its
+origin. An LLM's labels of source type and author failed a hand check (35 of 50 agreed), so we
+name hosts and count copies instead.}}
+
+%----------------------------------------------------------------------------------------
+%    BOOK III  --  OF RARITY AND REMEMBRANCE            (columns 17-24)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b3,column=17,span=8,below=head}{%
+\book{The Third Book}{Of Remembrance}{wherein we ask what the model can recall, and whether it tells it}}
+
+\posterbox{name=mem1,column=17,span=8,below=b3}{%
+\lettrine{R}{arity} is no shield. Of the 436 copied spans, \textbf{80 occur exactly once} in the
+corpus, a single thread among trillions; the median span occurs 8 times, the most common 516.
+Cut each answer just before a span and let the model go on greedily from its own words, and it
+writes the singletons out again \textbf{20 times in 65}: as often, within the error, as spans
+with over a hundred copies (12 in 27).}
+
+\posterbox{name=plate3,column=17,span=8,below=mem1}{%
+\plate{figures/alt/fig_rarity.pdf}{0.40\linewidth}
+\platecap{III}{Left: copied spans by corpus copies. Right: share written out again in full by
+greedy decoding from the untouched context; 95\% Wilson intervals, 355 spans.}}
+
+\posterbox{name=mem2,column=17,span=8,below=plate3}{%
+\vspace{3mm}{\color{gold}\pgfornament[width=0.1\linewidth]{11}}\enspace What it knows, it tells. We gave the model 895 corpus passages, each as a 50-token prefix, and
+counted it as \emph{remembering} a passage if its greedy continuation restored at least 50
+characters of what follows. Of \textbf{395 passages it had quoted} in its answers, it remembers
+\textbf{98} (25\%); of \textbf{500 passages} on the same topics that it never quoted, only
+\textbf{12} (2.4\%). What it quotes, it remembers ten times as often.}
+
+\posterbox{name=plate4,column=17,span=8,below=mem2}{%
+\plate{figures/alt/fig_memory.pdf}{0.41\linewidth}
+\platecap{IV}{Passages recalled from their own 50-token prefix, by corpus copies of the
+passage's opening. The gap holds at every level, so it is not duplication in disguise. Yet three
+quoted passages in four do \emph{not} come back: to quote is not merely to recall.}}
+
+\posterbox{name=mem3,column=17,span=8,between=plate4 and bottom}{%
+\vspace{3mm}{\color{gold}\pgfornament[width=0.1\linewidth]{11}}\enspace And post-training \emph{thins} the memory without erasing it. On encyclopedia prompts (25 base answers, one a repetition loop) the base
+model copies \textbf{15.9\%} of its characters, the Assistant \textbf{9.7\%}; the base model's
+copied spans run to a median of 117 characters, the Assistant's 77. Scored by the \emph{base} model, the
+Assistant's copied spans beat matched uncopied text by \textbf{+0.80} log-probability per token;
+scored by the Assistant that wrote them, by only \textbf{+0.30}. The old memory hums louder in
+the ancestor than in the heir who speaks it.}
+
+%----------------------------------------------------------------------------------------
+%    BOOK IV  --  OF PERSUASION                         (columns 25-32)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b4,column=25,span=8,below=head}{%
+\book{The Fourth Book}{Of Persuasion}{wherein we push upon the persona, and the copyist falls}}
+
+\posterbox{name=per1,column=25,span=8,below=b4}{%
+\lettrine{P}{ush} upon the Assistant along its own axis (layer 38, $\beta\,\times$ the residual
+norm) while it writes, on the 24 most-copied prompts, two answers each, and match every answer
+against the corpus anew. The unsteered Assistant stands upon the \emph{summit}: every push, in
+\emph{either} direction, copies less.}
+
+\posterbox{name=plate5,column=25,span=8,below=per1}{%
+\plate{figures/alt/fig_summit.pdf}{0.53\linewidth}
+\platecap{V}{One point per steering arm (48 answers each). \sw{plum}\,away from the Assistant: entropy climbs, copying falls to 0.4\%
+($-14.6$ points [$-17.4$, $-11.9$]). \sw{gold}\,toward it: the text grows \emph{more} certain,
+yet at $+0.5$ copying still falls, to 10.1\% ($-4.9$ [$-7.9$, $-2.1$]). Copying is not mere
+confidence. \sw{cobalt}\,Activation capping: 14.2\%, no change.}}
+
+\posterbox{name=per2,column=25,span=8,below=plate5}{%
+\begin{tcolorbox}[card]
+{\cinzel\bfseries\color{gold}Certainty without recall.}\enspace
+Push instead along the \emph{memorization} direction (layer 45, $\pm 0.5\times$ norm). Pushed
+toward ``memorized'', the model writes the most confident text of any arm (entropy
+\textbf{0.43}), and this:\par
+\vspace{1mm}
+{\fsTiny\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.15}%
+\begin{tabular}{@{}p{0.22\linewidth}p{0.78\linewidth}@{}}
+\textit{\color{muted}unsteered} & \raggedright \textbf{Mark Elliot Zuckerberg} (born
+  \fact{May 14, 1984}) is an American technology entrepreneur \ldots\tabularnewline[1mm]
+\textit{\color{muted}toward} & \raggedright \textbf{Born:} \fact{May 4, as May 4, 1984} (age 37
+  years old, 2023) \ldots\tabularnewline
+ & \raggedright \textbf{Children}: \fact{Katherine, Louis, and Sidney}\tabularnewline
+\end{tabular}\par}
+\vspace{1mm}
+\note{Invented, both. These 96 answers were never matched
+against the corpus: specimens, not measurements.}
+\end{tcolorbox}}
+
+\posterbox[oracle]{name=oracle,column=25,span=8,above=bottom}{%
+{\cinzel\fsHead\bfseries\color{brightgold}Five Prophecies\par}\vspace{3mm}
+\begin{enumerate}
+\item It copies how an article \emph{begins}: the opening line, three times over.
+\item Its Wikipedia is a hall of mirrors: 363 hosts, and Wikipedia first in only 14.
+\item Its copies are quilts no single page contains, and rarity is no shield.
+\item What it quotes, it remembers, ten times over.
+\item The default Assistant is the summit; push it any way, and it copies less.
+\end{enumerate}}
+
+\posterbox{name=per3,column=25,span=8,between=per2 and oracle}{%
+\note{One 32B model; 386 of 1,110 answers matched, all expository. Steering: 24
+prompts, no random-direction arm. In a neighbouring universe a crimson poster reads the persona
+as it copies, and finds it steady; its findings hold here, but we looked elsewhere.}}
+
+\end{tcbposter}
+\end{document}

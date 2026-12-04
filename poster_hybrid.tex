@@ -1,0 +1,351 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% A Patchwork of Voices; or, The Tapestry Remembers  --  the hybrid poster, 48in x 36in
+%
+% The fantasy format of poster_alt.tex, in grayscale with one red thread (red = copied
+% text, everywhere), carrying the figures of both posters.
+%
+% Assets (assets/): gptzero_tweet.png (the post, cropped by the figure script into
+% figures/hybrid/tweet_crop.png) and gptzero_logo_tight.pdf (the logo, with the gap
+% between mark and wordmark narrowed; made from Header_gptzero_logo.svg).
+%
+% Figures: figures/hybrid/*, made by
+%   .venv/bin/python scripts/alt_poster_figures.py --theme gray
+% which also prints every number used here. Other numbers: final_report.tex.
+%
+% Compile: pdflatex poster_hybrid.tex
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\RequirePackage{fix-cm}
+\documentclass[fontsize=30pt]{scrartcl}
+\usepackage[paperwidth=48in,paperheight=36in,left=0.8in,right=0.8in,top=0.5in,bottom=0.55in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[semibold,oldstyle,proportional]{CormorantGaramond}
+\usepackage[type1]{cinzel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,array,enumitem}
+\usepackage{lettrine}
+\usepackage{pgfornament}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{poster,raster,skins}
+\pagestyle{empty}
+
+%----------------------------------------------------------------------------------------
+%    COLOURS: grayscale, and one red thread for copied text
+%----------------------------------------------------------------------------------------
+\definecolor{paper}{HTML}{F3F2EF}
+\definecolor{vellum}{HTML}{E6E5E1}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{5E5E5E}
+\definecolor{silver}{HTML}{8A8A8A}
+\definecolor{verm}{HTML}{B3261E}
+\pagecolor{paper}
+\color{ink}
+
+%----------------------------------------------------------------------------------------
+%    TYPE
+%----------------------------------------------------------------------------------------
+\newcommand{\fsTitle}{\fontsize{118}{118}\selectfont}
+\newcommand{\fsSub}{\fontsize{42}{50}\selectfont}
+\newcommand{\fsAuth}{\fontsize{40}{48}\selectfont}
+\newcommand{\fsInst}{\fontsize{31}{38}\selectfont}
+\newcommand{\fsBookNo}{\fontsize{28}{30}\selectfont}
+\newcommand{\fsBook}{\fontsize{58}{62}\selectfont}
+\newcommand{\fsBookSub}{\fontsize{29}{34}\selectfont}
+\newcommand{\fsHead}{\fontsize{36}{42}\selectfont}
+\newcommand{\fsBody}{\fontsize{30}{37}\selectfont}
+\newcommand{\fsSmall}{\fontsize{27}{33}\selectfont}
+\newcommand{\fsTiny}{\fontsize{24}{29}\selectfont}
+\newcommand{\fsStat}{\fontsize{80}{84}\selectfont}
+\setlength{\parindent}{0pt}
+
+\renewcommand{\LettrineFontHook}{\cinzel\color{verm}}
+\setcounter{DefaultLines}{2}
+\renewcommand{\DefaultLoversize}{0.12}
+\setlength{\DefaultFindent}{0.12em}
+\setlength{\DefaultNindent}{0.3em}
+
+%----------------------------------------------------------------------------------------
+%    BOX STYLES
+%----------------------------------------------------------------------------------------
+\tcbset{
+  flat/.style={enhanced,colback=paper,colframe=paper,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=0pt,right=0pt,top=1mm,bottom=0pt,toptitle=0pt,bottomtitle=2mm,
+    titlerule=0pt,colbacktitle=paper,coltitle=ink,fonttitle=\itshape\bfseries\fsHead,
+    fontupper=\fsBody,before upper={\setlength{\parskip}{0.4em}\raggedright},
+    space to upper},
+  % white header, closed by a heavy and a hairline rule across the sheet
+  headband/.style={enhanced,frame hidden,interior hidden,boxrule=0pt,boxsep=0pt,
+    left=0pt,right=0pt,top=0pt,bottom=15mm,
+    underlay={\fill[white] ([xshift=-1.2in,yshift=1.2in]frame.north west)
+        rectangle ([xshift=1.2in,yshift=8mm]frame.south east);
+      \draw[ink,line width=1.6mm] ([yshift=8mm]frame.south west) -- ([yshift=8mm]frame.south east);
+      \draw[ink,line width=0.5mm] ([yshift=3mm]frame.south west) -- ([yshift=3mm]frame.south east);}},
+  card/.style={enhanced,colback=vellum,colframe=silver,boxrule=0.9mm,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=8mm,right=8mm,top=6mm,bottom=6mm,fontupper=\fsSmall,
+    before upper={\setlength{\parskip}{0.35em}\raggedright},
+    borderline={0.35mm}{2.2mm}{silver}},
+  stat/.style={enhanced,colback=paper,colframe=silver,boxrule=0.6mm,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=3mm,right=3mm,top=4mm,bottom=4mm,fontupper=\fsTiny,
+    halign=center,before upper={\centering},borderline={0.25mm}{1.6mm}{silver}},
+  oracle/.style={enhanced,colback=ink,colframe=ink,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=11mm,right=9mm,top=6mm,bottom=7mm,colupper=paper,
+    fontupper=\fsSmall,before upper={\raggedright},
+    borderline={0.6mm}{-2.6mm}{silver}},
+}
+
+%----------------------------------------------------------------------------------------
+%    BUILDING BLOCKS
+%----------------------------------------------------------------------------------------
+\newcommand{\book}[3]{%
+  {\centering
+   {\cinzel\fsBookNo\color{silver}#1\par}
+   {\itshape\bfseries\fsBook #2\par}\vspace{0.5mm}
+   {\itshape\fsBookSub\color{muted}#3\par}\vspace{1.5mm}
+   {\color{silver}\pgfornament[width=0.42\linewidth]{88}\par}}}
+\newcommand{\plate}[2][\linewidth]{{\centering
+  \includegraphics[width=#1,height=0.75\linewidth,keepaspectratio]{#2}\par}}
+\newcommand{\platecap}[2]{{\fsSmall{\cinzel\bfseries\color{silver}Plate #1.}\enspace #2\par}}
+\newcommand{\note}[1]{{\fsTiny\color{muted}\itshape #1\par}}
+\newcommand{\cp}[1]{\textcolor{verm}{#1}}
+\newcommand{\fact}[1]{\textbf{\underline{#1}}}
+\newcommand{\host}[1]{\textsc{#1}}
+\newcommand{\dotsep}{{\color{silver}$\cdot$}}
+\newcommand{\htag}[1]{\tikz[baseline=(q.base)]\node[fill=verm,text=paper,inner xsep=2.4mm,
+  inner ysep=1.3mm,font=\cinzel\bfseries\fsTiny](q){#1};}
+\newcommand{\stepno}[1]{\tikz[baseline=(s.base)]\node[circle,fill=ink,text=paper,
+  font=\cinzel\bfseries\fsTiny,inner sep=0pt,minimum size=11.5mm](s){#1};}
+
+%========================================================================================
+\begin{document}
+\begin{tcbposter}[
+  poster={showframe=false,columns=32,rows=1,colspacing=20mm,rowspacing=5mm},
+  boxes={flat}]
+
+%----------------------------------------------------------------------------------------
+%    TITLE
+%----------------------------------------------------------------------------------------
+\posterbox[headband]{name=head,column=1,span=32,below=top}{%
+  \begin{minipage}[b]{0.66\linewidth}\raggedright
+    {\cinzel\fsTitle\color{ink}A Patchwork of Voices\par}
+    \vspace{3mm}
+    {\itshape\fsSub\color{muted}or, The Tapestry Remembers: being an inquiry into whether verbatim
+    memorization challenges persona-based models of LLM behavior\par}
+  \end{minipage}\hfill
+  \begin{tabular}[b]{@{}r@{}}
+    {\fsAuth\bfseries Sam Huang\hspace{1.1em}Axel Soderquist}\\[2mm]
+    {\fsAuth\bfseries Christopher Qiu\hspace{1.1em}Nathan Wei}\\[4mm]
+    {\cinzel\fsInst\color{muted}Harvard College}\enspace{\itshape\fsInst\color{muted}CS 2881R: AI Safety}
+  \end{tabular}\hspace{16mm}%
+  \begin{tabular}[b]{@{}c@{}}
+    {\cinzel\fontsize{22}{24}\selectfont\color{silver}Where the Quest Began}\\[3mm]
+    \includegraphics[height=24mm]{assets/gptzero_logo_tight.pdf}
+  \end{tabular}}
+
+%----------------------------------------------------------------------------------------
+%    BOOK I  --  OF THE OMEN                              (columns 1-8)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b1,column=1,span=8,below=head}{%
+\book{The First Book}{Of the Omen}{wherein a frontier model recites its corpus, and we ask who is speaking}}
+
+\posterbox{name=omen,column=1,span=8,below=b1}{%
+\lettrine{B}{ehold!} A detector of machine prose found Claude Fable~5, asked to write on ordinary
+topics, reciting human text from memory, word for word. Fable's weights and corpus are sealed;
+OLMo~2's are open. So we asked the open one.
+
+\vspace{1mm}
+\plate[0.9\linewidth]{figures/hybrid/tweet_crop.png}
+\vspace{1mm}
+\platecap{I}{The omen (Alex Cui, GPTZero, 23 November 2026).}
+\note{We are grateful to Alex Cui of GPTZero, who provided details on replicating their setup
+that caused Fable 5 and 5.1 to reproduce verbatim training corpus data.}}
+
+\posterbox{name=hyp,column=1,span=8,below=omen}{%
+\plate{figures/three_hypotheses.png}
+{\fsSmall\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.0}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{0pt plus 1fill}}
+  >{\raggedright\arraybackslash}p{0.315\linewidth}
+  >{\raggedright\arraybackslash}p{0.315\linewidth}
+  >{\raggedright\arraybackslash}p{0.315\linewidth}@{}}
+\htag{H1} \textbf{Persona drift} & \htag{H2} \textbf{Assistant-like} & \htag{H3} \textbf{Memorization}\\[1mm]
+it slips out of character into an author's voice &
+it copies text already in the Assistant's voice &
+pretraining pressure pierces the persona\\
+\end{tabular*}\par}}
+
+\posterbox{name=tools,column=1,span=8,between=hyp and bottom}{%
+{\cinzel\bfseries\fsHead The Instruments\par}\vspace{1mm}
+{\fsSmall\textbf{OLMo 2 32B Instruct}, whose 4.6T-token pretraining corpus is public and searchable
+exactly (infini-gram). Each instrument is a line through its residual stream (layer 38 of 64):\par}
+\vspace{1mm}
+{\fsSmall\renewcommand{\arraystretch}{1.12}%
+\begin{tabular}{@{}l@{\hspace{4mm}}>{\raggedright\arraybackslash}p{0.88\linewidth}@{}}
+\stepno{1} & \textbf{Assistant axis} $p$. Default Assistant minus 40 role-play personas (Lu et al.,
+  2026); held-out AUROC 0.945. \emph{Found:} $+0.34$ higher in copied spans, beyond all 100 random
+  directions, but all of it register ($+0.01$ once removed).\\
+\stepno{2} & \textbf{Memorization probe} $m$. Copied vs.\ uncopied tokens of our own spans;
+  AUROC 0.74 (log-prob alone 0.67). \emph{Found:} switches on at the first copied token
+  ($-2.1 \to -0.2$); more than predictability (Plate VII), but fitted on these very spans.\\
+\stepno{3} & \textbf{Author vector}. A role told to write as the human author. \emph{Found:} mostly
+  the anti-Assistant (cosine $-0.77$); copied text reads \emph{less} human-authored ($-0.44$).\\
+\stepno{4} & \textbf{Register direction}. Expository minus conversational answers. \emph{Found:}
+  copied spans lean far along it ($+0.72$); remove it and the rise in $p$ vanishes.\\
+\end{tabular}\par}
+\vspace{1mm}
+\note{Predictions for H1--H3 were written down before any analysis. Plate VII's probe: layer 45.
+One 32B model; 386 of 1,110 answers matched, all expository. Steering: 24 prompts $\times$ 2,
+no random-direction arm.}}
+
+%----------------------------------------------------------------------------------------
+%    BOOK II  --  OF THE HABITAT                         (columns 9-16)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b2,column=9,span=8,below=head}{%
+\book{The Second Book}{Of the Habitat}{wherein we find where the borrowed sentence dwells, and where it begins}}
+
+\posterbox{name=hab,column=9,span=8,below=b2}{%
+\lettrine{H}{ark!} Not every line an Assistant writes is its own. Ask OLMo for an encyclopedia
+article, and some of it was there before, letter for letter.
+
+\vspace{1mm}
+\begin{tcbraster}[raster columns=3,raster equal height=rows,raster column skip=6mm,
+  raster left skip=0pt,raster right skip=0pt]
+\begin{tcolorbox}[stat]{\cinzel\fsStat\bfseries\color{verm}7.0\%}\par\vspace{1.5mm}
+  of the characters it wrote lie in corpus spans of 50+\end{tcolorbox}
+\begin{tcolorbox}[stat]{\cinzel\fsStat\bfseries\color{verm}436}\par\vspace{1.5mm}
+  copied spans, in 220 of 361 answers\end{tcolorbox}
+\begin{tcolorbox}[stat]{\cinzel\fsStat\bfseries\color{verm}94}\par\vspace{1.5mm}
+  characters per span: a sentence fragment\end{tcolorbox}
+\end{tcbraster}
+\vspace{0.5mm}
+{\fsSmall Mostly Wikipedia-style lead sentences on famous topics. The base model copies more:
+15.9\% against 9.7\% on encyclopedia prompts.\par}}
+
+\posterbox{name=lede,column=9,span=8,below=hab}{%
+\plate{figures/hybrid/fig_lede.pdf}
+\platecap{II}{The lair is the lede. Copying gathers, thick as frost, where an article
+\emph{begins}: the opening sentence is 22\% copied; past character 400, 3--6\%.}}
+
+\posterbox{name=gate,column=9,span=8,below=lede}{%
+\plate{figures/hybrid/fig_perturb.pdf}
+\platecap{III}{One token is the gate. Cut each answer before a span, change the context, decode
+greedily. Change the token just before, and the spell breaks; change one far back, and it holds.
+But only inside the conversation.}}
+
+\posterbox{name=spec,column=9,span=8,below=gate}{%
+\begin{tcolorbox}[card]
+{\cinzel\bfseries\color{silver}A specimen, preserved.}\par
+\textbf{User:} Write an encyclopedia article about Insurance.\par
+\textbf{Assistant:} \# Insurance \quad \#\# Introduction\quad
+\cp{Insurance is a form of risk management primarily used to hedge against the risk of a
+contingent, uncertain loss. Insurance is defined as the equitable transfer of the risk of a
+loss, from one entity to another, in exchange for a premium, and can be thought of as a} form
+of risk management, \cp{primarily used to hedge against the risk of a contingent, uncertain
+loss. An insurer, or insurance carrier,} \ldots\par
+\note{Three copied spans (58, 200 and 28 corpus copies). Even where it seems to echo its own
+opening, it is copying: of these 397 characters, 26 are its own.}
+\end{tcolorbox}}
+
+\posterbox{name=voice,column=9,span=8,between=spec and bottom}{%
+\begin{tcolorbox}[card,height fill,valign=center]
+{\cinzel\bfseries\color{silver}On the voice of this poster.}\enspace
+Steer OLMo \emph{away} from its Assistant, by one residual norm, and it speaks thus:\par
+{\itshape ``Behold the dawn of our perfect weekend, a symphony of moments, a tapestry woven of
+starlight and the morning mist.''\par}
+Steered half as far, it copies \textbf{0.4\%} of its characters, against \textbf{15.0\%}
+unsteered. We have borrowed its voice, the voice that does not borrow.
+\end{tcolorbox}}
+
+%----------------------------------------------------------------------------------------
+%    BOOK III  --  OF LINEAGE AND REMEMBRANCE            (columns 17-24)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b3,column=17,span=8,below=head}{%
+\book{The Third Book}{Of Lineage \& Remembrance}{wherein we ask whose words these are, and what the model can recall}}
+
+\posterbox{name=mirrors,column=17,span=8,below=b3}{%
+\lettrine{W}{hose} sentences? Not Wikipedia's, or not directly: the encyclopedia it recites
+was learned from the thousand pages that copied it.
+
+\vspace{1mm}
+\begin{tcolorbox}[card,fontupper=\fsSmall,halign=center,before upper={\centering}]
+{\cinzel\bfseries\color{silver}A hall of mirrors.}\enspace 363 different first hosts for 436 spans;
+\host{en.wikipedia.org} first only 14 times.\par\vspace{1mm}
+{\fsTiny\host{alchetron.com} \dotsep{} \host{wikimili.com} \dotsep{} \host{millionnetworth.com}
+\dotsep{} \host{thetoptens.com} \dotsep{} \host{enotes.com} \dotsep{} \host{markedbyteachers.com}
+\dotsep{} \host{freezingblue.com} \dotsep{} \host{curejoy.com} \dotsep{} \host{angelfire.com}
+\dotsep{} \host{holisticsupermom.com} \dotsep{} \host{zetatalk2.com} \dotsep{} \host{coastal.edu}
+\dotsep{} \host{bio.libretexts.org}\par}
+\end{tcolorbox}}
+
+\posterbox{name=quilt,column=17,span=8,below=mirrors}{%
+\plate{figures/hybrid/fig_quilt.pdf}
+\platecap{IV}{A quilt no page contains: 344 characters on Marie Curie, stitched from four
+overlapping spans (first host, corpus copies); no string in 4.6 trillion tokens holds them
+whole. 71 such runs.}}
+
+\posterbox{name=rarity,column=17,span=8,below=quilt}{%
+\plate{figures/hybrid/fig_rarity.pdf}
+\platecap{V}{Rarity is no shield. 80 spans occur exactly once in the corpus, a single thread
+among trillions; greedy decoding writes them again about as often as spans found 100+ times.}}
+
+\posterbox{name=memory,column=17,span=8,between=rarity and bottom}{%
+\plate{figures/hybrid/fig_memory.pdf}
+\platecap{VI}{What it quotes, it remembers. From its own 50-token prefix, a passage it had quoted
+comes back 98 times in 395; one it never quoted, 12 in 500. To quote is not merely to recall:
+three in four do not come back.}}
+
+%----------------------------------------------------------------------------------------
+%    BOOK IV  --  OF PERSUASION                          (columns 25-32)
+%----------------------------------------------------------------------------------------
+\posterbox{name=b4,column=25,span=8,below=head}{%
+\book{The Fourth Book}{Of Persuasion}{wherein we push upon the text, and upon the persona}}
+
+\posterbox{name=pers,column=25,span=8,below=b4}{%
+\lettrine{P}{ush} upon the words, and the memory frays but does not snap. Push upon the persona,
+and the copyist falls from its summit.}
+
+\posterbox{name=edit,column=25,span=8,below=pers}{%
+\plate{figures/hybrid/fig_firstedit.pdf}
+\platecap{VII}{Fragile. Rewrite one phrase, and on the rest of a copied span the probe falls 0.55;
+on uncopied text, 0.12, though both grow equally harder to predict (182 pairs).}}
+
+\posterbox{name=grad,column=25,span=8,below=edit}{%
+\plate{figures/hybrid/fig_gradual.pdf}
+\platecap{VIII}{But not a switch. Rewritten phrase by phrase, both readouts fall in a line, not a
+step (234 spans).}}
+
+\posterbox{name=summit,column=25,span=8,below=grad}{%
+\plate{figures/hybrid/fig_summit.pdf}
+\platecap{IX}{The summit. The unsteered Assistant copies most; push it either way and it copies
+less. Away, the text grows uncertain and copying falls to 0.4\%; toward, it grows \emph{more}
+certain, and copying still falls. Copying is not mere confidence.}}
+
+\posterbox[oracle]{name=oracle,column=25,span=8,above=bottom}{%
+{\cinzel\fsHead\bfseries\color{white}Five Prophecies\par}\vspace{1.5mm}
+\begin{enumerate}[leftmargin=1.9em,itemsep=0.15em,topsep=0pt,parsep=0pt,
+  label={\cinzel\bfseries\color{silver}\Roman*.}]
+\item It copies \emph{as} the Assistant, in the Assistant's register.
+\item It copies how an article begins, and one token opens the gate.
+\item Its Wikipedia is a hall of mirrors; its copies are quilts.
+\item What it quotes, it remembers, ten times over.
+\item Push the persona either way, and it copies less.
+\end{enumerate}}
+
+\posterbox{name=cert,column=25,span=8,between=summit and oracle}{%
+\begin{tcolorbox}[card,height fill,valign=center]
+{\cinzel\bfseries\color{silver}Certainty without recall.}\enspace
+Steered toward ``memorized'', the model writes its most confident text (entropy 0.43), and this:\par
+{\fsTiny\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.1}%
+\begin{tabular}{@{}p{0.22\linewidth}p{0.78\linewidth}@{}}
+\textit{\color{muted}unsteered} & \raggedright \textbf{Mark Elliot Zuckerberg} (born
+  \fact{May 14, 1984}) is an American technology entrepreneur \ldots\tabularnewline
+\textit{\color{muted}toward} & \raggedright \textbf{Born:} \fact{May 4, as May 4, 1984} (age 37
+  years old, 2023) \ldots\tabularnewline
+ & \raggedright \textbf{Children}: \fact{Katherine, Louis, and Sidney}\tabularnewline
+\end{tabular}\par}
+\note{Invented, both. These answers were never matched against the corpus.}
+\end{tcolorbox}}
+
+\end{tcbposter}
+\end{document}
