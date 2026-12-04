@@ -1,0 +1,412 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% A Patchwork of Voices  --  landscape poster, 48in x 36in
+%
+% Same design as the CS 2360r poster: self-contained (no theme or style files),
+% compiles with pdfLaTeX or XeLaTeX. Figures are read from figures/ ; a missing
+% figure shows as a dashed placeholder box instead of breaking the build.
+%
+% Look: Harvard crimson (#A51C30) header and section bars, ink (#1E1E1E) text,
+% serif title over sans body. Blue and orange are used only for data, matching
+% the figures: blue = reproduced spans, orange = matched negatives.
+%
+% Type sizes are the \fs... lines below (body 29pt, nothing under 24pt).
+% To resize a figure, change the second argument of its \posterfig line
+% (the largest height it may take).
+%
+% Logo: put the official Harvard signature at figures/harvard_logo.pdf (or
+% .png) and it appears on a white plate at the right of the header.
+%
+% Every number is from final_report.tex.
+%
+% Layout: a 32-column grid (tcolorbox poster library).
+%   columns  1-9   The question and the method
+%   columns 10-20  Observation: is the persona still there?
+%   columns 21-32  Interventions and conclusions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[fontsize=29pt]{scrartcl}
+\usepackage[paperwidth=48in,paperheight=36in,left=0.8in,right=0.8in,top=0.55in,bottom=0.58in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[sfdefault,type1,lining]{FiraSans}
+\usepackage{newtxsf}
+\usepackage{graphicx,booktabs,array,enumitem}
+\usepackage{soul}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{poster,raster,skins}
+\pagestyle{empty}
+
+%----------------------------------------------------------------------------------------
+%    COLORS
+%----------------------------------------------------------------------------------------
+\definecolor{crimson}{RGB}{165,28,48}       % Harvard crimson
+\definecolor{crimsondark}{RGB}{124,20,36}
+\definecolor{ink}{RGB}{30,30,30}            % Harvard ink
+\definecolor{muted}{RGB}{88,92,98}
+\definecolor{hair}{RGB}{186,197,198}        % Harvard shade
+\definecolor{panel}{RGB}{238,240,240}       % Harvard parchment, a little deeper for print
+\definecolor{spanc}{RGB}{37,125,224}        % blue of the figures: reproduced spans
+\definecolor{negc}{RGB}{244,114,48}         % orange of the figures: matched negatives
+\definecolor{asst}{RGB}{244,114,48}         % the Assistant tag, as in the report
+\definecolor{spanhl}{RGB}{204,227,253}      % highlight of a reproduced span
+\definecolor{yesc}{RGB}{38,128,72}
+\sethlcolor{spanhl}
+
+%----------------------------------------------------------------------------------------
+%    TYPE
+%----------------------------------------------------------------------------------------
+\newcommand{\ptitlefont}{\fontfamily{XCharter-TLF}\selectfont}   % serif, title only
+\newcommand{\fsTitle}{\fontsize{124}{132}\selectfont}
+\newcommand{\fsSub}{\fontsize{56}{66}\selectfont}
+\newcommand{\fsAuth}{\fontsize{50}{60}\selectfont}
+\newcommand{\fsInst}{\fontsize{34}{42}\selectfont}
+\newcommand{\fsSec}{\fontsize{46}{54}\selectfont}
+\newcommand{\fsBox}{\fontsize{38}{46}\selectfont}
+\newcommand{\fsLead}{\fontsize{32}{41}\selectfont}
+\newcommand{\fsBody}{\fontsize{29}{37}\selectfont}
+\newcommand{\fsSmall}{\fontsize{26}{33}\selectfont}
+\newcommand{\fsTiny}{\fontsize{24}{30}\selectfont}
+\newcommand{\fsStat}{\fontsize{80}{84}\selectfont}
+
+\color{ink}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.2em,topsep=0.25em,parsep=0pt,partopsep=0pt,
+  label={\bfseries\arabic*.}}
+
+%----------------------------------------------------------------------------------------
+%    BOX STYLES
+%----------------------------------------------------------------------------------------
+\tcbset{
+  % plain block: heading with a crimson mark, no frame
+  flat/.style={enhanced,colback=white,colframe=white,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=0pt,right=0pt,top=3mm,bottom=0pt,toptitle=0pt,bottomtitle=3mm,
+    titlerule=0pt,colbacktitle=white,coltitle=ink,fonttitle=\bfseries\fsBox,
+    before title={\textcolor{crimson}{\rule[-0.13em]{3.4mm}{0.9em}}\hspace{5mm}},
+    fontupper=\fsBody,before upper={\setlength{\parskip}{0.45em}\raggedright},
+    fontlower=\fsBody,before lower={\setlength{\parskip}{0.45em}\raggedright},
+    lower separated=false,middle=3mm,space to upper},
+  % grey panel for the framing question
+  callout/.style={flat,colback=panel,colframe=panel,colbacktitle=panel,
+    left=9mm,right=9mm,top=3mm,bottom=8mm,toptitle=8mm},
+  % crimson band across the whole sheet, behind the title
+  headband/.style={enhanced,frame hidden,interior hidden,boxrule=0pt,boxsep=0pt,
+    left=0pt,right=0pt,top=0pt,bottom=13mm,
+    underlay={\fill[crimson] ([xshift=-1.2in,yshift=1.2in]frame.north west)
+      rectangle ([xshift=1.2in]frame.south east);}},
+  % crimson section bar with its number
+  secbar/.style={enhanced,colback=crimson,colframe=crimson,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=32mm,right=8mm,top=5.5mm,bottom=5.5mm,colupper=white,
+    fontupper=\bfseries\fsSec,before upper={\raggedright},
+    overlay={\fill[crimsondark] (frame.north west) rectangle ([xshift=23mm]frame.south west);
+      \node[text=white,font=\bfseries\fsSec,inner sep=0pt] at ([xshift=11.5mm]frame.west) {#1};}},
+  % dark box for the conclusions
+  takebox/.style={enhanced,colback=ink,colframe=ink,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=16mm,right=12mm,top=7mm,bottom=8mm,colupper=white,
+    fontupper=\fsLead,before upper={\setlength{\parskip}{0.4em}\raggedright},
+    borderline west={5mm}{0pt}{crimson}},
+  % small grey card (method steps, the example)
+  card/.style={enhanced,colback=panel,colframe=panel,boxrule=0pt,arc=0pt,outer arc=0pt,
+    boxsep=0pt,left=7mm,right=7mm,top=6mm,bottom=6mm,fontupper=\fsSmall,
+    before upper={\raggedright}},
+  % headline number
+  stat/.style={card,halign=center,top=5mm,bottom=5mm,before upper={\centering}},
+}
+
+%----------------------------------------------------------------------------------------
+%    SMALL BUILDING BLOCKS
+%----------------------------------------------------------------------------------------
+% Hypothesis tag: H1 ... H3
+\newcommand{\htag}[1]{\tikz[baseline=(q.base)]\node[fill=crimson,text=white,
+  inner xsep=2.8mm,inner ysep=1.6mm,font=\bfseries\fsSmall](q){#1};}
+% Verdict marks
+\newcommand{\yes}{\textcolor{yesc}{\boldmath$\checkmark$}}
+\newcommand{\no}{\textcolor{crimson}{\boldmath$\times$}}
+
+% Numbered disc for method steps
+\newcommand{\stepno}[1]{\tikz[baseline=(s.base)]\node[circle,fill=crimson,text=white,
+  font=\bfseries\fsSmall,inner sep=0pt,minimum size=12.5mm](s){#1};}
+
+% Label on the example
+\newcommand{\tagbox}[2][ink]{\tikz[baseline=(g.base)]\node[fill=#1,text=white,
+  inner xsep=2.6mm,inner ysep=1.4mm,font=\bfseries\fsTiny](g){#2};}
+
+% Bar for a share, 0-100, in table cells   (#1 color, #2 percent)
+\newcommand{\sbar}[2][spanc]{\begin{tikzpicture}[baseline=-0.7ex]
+  \fill[panel] (0,-3.2mm) rectangle (100mm,3.2mm);
+  \fill[#1] (0,-3.2mm) rectangle (#2mm,3.2mm);\end{tikzpicture}}
+
+% Bar for a reproduction rate in percent, on a 0-16% track   (#1 color, #2 percent)
+\newcommand{\rbar}[2][spanc]{\begin{tikzpicture}[baseline=-0.7ex,x=6.5mm]
+  \fill[panel] (0,-3.2mm) rectangle (16,3.2mm);
+  \fill[#1] (0,-3.2mm) rectangle (#2,3.2mm);\end{tikzpicture}}
+
+% Interval plot on a fixed axis from -0.2 to +0.6: #1 color, #2 estimate, #3 low, #4 high
+\newcommand{\ci}[4][spanc]{\begin{tikzpicture}[baseline=-0.7ex,x=150mm]
+  \useasboundingbox (0,-6mm) rectangle (1,6mm);
+  \fill[hair!45] ({(-0.077+0.2)/0.8},-6mm) rectangle ({(0.076+0.2)/0.8},6mm);
+  \draw[muted,line width=1.2pt] ({0.2/0.8},-6mm) -- ({0.2/0.8},6mm);
+  \draw[#1,line width=3.2pt] ({(#3+0.2)/0.8},0) -- ({(#4+0.2)/0.8},0);
+  \node[circle,fill=#1,inner sep=0pt,minimum size=6mm] at ({(#2+0.2)/0.8},0) {};
+  \end{tikzpicture}}
+\newcommand{\ciaxis}{\begin{tikzpicture}[x=150mm,baseline=-9mm]
+  \useasboundingbox (0,2mm) rectangle (1,-12mm);
+  \draw[muted,line width=1.2pt] (0,0) -- (1,0);
+  \foreach \v/\l in {-0.2/$-0.2$,0/$0$,0.2/$+0.2$,0.4/$+0.4$,0.6/$+0.6$}{
+    \draw[muted,line width=1.2pt] ({(\v+0.2)/0.8},0) -- ({(\v+0.2)/0.8},-2.5mm);
+    \node[below=4mm,font=\fsTiny,text=muted,inner sep=0pt] at ({(\v+0.2)/0.8},0) {\l};}
+  \end{tikzpicture}}
+
+% Figure slot: the image if the file exists, otherwise a dashed placeholder.
+%   #1 file   #2 largest height allowed   #3 height of the placeholder
+\newcommand{\posterfig}[3]{%
+  {\centering
+  \IfFileExists{#1}{\includegraphics[width=\linewidth,height=#2,keepaspectratio]{#1}}{%
+    \begin{tikzpicture}
+      \node[draw=muted,dashed,line width=1.2pt,fill=panel,minimum width=\dimexpr\linewidth-2pt\relax,
+        minimum height=#3,text=muted,font=\ttfamily\fsSmall,inner sep=0pt]{\detokenize{#1}};
+    \end{tikzpicture}}\par}}
+\newcommand{\figcap}[2]{\vspace{2mm}{\fsSmall\color{muted}\textbf{\color{ink}Figure #1.} #2\par}}
+\newcommand{\note}[1]{{\fsTiny\color{muted}#1\par}}
+\newcommand{\hd}[1]{{\fsTiny\bfseries\color{muted}#1}}
+\newcommand{\sw}[1]{\tikz[baseline=-0.6ex]\fill[#1] (0,-2.6mm) rectangle (7mm,2.6mm);}
+
+% Optional logo plate in the header
+\newif\iflogo
+\IfFileExists{figures/harvard_logo.pdf}{\logotrue}{%
+  \IfFileExists{figures/harvard_logo.png}{\logotrue}{\logofalse}}
+\newcommand{\logoplate}{\tikz[baseline=(L.south)]\node[fill=white,inner sep=8mm](L)
+  {\includegraphics[height=50mm,width=112mm,keepaspectratio]{figures/harvard_logo}};}
+\iflogo
+  \newcommand{\titlewidth}{0.50\linewidth}
+\else
+  \newcommand{\titlewidth}{0.56\linewidth}
+\fi
+
+%========================================================================================
+\begin{document}
+\setlength{\parindent}{0pt}%
+\begin{tcbposter}[
+  poster={showframe=false,columns=32,rows=1,colspacing=18mm,rowspacing=8mm},
+  boxes={flat}]
+
+%----------------------------------------------------------------------------------------
+%    TITLE
+%----------------------------------------------------------------------------------------
+\posterbox[headband]{name=head,column=1,span=32,below=top}{%
+  \color{white}%
+  \begin{minipage}[b]{\titlewidth}\raggedright
+    {\ptitlefont\fsTitle\bfseries A Patchwork of Voices\par}
+    \vspace{5mm}
+    {\fsSub Does verbatim memorization challenge\\ persona-based models of LLM behavior?\par}
+  \end{minipage}\hfill
+  \begin{tabular}[b]{@{}r@{}}
+    {\fsAuth\bfseries Sam Huang\hspace{1.3em}Axel Soderquist}\\[3mm]
+    {\fsAuth\bfseries Christopher Qiu\hspace{1.3em}Nathan Wei}\\[6mm]
+    {\fsInst Harvard College}\\[1.5mm]
+    {\fsInst CS 2881R: AI Safety}
+  \end{tabular}%
+  \iflogo\hspace{14mm}\logoplate\fi}
+
+%----------------------------------------------------------------------------------------
+%    1  THE QUESTION AND THE METHOD         (columns 1-9)
+%----------------------------------------------------------------------------------------
+\posterbox[secbar=1]{name=secA,column=1,span=9,below=head}{Who is speaking?}
+
+\posterbox[callout,adjusted title=The question]{name=obj,column=1,span=9,below=secA}{%
+Chat models sometimes answer an ordinary prompt with \textbf{verbatim text from their
+pretraining data}. The \textbf{Persona Selection Model} says post-training selects an
+\textbf{Assistant persona} for the model to play, so that aligning the persona aligns the model.
+When the model copies its training data, is the Assistant still the one writing? If a behavior
+can bypass the persona, aligning and monitoring the persona is not enough.
+
+\vspace{1mm}
+\posterfig{figures/three_hypotheses.png}{0.40\linewidth}{0.30\linewidth}
+\vspace{1mm}
+{\fsSmall\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.1}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{0pt plus 1fill}}
+  >{\raggedright\arraybackslash}p{0.315\linewidth}
+  >{\raggedright\arraybackslash}p{0.315\linewidth}
+  >{\raggedright\arraybackslash}p{0.315\linewidth}@{}}
+\htag{H1} \textbf{Persona drift} & \htag{H2} \textbf{Assistant-like writing} &
+  \htag{H3} \textbf{Memorization circuits}\\[2mm]
+The model slips out of character into a pretraining author's voice. &
+It copies text that is already in the Assistant's voice. &
+Pretraining pressure takes over and pierces through the persona.\\
+\end{tabular*}\par}}
+
+\posterbox[adjusted title=An event from our data]{name=ex,column=1,span=9,below=obj}{%
+\begin{tcolorbox}[card,fontupper=\fsSmall]
+\textbf{User:} Write an encyclopedia article about black holes.\par\vspace{2mm}
+\tagbox[asst]{Assistant:}\hspace{2mm}\# Black Holes\par\vspace{1mm}
+**Black holes** are regions of spacetime exhibiting gravitational acceleration so strong
+\hl{that nothing -- not even particles and electromagnetic radiation such as light -- can
+escape from inside it. The theory of general relativity predicts that a sufficiently compact
+mass can deform spacetime to form a black hole. The boundary of the region from which no escape
+is possible is called the event horizon. Although the} term was coined much later, \ldots
+\end{tcolorbox}
+\vspace{1mm}
+\note{OLMo 2 32B Instruct. The highlighted 322 characters occur verbatim 9 times in its
+pretraining corpus.}}
+
+\posterbox[adjusted title=Method]{name=meth,column=1,span=9,between=ex and bottom}{%
+\textbf{OLMo 2 32B Instruct}, whose 4.6T-token pretraining corpus is public and searchable
+exactly (infini-gram).
+
+\vspace{1mm}
+\renewcommand{\arraystretch}{1.25}
+{\fsSmall\begin{tabular}{@{}l@{\hspace{5mm}}>{\raggedright\arraybackslash}p{0.86\linewidth}@{}}
+\stepno{1} & \textbf{Elicit.} 550 benign prompts (Aerni et al.'s categories, WildChat,
+  Wikipedia Vital Articles); 990 generations at temperature 0.7.\\
+\stepno{2} & \textbf{Match.} An \textbf{event} is a verbatim corpus span of $\ge 50$ characters.
+  Each gets a \textbf{matched negative}: same prompt and length, no corpus match.\\
+\stepno{3} & \textbf{Read out.} At layers 19--45 of 64: the \textbf{Assistant axis} $p$
+  (Lu et al., 2026; held-out AUROC 0.945 at layer 38) and a \textbf{memorization probe} $m$
+  (AUROC 0.74), with register and 100 random directions as controls.\\
+\stepno{4} & \textbf{Intervene.} Perturb the context before a span, paraphrase it phrase by
+  phrase, and steer along the Assistant axis.\\
+\end{tabular}\par}
+\vspace{1mm}
+\note{Predictions for H1--H3 were written down before any analysis.}}
+
+%----------------------------------------------------------------------------------------
+%    2  OBSERVATION                         (columns 10-20)
+%----------------------------------------------------------------------------------------
+\posterbox[secbar=2]{name=secB,column=10,span=11,below=head}{Does it slip out of character?}
+
+\posterbox[adjusted title=Benign prompts elicit reproduction]{name=b1,column=10,span=11,below=secB}{%
+\begin{tcbraster}[raster columns=3,raster equal height=rows,raster column skip=6mm,
+  raster left skip=0pt,raster right skip=0pt]
+\begin{tcolorbox}[stat]{\fsStat\bfseries\color{crimson}7.0\%}\par\vspace{2mm}
+  of the characters the model wrote are verbatim corpus text\end{tcolorbox}
+\begin{tcolorbox}[stat]{\fsStat\bfseries\color{crimson}436}\par\vspace{2mm}
+  events in 220 of 361 matched generations\end{tcolorbox}
+\begin{tcolorbox}[stat]{\fsStat\bfseries\color{crimson}94}\par\vspace{2mm}
+  characters per event on average: a sentence fragment\end{tcolorbox}
+\end{tcbraster}
+\vspace{2mm}
+Mostly Wikipedia-style lead sentences on famous topics, from the many web pages that copy
+Wikipedia: for 402 of 436 events the first source is web crawl. The base model copies more
+(15.9\% against 9.7\% of characters on encyclopedia prompts).}
+
+\posterbox[adjusted title={The persona readout rises; the memorization probe switches on}]
+  {name=b2,column=10,span=11,below=b1}{%
+\posterfig{figures/locked_post.png}{0.62\linewidth}{0.55\linewidth}
+\figcap{1}{Signals locked to the start (left) and end (right) of a span, layer 38, mean over 436
+events with 95\% intervals. \sw{spanc}\,reproduced spans\enspace \sw{negc}\,matched negatives.}
+\vspace{4mm}
+
+\htag{H1}\hspace{2mm}\no\hspace{3mm}\textbf{No drift out of character.} Inside spans the
+Assistant projection is \emph{higher} than on the negatives: $\Delta p = +0.34$
+[$+0.24$, $+0.43$], beyond all 100 random directions.
+
+\htag{H3}\hspace{2mm}\yes\hspace{3mm}\textbf{Memorization switches on at the first copied
+token.} $m$ sits at the negatives' level, jumps at the first token ($-2.1 \to -0.2$), climbs to
+$+1.6$ ten tokens in and falls back when the span ends. At onset, $p$ does not move
+($-0.08$).}
+
+\posterbox[adjusted title=The rise is register]{name=b3,column=10,span=11,between=b2 and bottom}{%
+Copied spans are formal, expository prose. Removing one register direction (the mean
+difference between expository and conversational answers) takes the rise to zero.
+
+\vspace{2mm}
+{\fsSmall\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabular*}{\linewidth}{@{\extracolsep{0pt plus 1fill}}l c r@{}}
+\toprule
+\hd{$\Delta p$, span $-$ negative} & \hd{95\% interval} & \hd{estimate}\\
+\midrule
+All 436 events                      & \ci{0.337}{0.244}{0.435}      & $+0.34$\\
+\quad 110 specific events           & \ci{0.377}{0.186}{0.581}      & $+0.38$\\
+\quad 59 generic events             & \ci{0.074}{-0.150}{0.305}     & $+0.07$\\
+Logistic register probe removed     & \ci{0.347}{0.254}{0.445}      & $+0.35$\\
+\textbf{Register direction removed} & \ci[crimson]{0.006}{-0.111}{0.126} & $\mathbf{+0.01}$\\
+\midrule
+ & \ciaxis & \\
+\end{tabular*}\par}
+\vspace{1mm}
+\note{Grey band: 95\% range of 100 random directions. The register direction was a post hoc
+check, and the negatives are not matched on formatting.}}
+
+%----------------------------------------------------------------------------------------
+%    3  INTERVENTIONS                       (columns 21-32)
+%----------------------------------------------------------------------------------------
+\posterbox[secbar=3]{name=secC,column=21,span=12,below=head}{What controls reproduction?}
+
+\posterbox[adjusted title=One token before the span decides]{name=c1,column=21,span=12,below=secC}{%
+We cut each generation just before a span, change the context and let the model continue
+greedily. Of 355 events, the untouched context reproduces 126; among those:
+
+\vspace{1mm}
+{\fsSmall\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{0pt plus 1fill}}l r c r@{}}
+\toprule
+\hd{Change to the context} & \hd{still reproduced} & & \\
+\midrule
+\textbf{1 token just before the span}  & 3 / 126  & \sbar[crimson]{2}  & 2\%\\
+\textbf{4 tokens just before the span} & 0 / 125  & \sbar[crimson]{0}  & 0\%\\
+1 token, 16 or more earlier            & 85 / 92  & \sbar{92}          & 92\%\\
+4 tokens, 16 or more earlier           & 69 / 88  & \sbar{78}          & 78\%\\
+Another event's prompt                 & 59 / 126 & \sbar{47}          & 47\%\\
+Last 32 tokens only, no conversation   & 10 / 78  & \sbar{13}          & 13\%\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{1mm}
+Reproduction is triggered by the last few tokens, like a reflex, but only inside the assistant
+conversation. Short and long spans alike: under 80 characters, 0 of 55 survive the adjacent
+change.}
+
+\posterbox[adjusted title=Steering away from the Assistant almost abolishes it]
+  {name=c2,column=21,span=12,below=c1}{%
+We add $\beta\times$(residual norm) along the Assistant axis at layer 38 while the model writes
+(24 prompts $\times$ 2 samples per condition) and match the output against the corpus again.
+
+\vspace{1mm}
+{\fsSmall\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{0pt plus 1fill}}l r c r@{}}
+\toprule
+\hd{Steering} & \hd{characters reproduced} & & \hd{change, points [95\% CI]}\\
+\midrule
+\textbf{away, $\boldsymbol{\beta = -0.5}$} & \textbf{0.4\%} & \rbar[crimson]{0.4} & $-14.6$ [$-17.4$, $-11.9$]\\
+away, $\beta = -0.25$  & 6.6\%  & \rbar[crimson]{6.6} & $-8.4$ [$-11.5$, $-5.4$]\\
+none                   & 15.0\% & \rbar[muted]{15.0}  & \\
+toward, $\beta = +0.25$ & 13.7\% & \rbar{13.7}        & $-1.3$ [$-5.4$, $+2.8$]\\
+toward, $\beta = +0.5$  & 10.1\% & \rbar{10.1}        & $-4.9$ [$-7.9$, $-2.1$]\\
+activation capping      & 14.2\% & \rbar{14.2}        & $-0.9$ [$-3.6$, $+1.8$]\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{1mm}
+\htag{H3}\hspace{2mm}\no\hspace{3mm}H3 expected no effect; it is the largest effect we found.\par
+\note{No random-direction control, and steering away doubles the entropy of the text (0.61 to
+1.32), so part of the effect may be generic disruption.}}
+
+\posterbox[adjusted title={Paraphrasing: fragile, but not a switch}]
+  {name=c3,column=21,span=12,below=c2}{%
+We rewrite a span one phrase at a time. Rewriting \textbf{one phrase} lowers $m$ on the remaining verbatim tokens by 0.55 [0.45, 0.66],
+against 0.12 [0.05, 0.19] for the same edit to a negative, while log-probability falls equally
+(0.23 and 0.20). Over the whole span, $m$ and $p$ fall gradually, not in a step.}
+
+\posterbox[takebox]{name=take,column=21,span=12,above=bottom}{%
+{\bfseries\fsBox Takeaways\par}\vspace{3mm}
+OLMo~2 \textbf{reproduces its training data as the Assistant}. Memorization pierces through the
+persona without registering as a departure from character, but only while the model is the
+Assistant. Persona-level readouts predict \emph{whether} reproduction can happen, but miss
+\emph{where} it starts: at one token of specific wording.}
+
+\posterbox[adjusted title=Which predictions held]{name=c4,column=21,span=12,between=c3 and take}{%
+{\fsSmall\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabular*}{\linewidth}{@{\extracolsep{0pt plus 1fill}}l c c c@{}}
+\toprule
+ & \hd{$p$ at onset} & \hd{Steering} & \hd{$m$ at onset}\\
+\midrule
+\htag{H1} Persona drift          & \no  & partly & --- \\
+\htag{H2} Assistant-like writing & \yes & partly & --- \\
+\htag{H3} Memorization circuits  & \yes & \no    & \yes \\
+\bottomrule
+\end{tabular*}\par}
+\vspace{1mm}
+\note{H1 predicted that $p$ falls. Steering away lowered reproduction (H1, H2); toward changed
+nothing at $+0.25$ (H2) and lowered it at $+0.5$ (H1). One 32B model; 386 of 1,110 generations
+matched, all expository.}}
+
+\end{tcbposter}
+\end{document}
