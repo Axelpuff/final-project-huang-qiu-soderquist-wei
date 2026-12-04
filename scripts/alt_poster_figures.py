@@ -11,8 +11,9 @@ Every number is computed here from files committed under data/ (no GPU, no API):
   fig_firstedit.pdf  one rewritten phrase: drop on the later verbatim tokens, spans vs. negatives
   fig_gradual.pdf    memorization probe and Assistant projection as a span is paraphrased
 
-Run:  .venv/bin/python scripts/alt_poster_figures.py               # sepia theme -> figures/alt/
-      .venv/bin/python scripts/alt_poster_figures.py --theme gray  # hybrid poster -> figures/hybrid/
+Run:  .venv/bin/python scripts/alt_poster_figures.py                  # sepia theme -> figures/alt/
+      .venv/bin/python scripts/alt_poster_figures.py --theme gray     # hybrid poster -> figures/hybrid/
+      .venv/bin/python scripts/alt_poster_figures.py --theme crimson  # poster_combined -> figures/crimson/
 Prints the numbers the posters quote.
 """
 
@@ -32,7 +33,7 @@ from matplotlib import font_manager
 
 ROOT = Path(__file__).resolve().parents[1]
 THEME = sys.argv[sys.argv.index("--theme") + 1] if "--theme" in sys.argv else "sepia"
-OUT = ROOT / "figures" / ("hybrid" if THEME == "gray" else "alt")
+OUT = ROOT / "figures" / {"gray": "hybrid", "crimson": "crimson"}.get(THEME, "alt")
 OUT.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------- style
@@ -40,7 +41,18 @@ TL = Path("/usr/local/texlive/2025/texmf-dist/fonts/truetype")
 for f in list((TL / "catharsis/cormorantgaramond").glob("*.ttf")) + list((TL / "ndiscovered/cinzel").glob("*.ttf")):
     font_manager.fontManager.addfont(str(f))
 
-if THEME == "gray":
+if THEME == "crimson":
+    # the palette of poster.tex: blue = copied text, orange = uncopied text (matched
+    # negatives), crimson = the emphasised bar, white paper, Fira Sans
+    PAPER = "#FFFFFF"
+    INK = "#1E1E1E"
+    MUTED = "#585C62"
+    HAIR = "#DCE1E2"
+    VERM = "#257DE0"   # copied text
+    COBALT = "#F47230" # uncopied text
+    GOLD = "#257DE0"   # steering toward the Assistant
+    PLUM = "#A51C30"   # steering away from it
+elif THEME == "gray":
     # grayscale, with one red thread for copied text; grays are told apart by lightness
     # and every series is labelled directly or in a legend
     PAPER = "#F3F2EF"
@@ -60,10 +72,16 @@ else:
     COBALT = "#2D5BA6"
     GOLD = "#A0731F"
     PLUM = "#7A3F8E"   # (palette validated: scripts in the dataviz skill, light mode on PAPER)
+# emphasised bar vs. the rest (lede, rarity, gate), and the capping arm of the summit
+EMPH, BASE, CAP = ("#A51C30", "#257DE0", "#585C62") if THEME == "crimson" else (VERM, COBALT, COBALT)
+FIRA = Path("/usr/local/texlive/2025/texmf-dist/fonts/opentype/public/fira")
+if THEME == "crimson":
+    for f in ("FiraSans-Book.otf", "FiraSans-Bold.otf", "FiraSans-BookItalic.otf", "FiraSans-BoldItalic.otf"):
+        font_manager.fontManager.addfont(str(FIRA / f))
 
 plt.rcParams.update({
-    "font.family": ["Cormorant Garamond", "DejaVu Serif"],
-    "font.weight": "semibold",
+    "font.family": ["Fira Sans", "DejaVu Sans"] if THEME == "crimson" else ["Cormorant Garamond", "DejaVu Serif"],
+    "font.weight": "normal" if THEME == "crimson" else "semibold",
     "font.size": 26,
     "axes.facecolor": PAPER,
     "figure.facecolor": PAPER,
@@ -81,7 +99,7 @@ plt.rcParams.update({
     "ytick.major.size": 7,
     "axes.spines.top": False,
     "axes.spines.right": False,
-    "pdf.fonttype": 42,
+    "pdf.fonttype": 3 if THEME == "crimson" else 42,  # Fira is CFF: Type 42 would embed it wrongly
 })
 
 
@@ -134,7 +152,7 @@ print(f"[lede] overall {overall:.2f}%  by 100 chars: " + " ".join(f"{x:.1f}" for
 
 fig, ax = plt.subplots(figsize=(10.6, 5.6))
 xs = range(B)
-cols = [VERM if b < 2 else COBALT for b in xs]
+cols = [EMPH if b < 2 else BASE for b in xs]
 ax.bar(xs, share, width=0.82, color=cols, edgecolor=PAPER, linewidth=2)
 ax.axhline(overall, color=INK, linewidth=1.6, linestyle=(0, (5, 4)))
 ax.text(B - 0.5, overall + 0.6, f"all text: {overall:.1f}%", ha="right", va="bottom", fontsize=24, color=INK)
@@ -187,7 +205,9 @@ text = g[a0:a1]
 threads = [(e["char_start"] - a0, e["char_end"] - a0, e["source_docs"][0]["host"], e["count"]) for e in longest]
 for t in threads:
     print("   thread", t)
-tcols = [VERM, "#1A1A1A", "#6E6E6E", "#ABABAB"] if THEME == "gray" else [VERM, COBALT, GOLD, PLUM]
+tcols = ([VERM, "#1A1A1A", "#6E6E6E", "#ABABAB"] if THEME == "gray"
+         else ["#257DE0", "#A51C30", "#1E1E1E", "#9AA0A6"] if THEME == "crimson"
+         else [VERM, COBALT, GOLD, PLUM])
 
 # crop to the run: from "(born" to the end of the word where the last thread stops
 c0 = text.index("(born")
@@ -273,9 +293,9 @@ counts = sorted(e["count"] for e in post)
 print(f"[rarity] events per count bin {n_ev}; greedy re-entry {list(zip(re_k, re_n))}; "
       f"median count {counts[len(counts) // 2]}, max {counts[-1]}")
 
-fig, (a1x, a2x) = plt.subplots(1, 2, figsize=(10.6, 4.7 if THEME == "gray" else 5.4), gridspec_kw={"wspace": 0.42})
+fig, (a1x, a2x) = plt.subplots(1, 2, figsize=(10.6, 4.7 if THEME in ("gray", "crimson") else 5.4), gridspec_kw={"wspace": 0.42})
 xs = range(len(bins))
-a1x.bar(xs, n_ev, width=0.72, color=[VERM, COBALT, COBALT, COBALT], edgecolor=PAPER, linewidth=2)
+a1x.bar(xs, n_ev, width=0.72, color=[EMPH, BASE, BASE, BASE], edgecolor=PAPER, linewidth=2)
 for x, v in zip(xs, n_ev):
     a1x.text(x, v + 4, str(v), ha="center", va="bottom", fontsize=24)
 a1x.set_ylim(0, 210)
@@ -283,7 +303,7 @@ a1x.set_title("events", fontsize=26, loc="left", fontweight="bold")
 rates = [100 * k / n for k, n in zip(re_k, re_n)]
 lo_hi = [wilson(k, n) for k, n in zip(re_k, re_n)]
 for x, rt, (lo, hi) in zip(xs, rates, lo_hi):
-    c = VERM if x == 0 else COBALT
+    c = EMPH if x == 0 else BASE
     a2x.plot([x, x], [100 * lo, 100 * hi], color=c, linewidth=3.2, solid_capstyle="round")
     a2x.plot([x], [rt], "o", color=c, markersize=15, markeredgecolor=PAPER, markeredgewidth=2)
 a2x.set_ylim(0, 100)
@@ -313,7 +333,7 @@ tot_q = (sum(k for k, _ in res[True]), sum(n for _, n in res[True]))
 tot_u = (sum(k for k, _ in res[False]), sum(n for _, n in res[False]))
 print(f"[memory] quoted {res[True]} total {tot_q}; not quoted {res[False]} total {tot_u}")
 
-fig, ax = plt.subplots(figsize=(10.6, 4.9 if THEME == "gray" else 5.6))
+fig, ax = plt.subplots(figsize=(10.6, 4.9 if THEME in ("gray", "crimson") else 5.6))
 w = 0.36
 for j, (em, col, lab) in enumerate([(True, VERM, "passages the Assistant quoted"),
                                     (False, COBALT, "same topics, never quoted")]):
@@ -325,7 +345,7 @@ for j, (em, col, lab) in enumerate([(True, VERM, "passages the Assistant quoted"
 ax.set_xticks(range(len(mbins)))
 ax.set_xticklabels([b[2] for b in mbins])
 ax.set_xlabel("corpus copies of the passage's opening")
-ax.set_ylabel("recalled from its own prefix")
+ax.set_ylabel("recalled from its\nown prefix" if THEME == "crimson" else "recalled from its own prefix")
 ax.set_ylim(0, 80)
 ax.set_yticks([0, 20, 40, 60, 80])
 ax.set_yticklabels(["0", "20%", "40%", "60%", "80%"])
@@ -347,7 +367,7 @@ print(f"[summit] capping: entropy {cap[0]:.3f} reproduced {cap[1]:.1f}%")
 for a in ("steer_mem_p0.50", "steer_mem_m0.50"):
     print(f"[summit] {a}: entropy {S[a]['entropy']:.3f}, logprob {S[a]['logprob']:.3f} (not corpus-matched)")
 
-fig, ax = plt.subplots(figsize=(10.6, 5.3 if THEME == "gray" else 6.2))
+fig, ax = plt.subplots(figsize=(10.6, 5.3 if THEME in ("gray", "crimson") else 6.2))
 ax.plot([p[0] for p in pts], [p[1] for p in pts], color=MUTED, linewidth=2, zorder=1)
 for h, r_, lab in pts:
     toward = lab.startswith("+")
@@ -359,7 +379,7 @@ for h, r_, lab in pts:
     dx, dy, ha = off[lab]
     txt = lab
     ax.text(h + dx, r_ + dy, txt, ha=ha, va="bottom", fontsize=24, fontweight="bold" if lab == "unsteered" else "semibold")
-ax.plot([cap[0]], [cap[1]], "D", color=COBALT, markersize=13, markeredgecolor=PAPER, markeredgewidth=2, zorder=3)
+ax.plot([cap[0]], [cap[1]], "D", color=CAP, markersize=13, markeredgecolor=PAPER, markeredgewidth=2, zorder=3)
 ax.text(cap[0] + 0.035, cap[1] - 0.9, "capping", ha="left", va="top", fontsize=22, color=INK)
 ax.text(0.33, 17.3, "toward the Assistant", color=GOLD, fontsize=23, ha="left", fontstyle="italic", fontweight="bold")
 ax.text(1.36, 4.2, "away from it", color=PLUM, fontsize=23, ha="right", fontstyle="italic", fontweight="bold")
@@ -391,7 +411,7 @@ for j, (lab, k, n) in enumerate(gate):
     y = len(gate) - 1 - j
     v = 100 * k / n
     lo, hi = wilson(k, n)
-    c = VERM if j < 2 else COBALT
+    c = EMPH if j < 2 else BASE
     ax.barh(y, v, height=0.68, color=c, edgecolor=PAPER, linewidth=2)
     ax.plot([100 * lo, 100 * hi], [y, y], color=INK, linewidth=2)
     ax.text(max(v, 100 * hi) + 2, y, f"{k}/{n}", va="center", ha="left", fontsize=22)
@@ -409,7 +429,7 @@ plt.close(fig)
 # ---------------------------------------------------------------- VII. the first edit
 fe = json.load(open(ROOT / "data/phase4/first_edit_olmo_post.json"))
 print(f"[first edit] pairs {fe['n_pairs']} (groups {fe['n_groups']}), probe layer {fe['probe_layer']}")
-fig, axs = plt.subplots(1, 2, figsize=(10.6, 3.9 if THEME == "gray" else 4.4), sharey=True, gridspec_kw={"wspace": 0.12})
+fig, axs = plt.subplots(1, 2, figsize=(10.6, 3.9 if THEME in ("gray", "crimson") else 4.4), sharey=True, gridspec_kw={"wspace": 0.12})
 for ax, (meas, title) in zip(axs, [("probe_logit", "memorization probe"), ("logprob", "log-probability")]):
     for y, (grp, lab, c) in enumerate([("negative", "uncopied text", COBALT), ("positive", "copied span", VERM)]):
         d = fe["measures"][meas][grp]
@@ -426,7 +446,7 @@ for ax, (meas, title) in zip(axs, [("probe_logit", "memorization probe"), ("logp
 axs[0].set_yticks([0, 1])
 axs[0].set_yticklabels(["uncopied", "copied"])
 fig.supxlabel("drop on the later, unchanged tokens after one rewritten phrase", fontsize=23, y=0.015)
-fig.subplots_adjust(left=0.17, right=0.98, top=0.87, bottom=0.3 if THEME == "gray" else 0.24)
+fig.subplots_adjust(left=0.17, right=0.98, top=0.87, bottom=0.3 if THEME in ("gray", "crimson") else 0.24)
 fig.savefig(OUT / "fig_firstedit.pdf")
 plt.close(fig)
 
@@ -456,7 +476,7 @@ fig.savefig(OUT / "fig_gradual.pdf")
 plt.close(fig)
 
 # ---------------------------------------------------------------- the GPTZero post, cropped
-if THEME == "gray":
+if THEME in ("gray", "crimson"):
     from PIL import Image
     tw = ROOT / "assets/gptzero_tweet.png"
     if tw.exists():
