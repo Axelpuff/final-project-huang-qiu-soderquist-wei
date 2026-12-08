@@ -5,6 +5,10 @@ bottleneck: the infini-gram API matches about 17 generations per hour, and only 
 corpus-querying process may run at a time (per IP), so the matching jobs below queue up
 one after another. The hour estimates are matching time only, at that rate.
 
+**Status (Dec 8, 2026):** 1, 2, 3, 6 and 7 are done. 8 is done with OLMo as the paraphraser; the two
+newer API paraphrasers wait on OpenRouter credit. 4, 5 and 9 were not run. Results:
+[`final-runs-results.md`](final-runs-results.md).
+
 ## Strengthening existing results
 
 | # | Run | Strengthens | Cost |
