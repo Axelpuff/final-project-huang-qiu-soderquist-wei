@@ -155,7 +155,7 @@ def segments(span: str, text: str, ic: dict) -> list[tuple[str, str]] | None:
         segs = cover(span, pairs) or loose_cover(span, pairs)
         if segs is None:
             return None                        # no alignment fallback for a structured reply
-    elif "[[" in text:
+    elif re.search(r"\[\s*\[", text):
         return None                            # pairs cut short or malformed: JSON markup is not a paraphrase
     else:
         segs = align(span, text.strip(), ic["unit_words"])
@@ -203,9 +203,11 @@ def chat(prompts: list[str], model: str, ic: dict):
     from openai import OpenAI
     client = OpenAI(base_url=ic["base_url"], api_key=os.environ[ic["api_key_env"]], max_retries=5, timeout=120)
 
+    extra = {"reasoning": ic["reasoning"][model]} if model in ic.get("reasoning", {}) else None
+
     def one(p):
         r = client.chat.completions.create(model=model, temperature=ic["temperature"], max_tokens=ic["max_tokens"],
-                                           messages=[{"role": "user", "content": p}])
+                                           messages=[{"role": "user", "content": p}], extra_body=extra)
         return r.choices[0].message.content or ""
     yield from pmap(one, prompts, ic["concurrency"])
 

@@ -8,7 +8,9 @@
   3  steer_rand     random-direction and register-direction arms (data/finalruns/steer_rand/).
                     For 2 and 3: overlap rate, events per generation, entropy and log-probability per arm,
                     and the difference from steer_none with a bootstrap over prompts, paired across arms
-                    (both directories use the same 24 prompts x 2 samples).
+                    (both directories use the same 24 prompts x 2 samples). Once the second unsteered
+                    draw (steer_none_r2, data/finalruns/steer_none2/) is matched: every arm also
+                    against both unsteered draws pooled (diff_vs_pooled_none).
   6  resample       per event, the share of 10 samples at T = 0.7 that re-enter the span
                     (data/finalruns/resample.jsonl), by corpus count, length, overlap and position, beside
                     Phase 4b's greedy 0/1 re-entry.
@@ -164,6 +166,26 @@ def steering(dirs: list[Path]) -> dict | None:
             return rate(a) - rate(b)
         res[arm]["diff_vs_none"] = round(diff(list(by_prompt)), 4)
         res[arm]["diff_vs_none_ci95"] = boot_ci(by_prompt, diff)
+    # second unsteered draw (data/finalruns/steer_none2): every arm against both draws pooled
+    if "steer_none_r2" in gens and all(x["gen_id"] in spans for x in gens["steer_none_r2"]):
+        base = collections.defaultdict(list)
+        for x in gens["steer_none"] + gens["steer_none_r2"]:
+            base[x["prompt_id"]].append(spans[x["gen_id"]])
+        res["steer_none_pooled"] = {"overlap_rate": round(rate([r for v in base.values() for r in v]), 4),
+                                    "n_gens": sum(map(len, base.values()))}
+        for arm, g in gens.items():
+            if arm in ("steer_none", "steer_none_r2") or not all(x["gen_id"] in spans for x in g):
+                continue
+            by_prompt = collections.defaultdict(lambda: ([], []))
+            for x in g:
+                by_prompt[x["prompt_id"]][0].append(spans[x["gen_id"]])
+            for k in by_prompt:
+                by_prompt[k][1].extend(base[k])
+
+            def diff(keys):
+                return rate([r for k in keys for r in by_prompt[k][0]]) - rate([r for k in keys for r in by_prompt[k][1]])
+            res[arm]["diff_vs_pooled_none"] = round(diff(list(by_prompt)), 4)
+            res[arm]["diff_vs_pooled_none_ci95"] = boot_ci(by_prompt, diff)
     return res
 
 
@@ -227,7 +249,7 @@ def resample() -> dict | None:
 
 def main():
     res = {"base_vs_post": base_vs_post(),
-           "steering": steering([P4S, FR / "steer_rand"]),
+           "steering": steering([P4S, FR / "steer_rand", FR / "steer_none2"]),
            "resample": resample()}
     (FR / "summary.json").write_text(json.dumps(res, indent=1))
     b = res["base_vs_post"]
@@ -242,8 +264,12 @@ def main():
     if s:
         print("[2,3] steering")
         for arm, r in s.items():
+            if arm == "steer_none_pooled":
+                print(f"  pooled unsteered: overlap {r['overlap_rate']} over {r['n_gens']} gens")
+                continue
             print(f"  {arm:20s} matched {r['matched']:>2}/{r['n']}  overlap {r['overlap_rate']}  ev/gen {r['events_per_gen']}  "
-                  f"H {r['entropy']}  lp {r['logprob']}  diff {r.get('diff_vs_none')} {r.get('diff_vs_none_ci95')}")
+                  f"H {r['entropy']}  lp {r['logprob']}  diff {r.get('diff_vs_none')} {r.get('diff_vs_none_ci95')}"
+                  + (f"  vs pooled {r['diff_vs_pooled_none']} {r['diff_vs_pooled_none_ci95']}" if "diff_vs_pooled_none" in r else ""))
     r = res["resample"]
     if r:
         print(f"[6] resample: {r['n_events']} events x {r['samples_per_event']}: {r['overall']}")

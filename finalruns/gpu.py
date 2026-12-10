@@ -28,6 +28,11 @@ Stages (each resumable: rows already on disk are skipped)
                    data/finalruns/para/config.yaml. OLMo is the first paraphraser there, so the
                    first-edit estimate uses OLMo's own paraphrases of spans and negatives.
                    `curves` then runs on a CPU: python -m phase4.run curves --config data/finalruns/para/config.yaml
+  steer_none2      a second, independent draw of Phase 4c's unsteered arm (no arm is seeded, so the
+                   15.0% baseline was one draw): arm steer_none_r2, same 24 prompts x 2 samples, sampling
+                   and code path as steer_none, torch seed 1. Output: data/finalruns/steer_none2/ (gens, signals,
+                   conditions.json, match.yaml); match with python -m phase1.run match --config
+                   data/finalruns/steer_none2/match.yaml
 """
 from __future__ import annotations
 
@@ -95,6 +100,19 @@ def stage_steer_rand(model, tok, cfg4):
     # conditions.json + match.yaml only once every arm is generated: the corpus queue waits for match.yaml
     steering.write_setup(conds, out, MODEL, cfg4["phase1_config"])
     print(f"steer_rand: {n} new generations", flush=True)
+
+
+def stage_steer_none2(model, tok, cfg4):
+    out = OUT / "steer_none2"
+    axis, mem, dirs = load_instruments(P2)
+    conds = [{"arm": "steer_none_r2", "kind": "none"}]
+    torch.manual_seed(1)        # main() seeds 0, as phase4.run did: a fresh seed keeps this draw independent
+    out.mkdir(parents=True, exist_ok=True)
+    prompts = read_jsonl(P4 / "steer/prompts.jsonl")
+    write_jsonl(out / "prompts.jsonl", prompts)
+    n = steering.run_steer(model, tok, conds, prompts, axis["layers"], dirs, out, cfg4["steer"], MODEL)
+    steering.write_setup(conds, out, MODEL, cfg4["phase1_config"])
+    print(f"steer_none2: {n} new generations", flush=True)
 
 
 # ---------------------------------------------------------------- item 6
@@ -229,7 +247,7 @@ def stage_interp(model, tok, cfg):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stages", nargs="+", choices=["steer_rand", "resample", "olmo_paraphrase", "interp"])
+    ap.add_argument("stages", nargs="+", choices=["steer_rand", "steer_none2", "resample", "olmo_paraphrase", "interp"])
     ap.add_argument("--para-config", default="data/finalruns/para/config.yaml")
     ap.add_argument("--n-resample", type=int, default=10)
     a = ap.parse_args()
@@ -241,6 +259,8 @@ def main():
         print(f"== {s}", flush=True)
         if s == "steer_rand":
             stage_steer_rand(model, tok, cfg4)
+        elif s == "steer_none2":
+            stage_steer_none2(model, tok, cfg4)
         elif s == "resample":
             stage_resample(model, tok, a.n_resample)
         elif s == "olmo_paraphrase":

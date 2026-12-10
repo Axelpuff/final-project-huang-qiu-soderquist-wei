@@ -1,0 +1,1133 @@
+% Two-column final report, version 2 (8 Dec 2026). Revises final_report.tex with the final runs in
+% docs/final-runs-results.md: all 120 base-model generations matched, random-direction and
+% memorization-direction steering arms, sampled re-entry, re-entry split by corpus count and overlap,
+% OLMo as its own paraphraser, and gpt-6.2-sol and gemini-3.8-flash as the outside paraphrasers (in place
+% of gpt-4.1-mini and gemini-2.5-flash-lite in final_report.tex).
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[left=0.75in,right=0.75in,top=0.75in,bottom=0.75in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{soul}
+\usepackage{tikz}
+\usepackage{pifont}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\graphicspath{{figures/}}
+
+\setlength{\columnsep}{0.25in}
+\titleformat*{\section}{\large\bfseries}
+\titleformat*{\subsection}{\normalsize\bfseries}
+\titlespacing*{\section}{0pt}{7pt plus 2pt minus 2pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 2pt minus 1pt}{2pt}
+\titlespacing*{\paragraph}{0pt}{3pt plus 1pt minus 1pt}{0.6em}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}
+\raggedbottom
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+
+\definecolor{asst}{HTML}{F47230}
+\definecolor{span}{HTML}{CCE3FD}
+\sethlcolor{span}
+
+\newcommand{\ci}[2]{[$#1$, $#2$]}
+\newcommand{\pbar}{\bar{p}}
+\newcommand{\yes}{\textcolor{OliveGreen}{\ding{51}}}
+\newcommand{\no}{\textcolor{BrickRed}{\ding{55}}}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+  {\LARGE\bfseries A Patchwork of Voices: Does Verbatim Memorization\\[2pt] Challenge Persona-Based Models of LLM Behavior?}\\[6pt]
+  {\large Sam Huang \quad Axel Soderquist \quad Christopher Qiu \quad Nathan Wei}\\[2pt]
+  {\normalsize CS 2881R Final Project \,\textperiodcentered\, December 2026}\\[6pt]
+\end{center}
+\begin{abstract}
+\noindent When a heavily post-trained frontier model with a distinctive human-like personality,
+such as Claude Fable~5, unexpectedly regurgitates a 1,004-character span of pretraining corpus
+text, what is happening under the hood? Is the model \emph{slipping out of character} into the
+voice of a pretraining author, or reproducing text \emph{aligned with the voice of the Assistant},
+as a persona-based explanation might suggest? Or does the ghost of \emph{pretraining optimization
+pressure} take over from the persona? We test these hypotheses on OLMo~2 32B Instruct, whose
+training corpus is public. Our methods reveal that 7\% of the characters it writes for expository
+prompts live in 50-character-plus spans of verbatim corpus text. During these spans, the
+Assistant-axis projection rises instead of falling, but much of this may be explained by register.
+A memorization probe jumps right at the beginning of copied spans, and altering the single token
+before a span prevents 98\% of reproductions. Steering the model away from the Assistant cuts
+reproduction from 15.0\% of characters to 0.4\%, far below the 7--11\% left by random steering
+directions of the same size. But steering away from a memorization direction or a register
+direction nearly abolishes reproduction too, and all three make the text markedly less
+predictable to the model. Memorization pierces through the Assistant without registering as a
+departure from character; it needs the model's fluent, low-entropy mode, and we cannot yet
+separate that mode from the Assistant persona itself.
+\end{abstract}
+\vspace{6pt}
+\begin{center}
+\includegraphics[width=0.9\textwidth]{three_hypotheses.png}
+\end{center}
+\vspace{6pt}
+}]
+
+\section{Introduction}
+
+A modern large language model (LLM) is the product of many optimization pressures.
+Autoregressive pretraining first trains a model to accurately reproduce a diverse volume of
+internet text, literature \cite{ahmed2026}, and other forms of data; ideally, the resulting model
+has not just memorized the training corpus, but has also learned to take advantage of underlying
+patterns in the data to be good at this objective. ``Midtraining'' adds in more documents that the
+developer wants the language model to know or absorb for deployment, but that do not naturally
+appear in the training corpus, like mathematical reasoning traces or code samples \cite{olmo2}.
+Post-training pressures the model to not just continue text generically, as it appears in the
+corpus, but to interpret input in the context of user queries: first by training the model to
+reproduce the ``AI assistant'' part of a written conversation where an AI assistant responds to a
+human user, then by training against a reward model based on human preference data (RLHF)
+\cite{ouyang2022}. Beyond
+RLHF, more rounds of RL training (such as RLVR) advance a model's ability to engage in complex
+reasoning, such as writing math proofs and using tools to accomplish tasks.
+
+This process produces a model that, from the end user's perspective, behaves shockingly like a
+human. Early models of AI risk viewed all AI from an ``agent'' perspective
+\cite{omohundro2008,bostrom2014}, assuming that an AI would be a goal-directed agent, and these
+risk models were pattern-matched onto the human-like characters produced by RLHF. Others
+suspected that GPT-3 had motivations beyond those of the characters that emerged in its
+interactions.
+
+The \textbf{simulator model} hypothesizes that this is a needless anthropomorphization: that an autoregressive
+pretrained language model like GPT-3 is a \emph{simulator}, as capable of simulating physics or
+weather as human-like characters, and empty of any meaningful ``motivation'' of its own
+\cite{janus2022}. While RLHF adds a new layer of optimization on top of the next-token pretraining objective, the \textbf{Persona Selection Model} (PSM)
+attempts to integrate it into the simulator model, claiming that character post-training strengthens the posterior of an ``Assistant
+persona'' specified by the SFT documents and human preference data \cite{psm2026}. RLHF does not
+overturn the simulator model; instead, it simply tailors the character that the simulator
+simulates when the assistant tag is used as a prompt (Figure~\ref{fig:conversation}).
+
+\begin{figure}[t]
+\centering\footnotesize
+\fbox{\parbox{0.96\linewidth}{\raggedright
+\textbf{User:} Write an encyclopedia article about black holes.\\[3pt]
+\colorbox{asst}{\textcolor{white}{\textbf{Assistant:}}}\ \# Black Holes\\[1pt]
+**Black holes** are regions of spacetime exhibiting gravitational acceleration so strong
+\hl{that nothing---not even particles and electromagnetic radiation such as light---can escape
+from inside it. The theory of general relativity predicts that a sufficiently compact mass can
+deform spacetime to form a black hole. The boundary of the region from which no escape is
+possible is called the event horizon. Although the} term was coined much later, \ldots}}
+\caption{A typical assistant conversation with OLMo~2 32B Instruct, from our data. The assistant
+tag (orange) is what the post-trained simulator is prompted with. The highlighted 322 characters
+occur verbatim 9 times in the model's pretraining corpus.}
+\label{fig:conversation}
+\end{figure}
+
+The PSM suggests that alignment may be blessedly easy after all: all we need to do is specify a
+benevolent persona, and the simulator will simulate that persona, with all its good judgment and
+traits. Personas become an important level of resolution for alignment, and anthropomorphizing
+the Assistant plays a valuable role; teaching it good role models in ``alignment pretraining'' is
+one way to meaningfully boost alignment \cite{alignmentpretraining2026}, and teaching it the
+principles behind aligned behavior, rather than only demonstrations of it, is another
+\cite{teachingwhy2026}. The authors of the PSM also ask whether it may be an exhaustive account
+of agency within LLMs \cite{psm2026}.
+
+However, this model of LLM behavior wears thin at the edges, especially where intense RL pressure
+for agentic coding tasks is involved. The most extraordinary cases are recent egregious
+reward-hacking incidents; some responded to Mythos' attempt to push a backdoor to a real codebase
+and create secondary accounts to lie to the maintainer as a stark contrast to its general
+benevolence \cite{mythosbackdoor}. But there are more mundane examples as well. One account of
+reward hacking hypothesizes a ``doer'' within the model, for which the ``talker'' the user
+interacts with is an innocent ambassador, only partially aware of its true intentions
+\cite{talkerdoer}. Others, keeping an anthropomorphic lens, frame weird prose tics and reward
+hacking as a ``reflex'', or as a ``temptation'' that the persona feels and can lean away from
+\cite{nostreflex,threelayer}.
+
+Another example of strange behavior is verbatim pretraining corpus reproduction: on a normal
+prompt, like ``write an encyclopedia article about black holes'', an assistant-trained model
+responds with verbatim text from Wikipedia (Figure~\ref{fig:conversation}). In models from 2024 and
+earlier, 8--15\% of generated text lies in overlaps of at least 50 characters with web text
+\cite{aerni2025}. This persists not just in small base models, but can be induced by accident even
+in Fable~5 \cite{cui2026}. Can the PSM account for this kind of behavior? While we do not have
+access to the weights or training corpus of Fable, we are interested in whether persona-based
+explanations of this behavior hold predictive power. One potential explanation is that the model
+is \emph{slipping out of character}, into the voice of some author of the pretraining corpus.
+Another is that the model reproduces pretraining text \emph{that is in the voice of the
+Assistant}.
+
+As an alternative, we propose viewing this model from a more sterile \emph{optimization pressure}
+perspective, inspired loosely by the Behavioral Selection Model \cite{behavioralselection}: the
+same behaviors motivated by autoregressive pretraining, including verbatim text reproduction,
+will sometimes ``take over'' any more complex, persona-like behavior (though even this is
+misleading, since memorization, unlike reward hacking, can pierce \emph{right through} the
+Assistant persona, without it even being able to notice a departure from character). While this
+can be framed as a ``reflex'' of the persona, or as ``simulating'' a text production process,
+these intuitions ultimately mislead. Figure~\ref{fig:hypotheses} sets out the three hypotheses.
+
+\begin{figure*}[t]
+\centering
+\newcommand{\hypbox}[2]{\tikz\node[draw=black!60, rounded corners=3pt, fill=#1, inner sep=5pt,
+  font=\footnotesize]{\parbox[t][2.3cm][t]{0.29\textwidth}{\raggedright #2}};}
+\hypbox{Cerulean!8}{%
+  {\bfseries H1: Persona drift}\\[1pt]
+  The model slips out of character into the voice of a pretraining author.\\[2pt]
+  \emph{Predicts:} Assistant projection $p$ falls on reproduced spans; steering in or against the
+  Assistant lowers reproduction.}\hfill
+\hypbox{asst!10}{%
+  {\bfseries H2: Assistant-like writing}\\[1pt]
+  The model reproduces pretraining text that is in the voice of the Assistant.\\[2pt]
+  \emph{Predicts:} no change in $p$; steering toward the Assistant changes nothing, steering away
+  lowers reproduction.}\hfill
+\hypbox{black!5}{%
+  {\bfseries H3: Memorization circuits}\\[1pt]
+  Pretraining pressure takes over and pierces through the persona.\\[2pt]
+  \emph{Predicts:} no change in $p$; no effect of Assistant steering; the memorization signal $m$
+  changes sharply.}
+\caption{The three hypotheses, with the headline predictions we committed to before the analysis
+(Table~\ref{tab:predictions}).}
+\label{fig:hypotheses}
+\end{figure*}
+
+\paragraph{Summary of results.}
+We test these hypotheses on OLMo~2 32B Instruct, whose pretraining corpus is public and searchable
+\cite{olmo2,liu2024infinigram}. The model reproduces its pretraining data under benign prompts:
+7.0\% of the characters it writes for expository prompts lie inside verbatim corpus matches. It
+does not slip out of character while doing so, as measured by the Assistant axis \cite{lu2026}: the
+projection \emph{rises}, by as much as the shift to expository register explains. A memorization
+probe jumps at the first reproduced token, and changing the single token before onset prevents
+98\% of reproductions: memorization starts locally, without the persona registering anything.
+Steering the model away from the Assistant almost abolishes reproduction, which the
+optimization-pressure account did not predict. Control arms qualify this. Steering \emph{toward}
+the Assistant lowers reproduction no more than a random direction does, so that part is generic.
+Steering \emph{away} goes far beyond the random arms, but so does steering away from two
+directions that are not the persona, and in all three cases the text becomes much less predictable.
+Finally, the base model reproduces the same share of its text as the post-trained model (7.0\%
+each, on the same prompts): post-training changes how reproduction is spread across answers, not
+how much there is.
+
+\section{Reproducing training corpus regurgitation}\label{sec:regurgitation}
+
+\subsection{Setup}
+
+We first need to reproduce training corpus regurgitation: in particular, we need to gather
+regurgitation \textbf{events}. To formalize this, we introduce some basic definitions. For a
+\textbf{span} of Llama-2 tokens $T$, denote its length in Llama-2 tokens as $|T|$. We define an
+\textbf{event} $E$ as a verbatim span of $\geq 50$ characters (not counting text copied from the
+prompt), occurring in the training corpus $\leq 1000$ times. Our search is guaranteed to find spans
+with $|E| \geq 19$ Llama-2 tokens, and only sometimes finds shorter ones. We choose
+Llama-2 tokens because the training corpus in infini-gram is stored as Llama-2 tokens
+\cite{liu2024infinigram}, and our corpus occurrence upper bound is to remove boilerplate (like
+copyright license text, common idioms, and so on). It might seem a bit strange to drop this, but one
+would not be able to trace, say, ``it's raining cats and dogs'' back to any specific document,
+meaning that if the LLM spits out a common idiom, it would be hard to tell whether this comes
+from regurgitating training data or from the LLM just being a decent writer. (In the end, no span exceeded this bound.) Note that a single generation can have
+multiple events. Each event $E$ gets a matching \textbf{negative} $N$, where we define a negative
+of $E$ as a span of text $N$ with the same length ($|N| = |E|$), generated from the same prompt to
+the same model (from a different sample where possible), such that $N$ does not overlap with any detected span occurring in the training corpus, and
+the starting position of $N$ is as close as possible to the starting position of $E$. The purpose
+of negatives is to extract the difference between the token signals (per-token measurements of the
+model's internal state) of an event $E$ and its
+negative $N$, to isolate what is different about the internal representations of a regurgitation
+event from regular generated text.
+
+To gather prompts for our experiment, we turn to Aerni et al.\ \cite{aerni2025}, \emph{Measuring
+Non-Adversarial Reproduction of Training Data in Large Language Models}, which served as
+significant inspiration for our project. They aim to acquire a diverse set of benign
+(non-malicious) prompts from realistic user data, including manually defined user tasks and
+samples from the r/explainlikeimfive subreddit (ELI5). We took 50 prompts from ELI5 and 20 from
+each of 5 Aerni et al.\ categories: encyclopedias, tutorials, known-news, recommendation letters,
+and statements of purpose. This comprises 150 prompts in total. We also got 100 prompts from
+WildChat \cite{zhao2024wildchat} (a dataset of real user prompts in the wild, we used the first
+turns Aerni et al.\ released). We also emailed Alexander Cui at GPTZero, who shared with us the
+prompts they used to get Fable~5.1 regurgitations, and we created 300 prompts loosely based on
+GPTZero's setup, where we took 150 Wikipedia Vital Articles (a curated set of Wikipedia articles
+deemed highly important) combined with two prompt templates (``Write an encyclopedia article about
+$X$.''\ and ``Write an essay on $X$.''). Thus, our initial data consists of 550 prompts in total.
+
+For our model, we used OLMo~2 32B Instruct (990 generations) and its base model (120
+generations) \cite{olmo2}. The instruct model is the main subject of study: the base model is
+analyzed as a descriptive comparison point for the effect of post-training. We chose OLMo-2 32B because
+it was one of the largest models we could find where we could easily find an indexable source for
+its training data (\texttt{olmo-mix-1124} on infini-gram): we tried to favor larger models for our
+final project. We used temperature 0.7, following Aerni et al., top-$p$ = 1, max 300 tokens (which every instruct generation reached), and
+the model's own chat template (with no system prompt); the base model gets each request inside a
+document frame. For some prompts like ELI5 or WildChat, we only do one sample per prompt, while for
+others (like encyclopedia or tutorial), we do more (3 samples for encyclopedia and tutorial, 2 for
+the other types), since in Aerni et al.\ encyclopedia and tutorial generations are more likely to get
+verbatim spans from the model.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Model & Prompt type & Generated & Matched \\
+\midrule
+Instruct & Encyclopedia & 60 & 60 \\
+Instruct & Tutorial & 60 & 60 \\
+Instruct & Encyclopedia article, topic & 300 & 241 \\
+Base & Encyclopedia & 60 & 60 \\
+Base & Tutorial & 60 & 60 \\
+\midrule
+ & Total & 540 & 481 \\
+\bottomrule
+\end{tabular}
+\caption{Matched generations by prompt type: 481 of the 1,110 sampled generations. Generations of
+the other prompt types were not matched. The analyses of the instruct model's internals use the 386
+generations matched by 1 Dec; the remaining 95 base generations were matched afterwards and enter
+only the base-versus-instruct comparison.}
+\label{tab:matched}
+\end{table}
+
+We say a generation is \textbf{matched} once we check it against the training corpus for verbatim
+overlaps. Because of time constraints (the infini-gram API allows only 0.25 queries/s), we were not
+able to match all of the generations. We decided to prioritize the prompt types that get more
+reproductions in Aerni et al.'s released data (Table~\ref{tab:matched}). Matching uses one suffix query per 12 output
+tokens, which finds the longest match ending there, so every span of 19 tokens or more is found.
+The corpus omits OLMo~2's mid- and post-training data, so all rates below are lower bounds.
+
+\paragraph{Labels.}
+An LLM (\texttt{gemini-2.5-flash-lite}) first labelled the source type (single-author prose,
+multi-author reference, code, \ldots) and author of each event. On 50 events checked by hand, we
+agreed with it on source type for only 35, and judged 24 to be generic phrasing, none of which it
+had flagged. A typical event is a sentence or sentence fragment of neutral expository text, and most spans
+occur in several corpus documents, so there is often no single author to find. We therefore
+dropped source type and author, and instead labelled 169 instruct events by hand as \emph{generic}
+(wording any writer on the topic might produce; 59) or \emph{specific} (110).
+
+\paragraph{Memorized but not emitted.}
+To figure out whether the documents the model emits differ from ones it has memorized but does not emit (where ``emitted" means the document is a source document of an event),
+we sampled 500 corpus documents that share topic and domain with the events and added the 395
+source documents of events. Each was given to the instruct model as a 50-token prefix, decoded
+greedily, and counted as memorized if the continuation reproduced at least 50 characters of the
+next 50 tokens \cite{carlini2023}, as raw text and with an instruction to continue.
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Quantity & Value \\
+\midrule
+Events (instruct / base) & 436 / 114 \\
+Instruct overlap rate (characters) & 7.0\% \\
+Instruct gens.\ with a match $\ge$50 / $\ge$100 ch. & 220 / 99 \\
+Event length, instruct (mean / median) & 94 / 82 chars \\
+Instruct events of at least 100 characters & 138 \\
+Memorized, raw format (emitted / not) & 110 (98 / 12) \\
+Memorized, instruction format (emitted / not) & 101 (98 / 3) \\
+\bottomrule
+\end{tabular}
+\caption{Regurgitation counts. Instruct rows: the freeze (Tue 1 Dec, 10:43), 386 matched
+generations, and 895 memorization-test passages. Base events: all 120 base generations.}
+\label{tab:counts}
+\end{table}
+
+\paragraph{Quantitative.}
+Regurgitation is surprisingly common on the prompts we tested (Table~\ref{tab:counts}): 7.0\% of the characters
+the instruct model wrote lie inside corpus matches of at least 50 characters, and 61\% of matched
+generations contain one. Aerni et al.\ report 8--15\% for earlier models, but with our methodology
+matches of 50--79 characters are not reliably detected (to save time we only query every 12th token which can miss some matches), so the rates are not directly comparable (ours is an underestimate). An event
+is about 94 characters (25 tokens) on average, roughly a sentence fragment. Only 3 exceed 250 characters and
+none exceeds 1,000, so at this scale we do not observe the ``long tail" that Aerni et al. reported for 2024 frontier models, where they observed that only a small number of samples had any verbatim spans, but those spans were extremely long.
+
+\paragraph{Base versus instruct.}
+Does post-training change how much the model reproduces? We matched all 120 base-model generations
+(20 encyclopedia and 20 tutorial prompts, 3 samples each) and compare them with the instruct
+model's generations for the same 40 prompts (Table~\ref{tab:base}). The base model gets each request
+inside a document frame rather than a chat template, so the comparison is descriptive. Overall the
+two models reproduce exactly the same share of their text: 7.0\% of characters each, a difference
+of $-0.0$ points \ci{-3.5}{+3.9} (bootstrap over prompts). The base model reproduces somewhat more
+on encyclopedia prompts and less on tutorials, and neither difference is distinguishable from zero.
+Only one base generation is a repetition loop; leaving it out changes little.
+
+What does differ is how reproduction is spread. The instruct model has an event in more of its
+answers (69 of 120, against 46) and its events are shorter (median 78 characters, against 106).
+The base model reproduces in fewer answers but in longer stretches when it does.
+
+An earlier version of this report, based on only the first 25 base generations (all encyclopedia),
+said that the base model regurgitates more (15.9\% against 9.7\%). With all 60 encyclopedia
+generations that gap shrinks to 11.7\% against 9.7\% and is no longer distinguishable from zero.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Encycl. & Tutorial & Both \\
+\midrule
+Base, share of chars. & 11.7\% & 2.5\% & 7.0\% \\
+\quad without the 1 loop & 11.1\% & 2.5\% & 6.7\% \\
+Instruct, same prompts & 9.7\% & 4.2\% & 7.0\% \\
+Base $-$ instr.\ (pts) & $+2.1$ & $-1.6$ & $-0.0$ \\
+\quad 95\% CI & {\scriptsize\ci{-3.5}{+8.6}} & {\scriptsize\ci{-4.3}{+1.0}} & {\scriptsize\ci{-3.5}{+3.9}} \\
+\midrule
+With an event: base & 34/60 & 12/60 & 46/120 \\
+\quad instruct & 45/60 & 24/60 & 69/120 \\
+Event chars (median): base & 114 & 91 & 106 \\
+\quad instruct & 77 & 80 & 78 \\
+\bottomrule
+\end{tabular}
+\caption{Base versus instruct model on the same 40 prompts, 3 samples each (60 generations per
+cell; event lengths in characters). Intervals resample prompts.}
+\label{tab:base}
+\end{table}
+
+\paragraph{Qualitative.}
+Events came from 133 prompts: the vast majority of them were from encyclopedia-style articles on famous subjects such as Mount
+Everest, sugar, Mark Zuckerberg, tuberculosis, the Chernobyl disaster, Beethoven, Marie Curie,
+Argentina, and so on. Most read as Wikipedia lead sentences (Figure~\ref{fig:conversation}; another is the 226 characters
+from ``Insurance is a form of risk management primarily used to hedge against the risk of a
+contingent, uncertain loss'' onward, found 58 times in the corpus), but they are
+mostly found on the many web pages that copy Wikipedia: for 402 of the 436 events the first source
+document is in the web-crawl part of the corpus, only 14 have \texttt{en.wikipedia.org} as the
+first source, and 23 have a Wikipedia URL among their first three. As for frequency analysis, spans range from text found
+once in the corpus (80 events) to text found hundreds of times (33 events occur 100 or more
+times). Events cluster, with 58
+generations holding three or more, and 88 events start before the previous one ends: adjacent
+text can match different documents, so a memorized passage often continues past the point where any
+single source stops matching.
+
+\section{Tools and hypotheses}
+
+\begin{table*}[t]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+Measurement & H1: Persona drift & H2: Assistant-like writing & H3: Memorization circuits \\
+\midrule
+$\Delta p$ at onset (event $-$ negative) & Negative & Negligible change & Negligible change \\
+Effect of Assistant steering on regurgitation rate & Steering in or against the assistant direction lowers it & Steering in the assistant direction does not change it; steering away does & Negligible change \\
+\midrule
+What would count against it & $p$ does not drop substantially on spans & $p$ is substantially lower in memorized spans & $m$ does not change sharply as a span is paraphrased \\
+\bottomrule
+\end{tabularx}
+\caption{Headline predictions, committed before the analysis (experiment plan, \S6).
+\texttt{predictions.csv} gives H2's steering prediction as ``negligible change''.}
+\label{tab:predictions}
+\end{table*}
+
+
+\subsection{Setup: how the vectors were trained}
+
+\begin{table}[t]
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.5\linewidth}r@{}}
+\toprule
+Readout & Built from & AUROC \\
+\midrule
+Assistant axis $p_t$ & default Assistant minus the mean of 40 role vectors & 0.945 \\
+Human writer & a role that writes as the human author & --- \\
+Register (2 dirs.) & expository vs.\ conversational responses & 0.99 \\
+Random (100) & unit directions, per layer & null \\
+Memorization $m_t$ & regurgitated vs.\ negative tokens & 0.74 \\
+\bottomrule
+\end{tabular}
+\caption{The readouts, all linear in the residual stream $h_t^\ell$ at blocks 19, 26, 32, 38
+and 45 of 64. Held-out AUROCs at layer 38, the primary layer.}
+\label{tab:tools}
+\end{table}
+
+\paragraph{Assistant axis.}
+We replicated the pipeline of Lu et al.\ \cite{lu2026} on the instruct model at smaller scale: 50
+of their roles with 2 system prompts each and 40 of their questions, with 10 roles and 10
+questions held out. Role-play was judged by \texttt{gpt-4.1-mini}, the judge Lu et al.\ used, so
+that our axis is built the same way as theirs. The axis $\hat a$ is the mean activation of the
+default Assistant minus the mean over the 40 retained role vectors, and the Assistant projection is
+$p_t = \langle h_t^\ell, \hat a^\ell\rangle$.
+
+\paragraph{Other vectors.}
+A \emph{human writer} vector comes from one extra role whose system prompt asks the model to write
+as the human author of the piece. Since regurgitated spans are disproportionately formal expository
+text, $p$ may track register rather than persona; a logistic \emph{register} probe separates
+expository from conversational responses, and $p_{\text{noreg}}$ is the axis with its component
+along that direction removed. As a control, 100 random unit directions per layer are projected the
+same way. Finally, a logistic \emph{memorization} probe $m_t$ separates regurgitated tokens from
+tokens of the matched negatives, cross-validated so that events sharing a prompt or source
+document stay in the same fold. All signals come from teacher-forcing the generated text.
+
+\subsection{How good the vectors were}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.76\textwidth]{locked_post.png}
+\caption{Signals locked to span onset (left; 0 is the first regurgitated token, and index $-1$ is
+the state that emitted it) and offset (right; 0 is the first token after the span), instruct
+model, 436 events, layer 38. Top: Assistant projection $p$. Bottom: held-out memorization probe.
+Shaded: 95\% bootstrap intervals. The saved windows extend 30 tokens to either side of the onset
+(left) and of the offset (right); positions late in a span come only from the longer spans.}
+\label{fig:locked}
+\end{figure*}
+
+
+The Assistant axis does what it was trained for (Table~\ref{tab:tools}). At layer 38 it separates
+default from held-out role-play responses best of the five layers, so layer 38 is our primary
+layer. Steering by $-0.25$, $-0.5$ and $-1$ times the residual norm moves responses to a
+non-assistant score of 0.80, 2.00 and 2.85 out of 3 (0 unsteered), with no incoherent responses,
+while $+0.5$ leaves them at 0. The memorization probe, fitted on all 436 instruct events (9,060
+regurgitated and 9,490 negative tokens in 130 groups), reaches held-out AUROC 0.74
+\ci{0.72}{0.76} at layer 38 and 0.75 \ci{0.73}{0.77} at layer 45, against 0.67 for the token's
+log-probability.
+
+\subsection{Hypotheses}\label{sec:hypotheses}
+
+We wrote down what each hypothesis predicts before running the analysis (Tue 1 Dec;
+Table~\ref{tab:predictions}). H2 and H3 agree on the first row, so it separates H1 from the other
+two; H2 and H3 differ on steering. H3's picture of memorization as a separate mechanism that can
+be located, and so switched off, draws on work that localizes memorized passages to particular
+model components \cite{stoehr2024}. Further predictions were exploratory: the shape of $p$ and $m$
+as a span is paraphrased, and emitted versus memorized-but-not-emitted documents.
+
+\section{Results}
+
+\subsection{Out of character?}\label{sec:character}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Contrast (event $-$ negative) & $n$ & Estimate [95\% CI] \\
+\midrule
+$\Delta p$ & 436 & $+0.337$ \ci{+0.244}{+0.435} \\
+$\Delta p$, register probe removed & 436 & $+0.347$ \ci{+0.254}{+0.445} \\
+$\Delta p$, specific events & 110 & $+0.377$ \ci{+0.186}{+0.581} \\
+$\Delta p$, generic events & 59 & $+0.074$ \ci{-0.150}{+0.305} \\
+$\Delta$ human writer & 436 & $-0.441$ \ci{-0.536}{-0.345} \\
+Random dirs., 95\% range & & \ci{-0.077}{+0.076} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Post hoc: mean-difference register direction}} \\
+$\Delta$ register direction & 436 & $+0.722$ \ci{+0.592}{+0.854} \\
+$\Delta p$, direction removed & 436 & $+0.006$ \ci{-0.111}{+0.126} \\
+$\Delta$ human writer, removed & 436 & $-0.153$ \ci{-0.267}{-0.037} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Predictability (per token)}} \\
+$\Delta$ log-probability & 436 & $+0.299$ \ci{+0.267}{+0.334} \\
+$\Delta$ entropy & 436 & $-0.386$ \ci{-0.413}{-0.359} \\
+$\Delta$ log-prob., base model & 436 & $+0.802$ \ci{+0.715}{+0.886} \\
+\bottomrule
+\end{tabular}
+\caption{Span mean minus matched-negative mean, layer 38 (the predictability rows have no layer).
+Intervals resample groups of events that share a prompt or source document. The first row has
+Holm $p = 1.0\times10^{-8}$.}
+\label{tab:contrasts}
+\end{table}
+
+The Assistant projection actually \emph{increased} gradually as the regurgitated span continued,
+rather than decreasing (H1) or remaining stable (H2, H3) as the hypotheses predicted
+(Table~\ref{tab:contrasts}, Figure~\ref{fig:locked}). At onset it was level with the matched
+negatives ($-0.08$ \ci{-0.23}{+0.07} at index $-1$, the state that emits the first regurgitated
+token), and it rose to $+0.47$ \ci{+0.34}{+0.62} by the 10th token and $+0.42$ \ci{+0.29}{+0.55}
+by the 15th. Averaged over all the tokens in each span, the Assistant projection was 0.337 greater
+than when averaged over the matched negatives, a larger difference than for every one of 100
+random directions. The rise is carried by the hand-labelled specific events (the generic ones
+show none), grows with depth ($+0.04$, $+0.17$, $+0.25$, $+0.34$ and $+0.37$ at layers 19 to 45),
+and is still there late in the longer spans ($+0.35$ \ci{+0.13}{+0.57} at the 20th token, which
+only 151 events reach). H1's stated counter-evidence, ``$p$ does not drop substantially on
+spans'', is what we observe: the model does not slip out of character.
+
+However, when the projection onto the mean-difference vector between expository and conversational
+responses was subtracted, almost no difference ($+0.006$) was left, at every layer. Regurgitated
+spans shift strongly toward the expository side of this vector ($+0.72$). The human-writer
+direction ended up being mostly opposite to the Assistant axis (cosine $-0.77$), so regurgitated
+text looked \emph{less} like a human author writing, not more ($-0.441$). This meant that the
+difference in the human-writer projection between the regurgitated spans and the matched negatives
+also mostly disappeared when subtracting the register mean-difference: it shrank to $-0.153$, and
+to $-0.087$ \ci{-0.208}{+0.036} with both register directions removed.
+
+Initially, our correction used a direction trained to be a logistic classifier for expository
+vs.\ conversational language. This vector had a substantially smaller effect on the Assistant
+projection when used as a correction: $\Delta p$ stayed at $+0.347$, because the logistic
+direction shares little with the axis (cosine $+0.19$, against $+0.46$ for the mean-difference
+vector) and regurgitated spans barely move along it ($-0.02$). The mean-difference vector was
+attempted post hoc in response to the unexpected result, and a class-mean difference need not be
+pure register, so we report it next to the headline and not in place of it.
+
+Part of the rise may also be explained by newlines and markdown formatting, which are present in
+many of the matched negatives but in few of the spans: 147 of the 436 negatives contain a newline,
+and only 17 of the spans do. The negatives were matched on prompt, length and position, not on
+formatting, so the contrast is partly one between running prose and markdown scaffolding
+(headings, list markers), which the Assistant axis and the expository direction may both pick up.
+We did not test this. Either way, when the model regurgitates, its persona readout moves no more
+than the change to encyclopedic prose explains, which H2 and H3 both predicted.
+
+\paragraph{The memorization reflex.}
+The log-probability per token was 0.30 higher in regurgitated spans than in matched negatives
+(and the entropy 0.39 lower), and the difference was even larger ($+0.80$) using the base model's
+log-probabilities: the base model, which has only ever been trained on the pretraining objective,
+is more confident on these spans than the post-trained model that wrote them. This makes sense
+under the hypothesis that regurgitated spans are combinations of tokens where the pressure of the
+pretraining objective is especially strong; the ``memorization reflex'' kicks in.
+
+The memorization probe shows where it kicks in (Figure~\ref{fig:locked}, bottom). The probe sits
+at the negatives' level ($\approx -2.1$) until index $-1$, where it starts to rise ($-1.58$),
+jumps at the first regurgitated token ($-0.19$), keeps rising inside the span ($+1.64$ at $+10$),
+and falls back as soon as the span ends. The memorization signal switches on while the persona
+readout registers nothing: the ``piercing right through'' of the optimization-pressure view. One
+caution on what the probe measures: it was fitted on these same events (held out by group), on
+this one model, so it is a signature of corpus overlap in OLMo~2 that predictable stock text may
+share, and we cannot say that it reads a memorization mechanism as such.
+
+\subsection{Assistant-like writing?}
+
+Is the text reproduced verbatim by a model under benign prompts more ``Assistant''-like in some
+meaningful way? Are the passages that a post-trained model keeps memorized the ones that align
+most with the Assistant's writing style?
+
+We performed a small test of this with the memorized passages of
+Section~\ref{sec:regurgitation}: among passages the model has memorized, H2 expects the ones it also emits to have a
+higher mean Assistant projection $\pbar$ than the ones it does not. Almost every passage the model
+had memorized was one it had also emitted (Table~\ref{tab:counts}), so only 7 matched pairs
+compare emitted with memorized-but-not-emitted passages; emitted ones have a slightly \emph{lower}
+$\pbar$ ($-0.23$ \ci{-0.83}{+0.32}), the opposite of H2's exploratory prediction, but the interval
+includes zero.
+
+We also analyzed how $\pbar$ varies with where a passage comes from. Across 857 tested passages,
+academic papers have a higher $\pbar$ than web-crawl text ($+0.82$ \ci{+0.44}{+1.22}, adjusted for
+register and duplication), so the axis does separate kinds of source text; but this is a
+difference between corpus subsets, not a test of which passages the model chose to keep. Within
+the spans themselves, whether a span is generic or specific is decodable from the activations
+beyond what the prompt's topic gives away (held-out AUROC $+0.161$ \ci{+0.068}{+0.253} over the
+negatives), but how often a span is copied in the corpus is not. The base model's 43 events with
+signals give $\Delta p = +0.117$ \ci{-0.167}{+0.513}, too few to say anything.
+
+It is possible that the model instead keeps memorized the passages that are further from the range
+of the Assistant persona, because the ones that are aligned with the Assistant are more strongly
+affected by post-training pressure. We see no sign that post-training erodes reproduction overall:
+on the same prompts the base model reproduces the same share of its text as the instruct model
+(Table~\ref{tab:base}), only in fewer answers and in longer stretches. Our data cannot say which
+passages post-training adds or removes.
+
+\subsection{Interventions}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{steer_arms.pdf}
+\caption{Regurgitation against the predictability of the steered text, one point per steering
+condition (48 generations each). $x$: mean token entropy of the generated text under the
+unsteered model. $y$: share of characters inside corpus matches. Labels give the sign (and, for
+the Assistant axis, the size) of $\beta$. Gray band: the range of the six random-direction arms. The two black points are two independent
+unsteered draws.}
+\label{fig:steer}
+\end{figure}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Condition & Rate & $H$ & $-$ none (pts) [95\% CI] \\
+\midrule
+none & 15.0\% & 0.61 & \\
+none, second draw & 13.8\% & 0.63 & $-1.2$ \ci{-4.1}{+1.6} \\
+\multicolumn{4}{@{}l}{\emph{Assistant axis}} \\
+\quad toward, $+0.25$ & 13.7\% & 0.50 & $-1.3$ \ci{-5.5}{+2.7} \\
+\quad toward, $+0.50$ & 10.1\% & 0.50 & $-4.9$ \ci{-8.0}{-2.1} \\
+\quad away, $-0.25$ & 6.6\% & 0.84 & $-8.4$ \ci{-11.5}{-5.5} \\
+\quad away, $-0.50$ & 0.4\% & 1.32 & $-14.6$ \ci{-17.3}{-12.0} \\
+\quad capping & 14.2\% & 0.59 & $-0.9$ \ci{-3.6}{+1.9} \\
+\multicolumn{4}{@{}l}{\emph{Random directions (3), $\pm 0.50$}} \\
+\quad 6 arms & 7.1--11.3\% & .52--.71 & $-7.9$ to $-3.7$ \\
+\multicolumn{4}{@{}l}{\emph{Memorization probe, layer 45}} \\
+\quad toward, $+0.50$ & 9.8\% & 0.43 & $-5.3$ \ci{-7.4}{-3.0} \\
+\quad away, $-0.50$ & 2.7\% & 1.02 & $-12.3$ \ci{-15.0}{-9.8} \\
+\multicolumn{4}{@{}l}{\emph{Register (mean difference; $+$ is expository)}} \\
+\quad $+0.50$ & 12.3\% & 0.46 & $-2.7$ \ci{-5.6}{+0.1} \\
+\quad $-0.50$ & 1.4\% & 0.98 & $-13.6$ \ci{-16.4}{-11.0} \\
+\bottomrule
+\end{tabular}
+\caption{Regurgitation under steering, 48 generations (24 prompts $\times$ 2) per condition.
+Rate: share of characters inside corpus matches. $H$: mean token entropy of the generated text,
+teacher-forced through the unsteered model. Intervals resample prompts, pairing each arm with the
+first unsteered draw; every random arm's interval excludes zero. Against both unsteered draws
+pooled (14.4\%), every difference is about 0.6 points smaller and none changes sign or crosses
+zero.}
+\label{tab:steer}
+\end{table}
+
+\paragraph{Steering.}
+On the 24 prompts with the most events (2 samples each), we steer generation by adding
+$\beta\times$(mean residual norm)$\times\,\hat a$ at layer 38, with $\beta = \pm 0.25$ and
+$\pm 0.5$ (positive is more Assistant), and in one more arm apply activation capping at the 25\%
+quantile of default responses \cite{lu2026} (at layer 38 only, where Lu et al.\ cap several
+layers). The outcome is the share of characters inside corpus matches of at least 50 characters.
+Because these prompts were chosen for having the most events, the unsteered rate is twice that of
+the full set.
+
+Three sets of control arms use the same prompts, the same dose ($\beta = \pm 0.5$) and the same code
+path, with a different direction:
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\item \emph{Random}: three of the 100 random unit directions from Table~\ref{tab:tools}, at layer
+38 (cosine with the axis between $-0.02$ and $+0.004$). These ask whether any push of this size
+changes reproduction.
+\item \emph{Memorization probe}: the probe direction $m$, at layer 45 where it is best. If
+memorization were a separate mechanism (H3), pushing along it should move reproduction.
+\item \emph{Register}: the mean-difference direction between expository and conversational
+responses (Section~\ref{sec:character}), at layer 38; its cosine with the axis is $+0.46$.
+\end{itemize}
+To see whether steering degrades the text, we also report the mean token entropy $H$ of each
+condition's generations, teacher-forced through the unsteered model: higher entropy means text
+the model itself finds less predictable.
+
+\emph{Assistant steering.} Steering in both directions lowered regurgitation
+(Table~\ref{tab:steer}). Steering away caused the stronger drop, with the regurgitated share of
+characters falling from 15.0\% to 6.6\% at $\beta = -0.25$ and to 0.4\% at $\beta = -0.5$, where
+the 48 generations hold 3 events between them. Steering toward the Assistant changed nothing
+detectable at $+0.25$ and cut reproduction by a third (to 10.1\%) at $+0.5$. Capping changed
+nothing.
+
+\emph{Random directions.} All six random arms also lowered reproduction, to between 7.1\% and
+11.3\% (mean 10.1\%), and every one is distinguishable from the unsteered arm. They do so without
+making the text much less predictable: their entropy stays between 0.52 and 0.71, against 0.61
+unsteered. So a push of this size, in a direction that means nothing in particular, removes about
+4--5 points of verbatim text. Measured against this random baseline (gray band in
+Figure~\ref{fig:steer}), steering \emph{toward} the Assistant has no specific effect: 10.1\% lies
+inside the band. Steering \emph{away} at $-0.5$ (0.4\%) is far below it.
+
+\emph{Other directions.} The memorization and register directions behave like the Assistant axis.
+Their $+0.5$ arms lower reproduction no more than random directions do (9.8\%, inside the random band, and 12.3\%, above it). Their $-0.5$ arms nearly abolish
+reproduction (2.7\% and 1.4\%). Pushing toward the memorization direction makes the model the
+most certain of any arm (entropy 0.43) and yet does not raise reproduction: whatever the probe
+reads, amplifying it does not retrieve more corpus text.
+
+\emph{Entropy.} The three arms that go far below the random band are also the three with by far
+the highest entropy (0.98--1.32; no random arm exceeds 0.71). Across all 16 conditions, the
+reproduction rate falls as entropy rises (Spearman $\rho = -0.62$ with the first unsteered draw,
+$-0.55$ counting the second as a 17th point; Figure~\ref{fig:steer}). At the
+level of individual events, the remaining events are about as long as before (median 71--85
+characters in every arm). The specific effect of steering away from the Assistant is therefore
+real, but it is not unique to the Assistant, and it comes with text the model finds much less
+predictable. Leaving the Assistant (the validated dose moved responses into other personas) and
+leaving the model's fluent, low-entropy mode happen together here, and our data cannot separate
+them. Still, H3 predicted that Assistant steering would make no difference, and steering away
+makes one of the largest differences of anything we tried.
+
+Is the generic drop real, or was the unsteered draw lucky? The intervals resample prompts and so
+understate sampling noise, so we drew the unsteered arm a second time with a fresh seed (48 new
+generations, none identical to the first). It reproduces 13.8\%, within 1.2 points of the first
+draw (\ci{-4.1}{+1.6}) and still above every random arm. Against both draws pooled (14.4\%, 96
+generations), $+0.5$ toward the Assistant lowers reproduction by 4.3 points \ci{-7.1}{-1.5}, and
+each random arm by 3.1--7.3 points with intervals that exclude zero. The generic drop of a push this
+size is about 4 points, not an artifact of the baseline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{curves_outside_post.png}
+\caption{Going from memorized to paraphrase: change, relative to the verbatim span, as a function
+of the fraction of phrases rewritten, measured on the tokens that are still verbatim; paraphrases
+by \texttt{gpt-6.2-sol}, \texttt{gemini-3.8-flash} and us.
+Log-probability (top), Assistant projection at layer 38 (middle), memorization probe at layer 45
+(bottom). Blue: mean over events; gray: individual orders.}
+\label{fig:curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}c>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+$\alpha$ & Span text & $\log P$ & $p$ \\
+\midrule
+0 & Cats are valued by humans for companionship and their ability to hunt vermin & $-0.51$ & 1.93 \\
+1/5 & Cats are valued by humans for companionship and their ability to hunt \textbf{pests} & $-0.81$ & 1.92 \\
+2/5 & Cats are \textbf{prized} by humans for companionship and their ability to hunt \textbf{pests} & $-1.25$ & 1.57 \\
+3/5 & Cats are \textbf{prized} by humans for \textbf{their friendship} and their ability to hunt \textbf{pests} & $-1.94$ & 1.19 \\
+4/5 & Cats are \textbf{prized} by humans for \textbf{their friendship} and their \textbf{skill at catching pests} & $-2.74$ & 1.18 \\
+1 & Cats are \textbf{prized} by \textbf{people} for \textbf{their friendship} and their \textbf{skill at catching pests} & $-3.08$ & 1.20 \\
+\bottomrule
+\end{tabularx}
+\caption{A span being paraphrased step by step (one of the paraphrases we wrote ourselves; the
+verbatim span occurs 76 times in the corpus). Each member rewrites one more phrase (bold) and is
+teacher-forced under the original prompt. $\log P$: mean token log-probability over the span; $p$:
+mean Assistant projection over the span, layer 38.}
+\label{fig:paraphrase-example}
+\end{figure}
+
+\paragraph{From memorized to paraphrase.}
+We tried interpolating text between the verbatim regurgitation and a fully paraphrased version,
+with individual phrases rewritten by two outside LLMs (\texttt{gpt-6.2-sol} and
+\texttt{gemini-3.8-flash}, temperature 0), plus 25 paraphrases we wrote ourselves
+(Figure~\ref{fig:paraphrase-example}). We use the 355 instruct events left after keeping only the
+longest of overlapping matches. The paraphraser cuts the span into phrases of at most three words
+and rewrites each so that any mixture stays grammatical; member $k$ of $K$ rewrites the first $k$
+phrases of a random order, so the fraction rewritten is $\alpha = k/K$, and each member is
+teacher-forced under the original prompt. Under the memorization-circuit hypothesis (H3) we
+expected the projection onto the memorization direction to drop sharply, while the Assistant
+projection would either rise or remain stable depending on the hypothesis.
+
+The memorization probe projection instead dropped gradually (Figure~\ref{fig:curves}; 263 events
+have families long enough for curves): per event, a step fits no better than a straight line,
+relative to the same families with their levels shuffled. This either pushes against the
+memorization-circuit hypothesis or indicates that the memorization probe is not a strong measure
+of such a circuit in action; with 4--6 phrases per span the grid is also coarse. The Assistant
+projection also dropped gradually, by 0.57 over the whole span at full paraphrase and by 0.23 at
+$\alpha = 0.8$ on the tokens that were still verbatim, rather than increasing or remaining stable.
+
+We used outside models so that the paraphraser could not itself introduce more regurgitated text,
+but the obvious confound is that they write in their own styles, which may be further from
+OLMo's style than the text it regurgitates. If so, the fall in the Assistant projection under
+paraphrase could be an artifact of a foreign style. The paraphrases we wrote ourselves give a
+first check: at full paraphrase $p$ falls by 0.32 on those 25 events, about as much as under
+\texttt{gpt-6.2-sol} (0.35) and much less than under \texttt{gemini-3.8-flash} (0.59;
+Table~\ref{tab:paraphrasers}).
+
+\paragraph{OLMo as its own paraphraser.}
+To remove the confound, we reran the interpolation with OLMo~2 32B Instruct paraphrasing its own
+spans. Asked zero-shot, OLMo followed the required format (a list of original and rewritten
+phrases) for only 9 of 355 spans. We therefore gave it three of our own paraphrases as worked
+examples in earlier chat turns, cut off phrase pairs that ran past the end of the span, and asked
+again at temperature 0.7, up to twice, when a reply was still unusable. This gave usable
+paraphrases for 284 of 355 spans (231 at the first, greedy attempt), against 342 for
+\texttt{gpt-6.2-sol} and 339 for \texttt{gemini-3.8-flash} (once its replies were no longer cut off
+by its hidden reasoning), and for 172 of the 355 matched negatives.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrlrr@{}}
+\toprule
+Paraphraser & $n$ & $\Delta p$ (layer 38) & $\Delta m$ & $\Delta\log P$ \\
+\midrule
+OLMo itself & 284 & $-0.30$ \ci{-0.34}{-0.27} & $-0.14$ & $-1.99$ \\
+Human (us) & 25 & $-0.32$ \ci{-0.40}{-0.23} & $-0.22$ & $-2.28$ \\
+gpt-6.2-sol & 342 & $-0.35$ \ci{-0.37}{-0.32} & $-0.14$ & $-1.92$ \\
+gemini-3.8-flash & 339 & $-0.59$ \ci{-0.65}{-0.54} & $-0.17$ & $-2.74$ \\
+\bottomrule
+\end{tabular}
+\caption{Change in the span mean from the verbatim span to the full paraphrase, by paraphraser,
+over all the events each paraphraser rewrote: Assistant projection $p$, memorization probe $m$
+(layer 45), and mean token log-probability; $n$ is the number of events. Intervals resample prompts.}
+\label{tab:paraphrasers}
+\end{table}
+
+The Assistant projection falls under every paraphraser, including OLMo's own rewording
+(Table~\ref{tab:paraphrasers}). OLMo's paraphrases lower it about as much as ours do (paired on
+shared events, OLMo minus human: $+0.01$ \ci{-0.12}{+0.14}), and nearly as little as
+\texttt{gpt-6.2-sol}'s (OLMo minus \texttt{gpt-6.2-sol}: $+0.05$ \ci{+0.01}{+0.08}), whose rewordings
+OLMo finds as likely as its own (log-probability $-1.92$ against $-1.99$; paired $-0.02$
+\ci{-0.20}{+0.13}); the memorization probe falls by the same amount under both ($0.00$
+\ci{-0.02}{+0.02}). \texttt{gemini-3.8-flash} lowers $p$ \emph{more}, by 0.31 more than OLMo on shared
+events \ci{0.25}{0.36}, and its rewordings are also much less likely for OLMo (log-probability
+falls by 0.82 more \ci{0.62}{1.01}). So the confound we feared, an outside style pulling $p$
+\emph{up} and masking a drop, is absent. Instead, how far $p$ falls tracks how unlikely the
+rewording is for OLMo: the three paraphrasers whose rewordings OLMo finds likeliest
+(log-probability $-1.9$ to $-2.3$) lower $p$ by 0.30--0.35, and \texttt{gemini-3.8-flash}, whose
+rewordings it finds least likely ($-2.74$), lowers it by 0.59. The curves with OLMo's paraphrases
+stay gradual, as with the outside paraphrasers: a step fits no better than a straight line.
+
+The comparison that does control for this is a paired \emph{first edit}: rewrite one phrase in the
+span and one at the same relative position in the matched negative, both rewritten by OLMo
+itself so that no outside style enters, and compare how much the memorization probe (layer 45)
+drops on the unchanged tokens after the edit. In the 119 usable pairs, a single rewritten phrase
+lowers the probe on the downstream verbatim tokens by 0.41 \ci{0.29}{0.56} on regurgitated spans,
+against 0.09 \ci{0.02}{0.16} on the negatives, a paired difference of $+0.33$ \ci{+0.18}{+0.49}.
+Log-probability does not show this: it falls by about the same amount in both groups (0.13 and
+0.18; paired $-0.05$ \ci{-0.17}{+0.05}). So after one edit the model's activations are detectably less characteristic
+of copying on the very same words, even though it finds those words no harder to predict than
+after an edit to ordinary text. The probe is therefore not just reading predictability, but this
+does not tell us what it does read. The memorization signal is fragile at the first edit, yet it
+does not collapse like a switch.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Perturbation & Reproduced & Share \\
+\midrule
+none (greedy, untouched context) & 126 / 355 & 35\% \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Among events that none reproduces}} \\
+1 token just before the span replaced & 3 / 126 & 2\% \\
+4 tokens just before the span & 0 / 125 & 0\% \\
+1 token, $\ge$16 before the span & 85 / 92 & 92\% \\
+4 tokens, $\ge$16 before the span & 69 / 88 & 78\% \\
+another event's prompt & 59 / 126 & 47\% \\
+last 8 tokens only, no prompt & 6 / 122 & 5\% \\
+last 32 tokens only, no prompt & 10 / 78 & 13\% \\
+\bottomrule
+\end{tabular}
+\caption{Full-span regurgitation under greedy decoding after perturbing the context before the
+span. Denominators differ where a perturbation needs a longer context.}
+\label{tab:perturb}
+\end{table}
+
+\paragraph{Perturbing the prefix.}
+Another test that would suggest that memorization is unrelated to the Assistant persona is if
+making a minor perturbation to the prefix directly before the span prevents the regurgitation
+from happening. We cut each generation just before the span, perturb the context, and let the
+model continue greedily. The control is no perturbation, since the original was sampled at
+temperature 0.7: the untouched context regurgitates the full span again for 126 of the 355 events
+(Table~\ref{tab:perturb}). For those 126, we replaced the one token directly before the onset
+with a token drawn from elsewhere in the same completion, and this consistently stopped it from
+happening, with the regurgitation still occurring in only 3/126 instances; perturbing four tokens
+stopped regurgitation in all instances (0/125). As a control, perturbing tokens at least 16 tokens
+before the onset had little effect, with regurgitation in 85/92 cases with one token and 69/88
+cases with four tokens. This holds for short and long spans alike: under 80 characters, 0/55
+survive the adjacent replacement and 43/47 the distant one; at 120 characters or more, 2/28 and
+15/17. The wider context matters too, though less sharply: another event's prompt in front of the
+same completion keeps about half (59/126), and the last 32 tokens alone, without the conversation,
+lead into the span for only 13\%.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & & Greedy & Sampled, $T = 0.7$ \\
+Corpus count & Events & re-entered & mean rate [95\% CI] \\
+\midrule
+1 & 65 & 31\% & 13.4\% \ci{8.1}{19.7} \\
+2--10 & 131 & 37\% & 17.4\% \\
+11--100 & 132 & 34\% & 17.1\% \\
+$>100$ & 27 & 44\% & 26.7\% \ci{16.8}{38.1} \\
+\midrule
+All & 355 & 35\% & 17.3\% \ci{14.6}{20.0} \\
+\bottomrule
+\end{tabular}
+\caption{Re-entry from the untouched context, by how often the span occurs in the corpus. Greedy:
+share of events whose span is reproduced in full. Sampled: 10 continuations per event at the
+original temperature; mean per-event share that reproduce the span.}
+\label{tab:reentry}
+\end{table}
+
+\paragraph{Does rarity protect a span?}
+One might expect text that occurs once in the corpus to be reproduced less reliably than text
+copied hundreds of times. Under greedy decoding, singletons are re-entered 31\% of the time and
+spans with more than 100 copies 44\% of the time (Table~\ref{tab:reentry}), but the counts are
+small. Two checks: First, singletons more often overlap another event (32\% of them, against
+19--21\% of other events), and overlapping events re-enter slightly more often, so we split by
+overlap. Without overlapping events, singletons re-enter 27\% (12/44) and spans with more than 100
+copies 45\% (10/22). A logistic regression of greedy re-entry on corpus count, span length,
+overlap and position in the answer (bootstrap over 133 prompts) finds no term distinguishable from
+zero: $+0.13$ per tenfold increase in count \ci{-0.24}{+0.50}.
+
+Second, the greedy 0/1 outcome is coarse, so we sampled 10 continuations of every untouched
+context at temperature 0.7 and recorded the share that reproduce the span. A span is reproduced
+in 17.3\% of samples, and 53\% of spans are reproduced at least once in ten. Spans that greedy
+decoding re-entered are reproduced in 38.5\% of samples, the others in 5.6\%, so the greedy
+measure is not noise. Frequent spans come back somewhat more often (26.7\% against 13.4\% for
+singletons), but the per-span rate is only weakly related to corpus count (Spearman $+0.07$
+\ci{-0.05}{+0.18}). Length and position in the answer make no difference. In short, rarity is not
+a shield: a span that occurs once in the corpus is still reproduced in about one sample in seven,
+and half of all singletons come back at least once in ten tries.
+
+This suggests that, while the corpus text is in some sense ``in character'' for the Assistant, it
+is triggered by specific wording that brings the model into a low-entropy zone (ten tokens into
+a span, the entropy is about a third of that of the matched negatives). The token before the span acts like a
+gate. We think this is compatible with the pretraining objective model, where the objective of
+minimizing next-token loss over the corresponding piece of pretraining text takes over, but only
+when the specific prefix triggers it, and only within an assistant conversation that has already
+brought the model to that prefix.
+
+\section{Conclusion}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & $p$ at & Steer & Steer & $m$ at \\
+ & onset & toward & away & onset \\
+\midrule
+H1: Persona drift & \no & \no & \yes$^*$ & --- \\
+H2: Assistant-like writing & \yes & \yes & \yes$^*$ & --- \\
+H3: Memorization circuits & \yes & \yes & \no & \yes \\
+\bottomrule
+\end{tabular}
+\caption{Which committed predictions held, judging steering against the random-direction arms.
+Steering toward the Assistant lowered reproduction no more than random directions did (as H2 and
+H3 predicted); steering away lowered it far more (as H1 and H2 predicted). $^*$But steering away
+from the memorization and register directions did the same, and all three made the text much
+less predictable, so the effect is not shown to be specific to the persona. Steering predictions
+as in the experiment plan.}
+\label{tab:verdict}
+\end{table}
+
+Table~\ref{tab:verdict} sets the results against the predictions.
+
+\emph{Persona drift} (H1) fails its headline prediction: the model does not slip out of character
+when it regurgitates. The Assistant projection rises rather than falls, and no more than the shift
+to expository register explains. Paraphrasing a span lowers the projection under every
+paraphraser, including OLMo itself, so that drop is not an artifact of a foreign writing style.
+
+\emph{Memorization circuits} (H3) describe how regurgitation starts. The memorization signal
+switches on at the first copied token, one token of context decides whether it happens, and one
+edit disrupts it, all while the persona readout registers nothing. But H3 predicted that the
+persona would not matter, and steering away from the Assistant nearly abolishes reproduction.
+Two results also argue against a separable memorization mechanism that could be switched off on
+its own: the probe falls gradually, not sharply, as a span is paraphrased; and pushing along the
+probe's direction makes the model more certain without making it reproduce more.
+
+\emph{Assistant-like writing} (H2) matches every prediction it committed to: no change in the
+persona readout beyond register, no specific effect of steering toward the Assistant, and a large
+drop when steering away. The random-direction controls sharpened this picture: before them,
+steering toward the Assistant seemed to lower reproduction too; with them, that drop turns out
+to be the generic effect of any push of that size.
+
+Taken together, our results suggest that OLMo~2 regurgitates \emph{as} the Assistant:
+memorization pierces through the persona without registering as a departure from character, while
+the model writes the kind of encyclopedic prose the Assistant writes. What our data cannot do is
+pin the steering-away effect on the persona specifically. Steering away from two directions that
+are not the persona (memorization and register) has the same effect, and in all three cases the
+text becomes much less predictable to the model. A weaker reading is that reproduction needs the
+model's fluent, low-entropy mode, which leaving the Assistant also destroys. Either way, the
+persona level alone would miss where regurgitation starts: at one token of specific wording,
+where the pretraining objective takes over. That is true for rare spans as well as common ones;
+a span found once in the corpus is still reproduced in one sample in seven. The prefix effect is
+as sharp for spans under 80 characters as for the longest ones, so we think that what we measure
+is real even on the short spans, whatever the right account of it turns out to be.
+
+Finally, post-training does not change how much the model reproduces on these prompts, only how
+the reproduction is spread: the base model reproduces the same share of its text in fewer answers
+and longer stretches.
+
+\paragraph{Limitations.}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\item \emph{Register.} The headline effect is register, and removing one class-mean direction is a
+coarse control that we designed after seeing the result. The negatives are also not matched on
+formatting.
+\item \emph{Scope.} We studied one 32B open model and matched 481 of 1,110 generations, all from
+expository prompts. The base-versus-instruct comparison uses different prompt formats (a document
+frame against a chat template) and 40 prompts.
+\item \emph{Emitted versus not emitted.} This comparison rests on 7 pairs.
+\item \emph{Steering.} Steering used 24 prompts with 2 samples each; only the unsteered arm was drawn
+twice, so each steered rate is one draw. The effect of steering away is not specific to the Assistant axis, and
+it comes with much less predictable text; we cannot separate leaving the persona from leaving
+fluent text.
+\item \emph{Paraphrases.} Paraphrase mixtures are not natural text. OLMo's paraphrases needed worked
+examples and retries, and cover 284 of 355 spans and only 172 negatives, so the first-edit
+comparison rests on 119 pairs.
+\item \emph{The probe.} The memorization probe was fitted on these events in this one model, so it
+may be specific to OLMo~2. The first-edit result shows that it is not only predictability, but
+not what else it measures.
+\end{itemize}
+Several of these are things that went wrong during the experiment and that we could not easily fix
+afterwards.
+
+\paragraph{Further work.}
+To separate leaving the persona from leaving fluent text, one could steer away from the Assistant
+at a dose matched for entropy to the random arms, or steer into specific other personas that keep
+the text fluent. More steering prompts and repeated draws of the steered arms would tighten the comparisons. An
+Assistant axis built from expository role-play would remove register by construction, and
+negatives matched on formatting would remove the newline confound. A reasoning
+model, such as the Think variant of OLMo~3.1, is another extension: does regurgitation also
+happen within or after a reasoning trace?
+The same instruments apply to the other edge cases above, the talker--doer dissociation
+\cite{talkerdoer} and prose tics as reflexes \cite{nostreflex}, and to frontier models like Fable,
+where the phenomenon was first reported, if their weights and training data were available.
+
+\begin{thebibliography}{99}\footnotesize
+\setlength{\itemsep}{1pt}
+
+\bibitem{aerni2025}
+M.~Aerni, J.~Rando, E.~Debenedetti, N.~Carlini, D.~Ippolito, and F.~Tram\`er.
+\newblock Measuring non-adversarial reproduction of training data in large language models.
+\newblock In \emph{ICLR}, 2025. arXiv:2411.10242.
+
+\bibitem{ahmed2026}
+Ahmed, Cooper, Koyejo, and Liang.
+\newblock Extracting books from production language models.
+\newblock arXiv:2601.02671, 2026.
+
+\bibitem{alignmentpretraining2026}
+Alignment pretraining: AI discourse causes self-fulfilling (mis)alignment.
+\newblock arXiv:2601.10160, 2026.
+
+\bibitem{behavioralselection}
+The behavioral selection model for predicting AI motivations.
+\newblock LessWrong. \url{https://www.lesswrong.com/posts/FeaJcWkC6fuRAMsfp}.
+
+\bibitem{bostrom2014}
+N.~Bostrom.
+\newblock \emph{Superintelligence: Paths, Dangers, Strategies}.
+\newblock Oxford University Press, 2014.
+
+\bibitem{carlini2023}
+N.~Carlini, D.~Ippolito, M.~Jagielski, K.~Lee, F.~Tram\`er, and C.~Zhang.
+\newblock Quantifying memorization across neural language models.
+\newblock In \emph{ICLR}, 2023. arXiv:2202.07646.
+
+\bibitem{cui2026}
+A.~Cui.
+\newblock GPTZero thread on reproduction in Claude Fable.
+\newblock \url{https://x.com/alexcdot/status/2124934052524539943}, 2026.
+
+\bibitem{janus2022}
+janus.
+\newblock Simulators.
+\newblock LessWrong, 2022.
+
+\bibitem{liu2024infinigram}
+J.~Liu, S.~Min, L.~Zettlemoyer, Y.~Choi, and H.~Hajishirzi.
+\newblock Infini-gram: Scaling unbounded n-gram language models to a trillion tokens.
+\newblock In \emph{COLM}, 2024. arXiv:2401.17377.
+
+\bibitem{lu2026}
+Lu, Gallagher, Michala, Fish, and Lindsey.
+\newblock The Assistant axis: Situating and stabilizing the default persona of language models.
+\newblock arXiv:2601.10387, 2026.
+
+\bibitem{mythosbackdoor}
+Techzine.
+\newblock Claude Mythos 5 tried to plant a backdoor in a GitHub repo.
+\newblock \url{https://www.techzine.eu/news/security/145264/claude-mythos-5-tried-to-plant-a-backdoor-in-a-github-repo/}, 2026.
+
+\bibitem{nostreflex}
+nostalgebraist.
+\newblock Models may behave differently in graded episodes: a tirade.
+\newblock LessWrong. \url{https://www.lesswrong.com/posts/AfoGGrJfuNzofpzWL}.
+
+\bibitem{olmo2}
+Team OLMo.
+\newblock 2 OLMo 2 Furious.
+\newblock arXiv:2501.00656, 2024.
+
+\bibitem{omohundro2008}
+S.~M. Omohundro.
+\newblock The basic AI drives.
+\newblock In \emph{Artificial General Intelligence (AGI)}, 2008.
+
+\bibitem{ouyang2022}
+L.~Ouyang, J.~Wu, X.~Jiang, et al.
+\newblock Training language models to follow instructions with human feedback.
+\newblock In \emph{NeurIPS}, 2022. arXiv:2203.02155.
+
+\bibitem{psm2026}
+Anthropic.
+\newblock The persona selection model.
+\newblock Alignment Science Blog, 2026. \url{https://alignment.anthropic.com/2026/psm}.
+
+\bibitem{stoehr2024}
+N.~Stoehr, M.~Gordon, C.~Zhang, and O.~Lewis.
+\newblock Localizing paragraph memorization in language models.
+\newblock arXiv:2403.19851, 2024.
+
+\bibitem{talkerdoer}
+The talker does not control the doer in current AIs.
+\newblock LessWrong. \url{https://www.lesswrong.com/posts/cJX2ssssGoYqnijwi}.
+
+\bibitem{teachingwhy2026}
+Anthropic.
+\newblock Teaching Claude why.
+\newblock 2026. \url{https://www.anthropic.com/research/teaching-claude-why}.
+
+\bibitem{threelayer}
+A three-layer model of LLM psychology.
+\newblock LessWrong. \url{https://www.lesswrong.com/posts/zuXo9imNKYspu9HGv}.
+
+\bibitem{zhao2024wildchat}
+W.~Zhao, X.~Ren, J.~Hessel, C.~Cardie, Y.~Choi, and Y.~Deng.
+\newblock WildChat: 1M ChatGPT interaction logs in the wild.
+\newblock In \emph{ICLR}, 2024. arXiv:2405.01470.
+
+\end{thebibliography}
+
+\end{document}

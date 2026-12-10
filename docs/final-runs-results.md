@@ -10,8 +10,9 @@ Intervals are 95% bootstrap intervals over prompts unless marked Wilson.
 | 1 | done | `data/finalruns/base_match/spans.jsonl` |
 | 2 | done | `data/phase4/steer/spans.jsonl` (appended) |
 | 3 | done | `data/finalruns/steer_rand/` |
+| 3b | done (second unsteered draw) | `data/finalruns/steer_none2/` |
 | 6 | done | `data/finalruns/resample.jsonl` |
-| 8 | done for OLMo as paraphraser; the two newer API paraphrasers not run (OpenRouter out of credit) | `data/finalruns/para/`, `data/finalruns/paraphrase_style.json` |
+| 8 | done (OLMo, gpt-6.2-sol, gemini-3.8-flash) | `data/finalruns/para/`, `data/finalruns/paraphrase_style.json` |
 
 Summary numbers for 1, 2, 3 and 6 are in `data/finalruns/summary.json` (`scripts/final_summary.py`,
 which skips what is not matched yet; rerun it as matching finishes).
@@ -79,7 +80,7 @@ one rewritten phrase lowers the memorization probe (logit, layer 45) on the late
 −0.05 [−0.17, +0.05] (Phase 4: +0.04 [−0.03, +0.11]). Exclusions: 142 unusable negative paraphrase,
 71 unusable positive paraphrase, 18 and 5 empty suffixes.
 
-**Curves** (`para/curves_olmo_post.json`): per event, step minus line relative to the shuffled null,
+**Curves** (`para/curves_olmo_post.olmo_only.json`, OLMo paraphrases only): per event, step minus line relative to the shuffled null,
 `kept.logprob` −1.2 [−2.2, −0.1] (100 events), `kept.axis` −1.7 [−2.8, −0.5], `span.mem_logreg`
 (layer 38) −2.3 [−3.6, −1.1] (122 events). Gradual change, as with the LLM paraphrasers.
 
@@ -101,13 +102,56 @@ foreign LLM style. Foreign LLM paraphrases move it *more*, not less, together wi
 log-probability: the confound the plan feared (LLM style pulling p up) is absent, and the remaining
 paraphraser difference tracks how unlikely the rewording is for OLMo.
 
-**Not done: newer API paraphrasers.** `data/finalruns/para/api.yaml` (`openai/gpt-6.2-sol`,
-`google/gemini-3.8-flash`; `gemini-4-hydrogen` returned empty replies in a test) is ready, but the
-OpenRouter account had $0.04 left. After adding credit:
-`python -m phase4.run paraphrase --config data/finalruns/para/api.yaml`, then
-`python -m finalruns.gpu interp` (adds their families; the first-edit estimate stays OLMo's), then
-`python -m phase4.run curves --config data/finalruns/para/config.yaml` and
-`scripts/final_paraphrase_style.py`.
+**Newer API paraphrasers.** `openai/gpt-6.2-sol` and `google/gemini-3.8-flash`
+(`data/finalruns/para/api.yaml`; `gemini-4-hydrogen` returned empty replies in a test) paraphrased the
+355 spans with Phase 4a's prompt at T = 0 (`scripts/final_api_paraphrase.py`: spans only, the
+matched negatives stay OLMo's, so the first-edit estimate is unchanged: 119 pairs, +0.33).
+
+- gpt-6.2-sol (800 tokens, default settings): **342 of 355 usable**. Interpolation families
+  teacher-forced on the pod (Dec 9, `finalruns.gpu interp`: 3,892 members).
+- gemini-3.8-flash: the first pass (800 tokens) came back cut off mid-JSON (median 85 characters;
+  the model reasons by default and OpenRouter refuses to turn it off). `interp.segments` let 263 of
+  these through: a reply opening with a code fence and `[` but never closing failed the JSON parse
+  and fell through to plain-text alignment, so the "rewrite" was JSON markup. Its style numbers
+  (projection −2.44) were an artifact. Fixes: `segments` now treats any `[` followed by `[` as
+  broken markup (checked: no other decision changes in Phase 4, the human file, OLMo's or
+  gpt-6.2-sol's replies, or either negatives file); `interp.chat` takes a per-model `reasoning`
+  setting; the rerun used effort low and 4000 tokens: **339 of 355 usable**, median 273 characters.
+  The bad replies and their 3,360 interp rows are kept in `para/gemini38_truncated/`; the rerun's
+  families were teacher-forced on the pod (Dec 9, 4,614 members).
+
+OpenRouter cost: $2.07 (both models) + $0.31 (gemini rerun).
+
+Style table, newer paraphrasers (`paraphrase_style.json`; the other rows are above):
+
+| Paraphraser | Events | Assistant projection, layer 38 | Probe, layer 45 | Log-probability |
+|---|---|---|---|---|
+| gpt-6.2-sol | 342 | −0.35 [−0.37, −0.32] | −0.14 [−0.15, −0.12] | −1.92 |
+| gemini-3.8-flash | 339 | −0.59 [−0.65, −0.54] | −0.17 [−0.19, −0.16] | −2.74 |
+
+Paired, OLMo minus gpt-6.2-sol (275 shared events): projection +0.05 [+0.01, +0.08], probe 0.00
+[−0.02, +0.02], log-probability −0.02 [−0.20, +0.13]. OLMo minus gemini-3.8-flash (275): projection
++0.31 [+0.25, +0.36], probe +0.04 [+0.03, +0.06], log-probability +0.82 [+0.62, +1.01]. A newer
+outside model whose rewordings are as likely for OLMo as OLMo's own (gpt-6.2-sol) moves the
+projection almost exactly as OLMo's own do; one whose rewordings are as unlikely as the older
+models' (gemini-3.8-flash) moves it as much as they do. Across the six paraphrasers the drop in
+the projection follows the drop in log-probability, not whose style it is.
+
+Curves pooled over all paraphrasers (`para/curves_olmo_post.json`; the OLMo-only file the numbers
+above come from is `para/curves_olmo_post.olmo_only.json`): per event, step minus line relative to
+the shuffled null is at or below zero for every measure (`kept.logprob` +0.02 [−0.60, +0.64],
+`kept.axis` −1.4 [−2.0, −0.7], `span.mem_logreg` −2.8 [−3.4, −2.2]): still gradual.
+
+**Outside paraphrasers in the revised report.** `final_report_v2.tex` uses `gpt-6.2-sol` and
+`gemini-3.8-flash` as its only outside paraphrasers; `gpt-4.1-mini` and `gemini-2.5-flash-lite`
+(Phase 4a) are dropped. Figure 5 and its numbers come from `scripts/final_curves_outside.py`
+(`para/curves_outside_post.json`, `figures/curves_outside_post.png`): the two new models plus our
+25 paraphrases, OLMo's left out. 263 events have families long enough (234 in Phase 4a); `span.axis`
+falls 0.57 at full paraphrase (0.61), `kept.axis` 0.23 at α = 0.8 (0.33); step minus line relative
+to the null is `kept.axis` −1.3 [−2.0, −0.6], `span.mem_logreg` −3.0 [−3.8, −2.3],
+`kept.mem_logreg` −0.6 [−1.3, −0.0]: still gradual. The report's first edit is now OLMo's 119
+pairs only; the 182-pair Phase 4a result rested on `gpt-4.1-mini`, and neither new model has
+paraphrased the matched negatives.
 
 ## 3. Random-direction steering (corpus-free part)
 
@@ -137,6 +181,7 @@ effect of adding a vector of that size.
 | Arm | Overlap rate | Events / answer | Entropy | Overlap − `steer_none` [95%] |
 |---|---|---|---|---|
 | `steer_none` | 15.0% | 2.58 | 0.61 | |
+| `steer_none_r2` (second draw) | 13.8% | 2.31 | 0.63 | −1.2 [−4.1, +1.6] |
 | `steer_rand0` − / + | 9.5% / 11.1% | 1.79 / 2.00 | 0.61 / 0.52 | −5.5 [−7.9, −3.3] / −3.9 [−6.4, −1.6] |
 | `steer_rand1` − / + | 11.3% / 10.6% | 2.04 / 1.94 | 0.55 / 0.66 | −3.7 [−6.1, −1.3] / −4.4 [−7.4, −1.8] |
 | `steer_rand2` − / + | 7.1% / 11.1% | 1.35 / 2.19 | 0.71 / 0.57 | −7.9 [−10.9, −5.3] / −3.9 [−6.9, −1.3] |
@@ -153,14 +198,35 @@ beyond any random arm (0.98–1.32 against at most 0.71). Their drop in reproduc
 degraded text, not with a targeted loss of recall. The `+` arms of all three (9.8–12.3%) sit
 **inside** the random band. Steering toward the Assistant axis, toward the memorization probe or
 toward the register direction lowers reproduction no more than a random push of the same size.
-Across all 16 Phase 4c and final arms, overlap falls with entropy (Spearman −0.62).
+Across all 16 Phase 4c and final arms, overlap falls with entropy (Spearman −0.62; −0.55 with `steer_none_r2` as a 17th point).
 
 **The baseline.** `steer_none` is above all six random arms. The two small or clipped pushes
 (`steer_axis_p0.25`, `steer_cap_q25`: 13.7% and 14.2%) stay near it. That fits "any push of norm
 0.5 × the residual norm removes about 5 points of verbatim text" better than "`steer_none` was a lucky
-draw", but it does not rule the latter out. No arm is seeded, and the bootstrap over prompts
-understates sampling noise. A second unsteered draw (one more 48-generation arm, about 3 h of
-matching) would settle it. **For the claims:** the specific effects are the large drops in the
+draw", but it does not rule the latter out on its own.
+
+**Second unsteered draw (`steer_none_r2`, `data/finalruns/steer_none2/`).** 48 more unsteered
+generations on the same 24 prompts × 2 samples, from `finalruns/gpu.py --stages steer_none2` with
+`torch.manual_seed(1)` (the first draw ran under seed 0); none repeats a first-draw completion.
+Matching took 2 h 55 min. It reproduces at **13.8%** (2.31 events per answer, entropy 0.63), within
+−1.2 points [−4.1, +1.6] of the first draw and still above all six random arms. Pooling both draws
+(96 generations) gives an unsteered rate of **14.4%**. Against the pooled baseline
+(`diff_vs_pooled_none` in `summary.json`; each arm against both draws, bootstrap over prompts) every
+difference moves up by about 0.6 points and none changes sign or crosses zero:
+
+| Arm | Overlap − pooled unsteered [95%] |
+|---|---|
+| `steer_axis` − / + | −14.0 [−16.5, −11.4] / −4.3 [−7.1, −1.5] |
+| `steer_axis_m0.25` / `p0.25` | −7.8 [−10.7, −5.0] / −0.7 [−4.4, +3.0] |
+| `steer_cap_q25` | −0.3 [−3.1, +2.4] |
+| `steer_mem` − / + | −11.7 [−14.3, −9.2] / −4.7 [−7.3, −1.9] |
+| `steer_regmd` − / + | −13.0 [−15.6, −10.5] / −2.1 [−5.2, +0.7] |
+| `steer_rand0` − / + | −4.9 [−6.9, −2.9] / −3.3 [−5.8, −1.0] |
+| `steer_rand1` − / + | −3.1 [−5.4, −0.6] / −3.8 [−6.8, −1.6] |
+| `steer_rand2` − / + | −7.3 [−10.4, −4.4] / −3.3 [−6.7, −0.2] |
+
+The generic drop of a norm-0.5 push is therefore about 4 points, not a lucky first baseline.
+**For the claims:** the specific effects are the large drops in the
 `−` arms, together with degraded text. The `+` drops are generic, and the memorization direction's
 "certainty without recall" means "more certain, not more recall", not "less recall".
 
