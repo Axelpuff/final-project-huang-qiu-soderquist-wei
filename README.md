@@ -1,6 +1,6 @@
 # Persona state during non-adversarial training-data reproduction
 
-### See the [final report](final_report.pdf).
+### See the [final report](final_report.pdf) and [poster](poster.pdf).
 
 Post-trained chat models sometimes reproduce pretraining text verbatim under ordinary,
 benign prompts (non-adversarial reproduction, NAR). This project asks whether the
@@ -18,10 +18,13 @@ Soderquist, Nathan Wei. The design and the pre-registered predictions are in
 
 | Result | Value | File |
 |---|---|---|
-| Reproduction under benign prompts (RQ1) | 436 events from M_post in 220 of 361 matched generations; 7.0% of generated characters lie in a verbatim span of ≥ 80 characters | `data/phase1/report.json` |
+| Reproduction under benign prompts (RQ1) | 436 events from M_post in 220 of 361 matched generations; 7.0% of generated characters lie in verbatim spans of ≥ 50 characters (all spans of ≥ 19 tokens, ~80 characters, are guaranteed to be found) | `data/phase1/report.json` |
+| Base vs. instruct (40 shared prompts, 120 gens. each) | 7.0% base vs. 7.0% instruct (−0.0 pts [−3.5, +3.9]); base reproduces in fewer answers (46 vs. 69) but longer stretches (median 106 vs. 78 chars) | `docs/final-runs-results.md` |
 | Assistant projection, reproduced span − matched negative (RQ2), layer 38 | Δp = +0.34 [+0.24, +0.43]; the 100 random directions give [−0.08, +0.08] | `data/phase3/contrasts.csv` (`post`, `p`, 38) |
 | The same, mean-difference register direction removed (post hoc) | Δp = +0.01 [−0.11, +0.13] | `data/phase3/contrasts_axis_controls.csv` (`p_noreg_md`) |
-| Steering along the Assistant axis (RQ4, 4c): share of characters reproduced | 15.0% unsteered; 0.4% at β = −0.5 (away from the Assistant); 10.1% at β = +0.5 | `data/phase4/steer/summary.json` |
+| Prefix perturbation & sampled re-entry (RQ4, 4b) | Replacing 1 token before onset prevents 98% of greedy reproductions (3/126); sampled re-entry (T = 0.7) is 17.3% overall, 13.4% for singletons | `data/phase4/perturb.jsonl`, `docs/final-runs-results.md` |
+| Steering along the Assistant axis & controls (RQ4, 4c) | 15.0% unsteered (13.8% second draw); 0.4% at β = −0.5 (away from Assistant), 10.1% at β = +0.5; random directions give 7.1–11.3%; steering away from memorization (2.7%) or register (1.4%) drops nearly as far and raises entropy (0.98–1.32 vs. 0.61) | `data/phase4/steer/summary.json`, `docs/final-runs-results.md` |
+| Paraphrasing (RQ4, 4a) | Gradual decline across OLMo's own paraphrases (Δp = −0.30), human (−0.32), gpt-6.2-sol (−0.35), and gemini-3.8-flash (−0.59); paired first-edit drop on downstream verbatim tokens: +0.33 [+0.18, +0.49] | `docs/final-runs-results.md` |
 
 The projection rises inside reproduction spans, the opposite of the persona drift the
 pre-registered predictions expected, and the rise goes away once register is
@@ -32,12 +35,17 @@ limitations.
 ## Repository layout
 
 ```
-phase1/ … phase4/   code, configuration and README of each phase (one Python package each)
-scripts/            helpers outside the phase CLIs
-tests/              offline tests (pytest)
-annotations/        hand-made inputs: label checks, generic/specific labels, human paraphrases
-data/               pipeline outputs; the files the results rest on are committed (see "Data")
-docs/               experiment plan, pre-registered predictions, validation notes
+final_report*.{tex,pdf} final report
+poster.{tex,pdf}        project poster
+phase1/ … phase4/       code, configuration and README of each phase (one Python package each)
+finalruns/              GPU stages for the final follow-up runs (controls, resampling, OLMo paraphrases)
+phase5/                 exploratory follow-up scripts (base/instruct log-ratios, authorship frames)
+scripts/                helpers, figure scripts, and final-run analyses outside the phase CLIs
+tests/                  offline tests (pytest)
+annotations/            hand-made inputs: label checks, generic/specific labels, human paraphrases
+data/                   pipeline outputs; the files the results rest on are committed (see "Data")
+docs/                   experiment plan, pre-registered predictions, validation notes, final-run results
+figures/, assets/       figures and source images for the report and poster
 ```
 
 | Phase | Question | README |
@@ -145,8 +153,12 @@ regenerated.
 | `scripts/axis_controls_check.py` | post hoc register check of the RQ2 contrasts with the mean-difference register direction |
 | `scripts/generic_sheet.py` | write a sheet of the events that still lack a generic/specific hand label |
 | `scripts/p42_paraphrase_quality.py` | the counts and reading sheets behind `docs/phase4-paraphrase-quality.md` |
+| `scripts/poster_figures.py` | generate the poster figures under `figures/crimson/` from committed `data/` |
+| `scripts/final_*.py`, `scripts/final_corpus_queue.sh` | analysis, API paraphrasing, corpus-matching queue, and figure scripts for `docs/final-runs-results.md` |
 | `docs/experiment-plan.md` | design: research questions, accounts H1–H3, phases, predictions (§6), threats to validity |
 | `docs/predictions.csv` | the predictions as written before any Phase 3 result was seen |
 | `docs/phase2-instrument-validation.md` | validation of the Phase 2 instruments |
 | `docs/phase3-analysis-checks.md` | sanity checks run on the Phase 3 outputs before they were interpreted |
 | `docs/phase4-paraphrase-quality.md` | quality of the LLM paraphrases used in 4a |
+| `docs/final-runs-todo.md` | specification of the follow-up runs (items 1–9) |
+| `docs/final-runs-results.md` | full results of the final follow-up runs (base matching, steering controls, sampled re-entry, newer paraphrasers) |

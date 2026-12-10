@@ -1,4 +1,4 @@
-"""Figures for poster_alt.tex, the "alternate universe" poster.
+"""Generate figures for poster.tex (figures/crimson/*).
 
 Every number is computed here from files committed under data/ (no GPU, no API):
 
@@ -11,10 +11,8 @@ Every number is computed here from files committed under data/ (no GPU, no API):
   fig_firstedit.pdf  one rewritten phrase: drop on the later verbatim tokens, spans vs. negatives
   fig_gradual.pdf    memorization probe and Assistant projection as a span is paraphrased
 
-Run:  .venv/bin/python scripts/alt_poster_figures.py                  # sepia theme -> figures/alt/
-      .venv/bin/python scripts/alt_poster_figures.py --theme gray     # hybrid poster -> figures/hybrid/
-      .venv/bin/python scripts/alt_poster_figures.py --theme crimson  # poster_combined -> figures/crimson/
-Prints the numbers the posters quote.
+Run:  .venv/bin/python scripts/poster_figures.py --theme crimson
+Prints the numbers the poster quotes.
 """
 
 from __future__ import annotations
